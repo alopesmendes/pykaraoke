@@ -16,7 +16,7 @@ Explicitly **not** in the threat model: a targeted attacker, insider threat, DDo
 
 ## Access control
 
-There are no accounts and no passwords. Access is one unguessable link per event.
+Access is one unguessable link per event. Participants sign in to the JSON API with a pseudo and a password. The password is stored only as a salted hash, never as typed.
 
 ```mermaid
 sequenceDiagram

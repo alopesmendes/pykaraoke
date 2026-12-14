@@ -114,7 +114,7 @@ template again.
 
 ## Boundaries this project will not cross
 
-- No user accounts, no passwords, no OAuth.
+- No OAuth. Passwords exist only for participant sign-in, stored as salted hashes.
 - No SPA, no client-side router, no build step for JavaScript.
 - No background worker queue. The one scheduled job (data purge) is a management command run by
   cron.

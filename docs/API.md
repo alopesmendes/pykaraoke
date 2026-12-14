@@ -23,6 +23,22 @@ implemented** (Milestones 2-3).
 - `ping` exists only so the schema has a path. Remove it with the first real endpoint.
 - Any other method returns 405.
 
+## Auth endpoints
+
+JSON, no session, no CSRF. Both answer with `Cache-Control: no-store`.
+
+| Name           | Pattern          | Methods | View          | Request body                          | Success                         | Errors                              |
+|----------------|------------------|---------|---------------|---------------------------------------|---------------------------------|-------------------------------------|
+| `auth-sign-up` | `/sign-up/`      | POST    | `SignUpView`  | `fullname`, `pseudo`, `password`      | 201 `participant_id`, `pseudo`, `access_token`, `refresh_token` | 400 invalid input, 409 pseudo taken |
+| `auth-sign-in` | `/sign-in/`      | POST    | `SignInView`  | `pseudo`, `password`                  | 200 `access_token`, `refresh_token` | 400 missing field, 401 bad credentials |
+
+- `pseudo` is unique whatever its case, so `Marie` and `marie` are one login.
+- `password` is 8 to 128 characters and must contain an uppercase letter, a lowercase letter, a
+  digit and a special character (anything that is not a letter or a digit, spaces included). Spaces
+  are kept, and it is case-sensitive.
+- A wrong password and an unknown pseudo both return 401 with the same body.
+- The sign-up response never repeats the fullname or the password.
+
 ## Routes
 
 All app routes are namespaced `karaoke:` and reversed by name, never hardcoded.

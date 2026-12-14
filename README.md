@@ -4,8 +4,8 @@
 
 *A small private site where friends sign up for karaoke night and pick their songs in advance.*
 
-One unguessable link per event. No accounts, no passwords, no app to install. Open the link, put
-your pseudo in, choose your songs, see who else is coming.
+One unguessable link per event. No app to install. Open the link, put your pseudo in, choose your
+songs, see who else is coming. Sign-in uses your pseudo and a password you choose at sign-up.
 
 It is also a **learning project**. Every feature ships with a checklist in
 [`docs/learning/`](docs/learning/) of what the code actually taught.
