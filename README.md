@@ -4,9 +4,9 @@
 
 | Name      |    Stmts |     Miss |    Cover |   Missing |
 |---------- | -------: | -------: | -------: | --------: |
-| **TOTAL** |   **58** |    **0** | **100%** |           |
+| **TOTAL** |   **70** |    **0** | **100%** |           |
 
-6 files skipped due to complete coverage.
+7 files skipped due to complete coverage.
 
 
 ## Setup coverage badge
