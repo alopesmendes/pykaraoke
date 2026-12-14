@@ -73,7 +73,7 @@ SIMPLE_JWT = {
     "BLACKLIST_AFTER_ROTATION": True,
     "USER_ID_FIELD": "username",
     "USER_ID_CLAIM": "sub",
-    "TOKEN_TYPE_CLAIM": "typ",
+    "TOKEN_TYPE_CLAIM": "typ",  # nosec B105 - JWT claim name, not a password
 }
 
 # Django REST Framework builds the OpenAPI schema from its views. drf-spectacular
