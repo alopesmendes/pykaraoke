@@ -7,7 +7,7 @@ requires-python = ">=3.13"
 license = { text = "MIT" }
 
 dependencies = [
-    "django==6.1.2",
+    "django==6.1.4",
     "django-environ>=0.12",
     "psycopg[binary]==3.3.6",
     "gunicorn>=23.0",
@@ -15,6 +15,7 @@ dependencies = [
     "djangorestframework>=3.18.3",
     "drf-spectacular>=0.30.0",
     "djangorestframework-simplejwt>=5.5.1",
+    "djangorestframework-stubs>=3.18.2",
 ]
 
 # Local-only tooling (PEP 735). Never published, never in the production image:
