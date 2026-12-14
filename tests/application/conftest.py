@@ -4,52 +4,49 @@ import pytest
 
 from application.karaoke.interfaces import (
     ParticipantRepository,
-    RecoveryCodeHasher,
+    PasswordHasher,
     TokenIssuer,
     TokenPair,
 )
-from domain.karaoke.entities import Participant, RecoveryCode
+from domain.karaoke.entities import Participant
 from domain.karaoke.exceptions import PseudoTaken
 
 
 class FakeParticipantRepository(ParticipantRepository):
-    participants: dict[str, Participant]
-    codes: dict[str, RecoveryCode]
-
     def __init__(self):
         self.participants: dict[str, Participant] = {}
-        self.codes: dict[str, RecoveryCode] = {}
+        self.hashes: dict[str, str] = {}
 
-    def add_with_recovery_code(self, participant: Participant, recovery_code: RecoveryCode):
+    def add_with_password(self, participant: Participant, password_hash: str) -> None:
         key = participant.pseudo.lower()
         if key in self.participants:
             raise PseudoTaken(participant.pseudo)
         self.participants[key] = participant
-        self.codes[key] = recovery_code
+        self.hashes[key] = password_hash
 
-    def find_by_pseudo(self, pseudo: str) -> tuple[Participant, RecoveryCode] | None:
+    def find_by_pseudo(self, pseudo: str) -> tuple[Participant, str] | None:
         key = pseudo.lower()
         if key not in self.participants:
             return None
-        return self.participants[key], self.codes[key]
-
-    def replace_recovery_code(self, recovery_code: RecoveryCode) -> None:
-        for key, participant in self.participants.items():
-            if participant.id == recovery_code.participant_id:
-                self.codes[key] = recovery_code
+        return self.participants[key], self.hashes[key]
 
 
-class FakeRecoveryCodeHasher(RecoveryCodeHasher):
-    @classmethod
-    def hash(cls, code: str) -> str:
-        return f"hashed:{code}"
+class FakePasswordHasher(PasswordHasher):
+    def __init__(self):
+        self.calls: list[str] = []
+
+    def hash(self, password: str) -> str:
+        self.calls.append("hash")
+        return f"hashed:{password}"
+
+    def verify(self, password: str, password_hash: str) -> bool:
+        self.calls.append("verify")
+        return password_hash == f"hashed:{password}"
 
 
 class FakeTokenIssuer(TokenIssuer):
-    revoked: list[uuid.UUID]
-
     def __init__(self):
-        self.revoked = []
+        self.revoked: list[uuid.UUID] = []
 
     @classmethod
     def issue(cls, participant_id: uuid.UUID) -> TokenPair:
@@ -69,7 +66,7 @@ def participants():
 
 @pytest.fixture
 def hasher():
-    return FakeRecoveryCodeHasher()
+    return FakePasswordHasher()
 
 
 @pytest.fixture

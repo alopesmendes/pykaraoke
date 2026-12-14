@@ -1,58 +1,52 @@
-import hmac
-
 import pytest
 
-from application.karaoke import services
 from application.karaoke.services import sign_in, sign_up
 from domain.karaoke.exceptions import InvalidCredentials
 
+PASSWORD = "Karaoke-night-1"
 
-def test_sign_in_returns_tokens_for_the_right_code(participants, hasher, issuer):
-    signed_up = sign_up(participants, hasher, issuer, fullname="Marie Curie", pseudo="marie")
 
-    tokens = sign_in(
-        participants, hasher, issuer, pseudo="marie", recovery_code=signed_up.recovery_code
+@pytest.fixture
+def marie(participants, hasher, issuer):
+    return sign_up(
+        participants, hasher, issuer, fullname="Marie Curie", pseudo="marie", password=PASSWORD
     )
 
-    assert tokens == issuer.issue(signed_up.participant.id)
+
+def test_sign_in_returns_tokens_for_the_right_password(participants, hasher, issuer, marie):
+    tokens = sign_in(participants, hasher, issuer, pseudo="marie", password=PASSWORD)
+
+    assert tokens == issuer.issue(marie.participant.id)
 
 
-def test_sign_in_matches_the_pseudo_case_insensitively(participants, hasher, issuer):
-    signed_up = sign_up(participants, hasher, issuer, fullname="Marie Curie", pseudo="Marie")
+def test_sign_in_matches_the_pseudo_case_insensitively(participants, hasher, issuer, marie):
+    tokens = sign_in(participants, hasher, issuer, pseudo="MARIE", password=PASSWORD)
 
-    tokens = sign_in(
-        participants, hasher, issuer, pseudo="marie", recovery_code=signed_up.recovery_code
-    )
-
-    assert tokens == issuer.issue(signed_up.participant.id)
+    assert tokens == issuer.issue(marie.participant.id)
 
 
-def test_unknown_pseudo_and_wrong_code_raise_the_same_error(participants, hasher, issuer):
-    sign_up(participants, hasher, issuer, fullname="Marie Curie", pseudo="marie")
+def test_wrong_password_is_refused(participants, hasher, issuer, marie):
+    with pytest.raises(InvalidCredentials):
+        sign_in(participants, hasher, issuer, pseudo="marie", password="wrong-password")
 
-    with pytest.raises(InvalidCredentials) as wrong_code:
-        sign_in(participants, hasher, issuer, pseudo="marie", recovery_code="wrong")
+
+def test_unknown_pseudo_and_wrong_password_raise_the_same_error(
+    participants, hasher, issuer, marie
+):
+    with pytest.raises(InvalidCredentials) as wrong_password:
+        sign_in(participants, hasher, issuer, pseudo="marie", password="wrong-password")
     with pytest.raises(InvalidCredentials) as unknown_pseudo:
-        sign_in(participants, hasher, issuer, pseudo="nobody", recovery_code="wrong")
+        sign_in(participants, hasher, issuer, pseudo="nobody", password="wrong-password")
 
-    assert str(wrong_code.value) == str(unknown_pseudo.value)
+    assert str(wrong_password.value) == str(unknown_pseudo.value)
 
 
 @pytest.mark.parametrize("pseudo", ["marie", "nobody"])
-def test_sign_in_compares_hashes_in_constant_time(
-    monkeypatch, participants, hasher, issuer, pseudo
-):
-    sign_up(participants, hasher, issuer, fullname="Marie Curie", pseudo="marie")
-    calls = []
-    real_compare = hmac.compare_digest
-
-    def spy(a, b):
-        calls.append((a, b))
-        return real_compare(a, b)
-
-    monkeypatch.setattr(services.hmac, "compare_digest", spy)
+def test_both_paths_run_one_password_hash_computation(participants, hasher, issuer, marie, pseudo):
+    hasher.calls.clear()
 
     with pytest.raises(InvalidCredentials):
-        sign_in(participants, hasher, issuer, pseudo=pseudo, recovery_code="wrong")
+        sign_in(participants, hasher, issuer, pseudo=pseudo, password="wrong-password")
 
-    assert len(calls) == 1
+    # A known pseudo verifies the hash; an unknown one hashes, so timing does not reveal it.
+    assert len(hasher.calls) == 1

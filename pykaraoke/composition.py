@@ -1,25 +1,26 @@
 from application.karaoke import services
 from application.karaoke.interfaces import TokenPair
 from infrastructure.db.karaoke.repositories import DjangoParticipantRepository
-from infrastructure.security.hasher import Sha256RecoveryCodeHasher
+from infrastructure.security.hasher import DjangoPasswordHasher
 from infrastructure.security.tokens import SimpleJwtTokenIssuer
 
 
-def sign_up(*, fullname: str, pseudo: str) -> services.SignUpResult:
+def sign_up(*, fullname: str, pseudo: str, password: str) -> services.SignUpResult:
     return services.sign_up(
         DjangoParticipantRepository(),
-        Sha256RecoveryCodeHasher(),
+        DjangoPasswordHasher(),
         SimpleJwtTokenIssuer(),
         fullname=fullname,
         pseudo=pseudo,
+        password=password,
     )
 
 
-def sign_in(*, pseudo: str, recovery_code: str) -> TokenPair:
+def sign_in(*, pseudo: str, password: str) -> TokenPair:
     return services.sign_in(
         DjangoParticipantRepository(),
-        Sha256RecoveryCodeHasher(),
+        DjangoPasswordHasher(),
         SimpleJwtTokenIssuer(),
         pseudo=pseudo,
-        recovery_code=recovery_code,
+        password=password,
     )

@@ -11,12 +11,4 @@ class PseudoTaken(KaraokeError):
 
 
 class InvalidCredentials(KaraokeError):
-    """Pseudo or recovery code is wrong. Never says which."""
-
-
-class RecoveryCodeNotFound(KaraokeError):
-    """No recovery code exists for this participant."""
-
-
-class NotAdmin(KaraokeError):
-    """The caller is not allowed to reset a recovery code."""
+    """Pseudo or password is wrong. Never says which."""

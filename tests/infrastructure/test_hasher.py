@@ -1,16 +1,21 @@
-from infrastructure.security.hasher import Sha256RecoveryCodeHasher
+from infrastructure.security.hasher import DjangoPasswordHasher
 
 
-def test_hash_is_the_hex_sha256_of_the_code():
-    expected = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+def test_hash_never_contains_the_password():
+    hashed = DjangoPasswordHasher().hash("karaoke-night")
 
-    assert Sha256RecoveryCodeHasher().hash("abc") == expected
+    assert "karaoke-night" not in hashed
 
 
-def test_hash_fits_the_column_and_never_contains_the_raw_code():
-    code = "some-recovery-code"
+def test_the_same_password_gives_different_hashes_because_of_the_salt():
+    hasher = DjangoPasswordHasher()
 
-    hashed = Sha256RecoveryCodeHasher().hash(code)
+    assert hasher.hash("karaoke-night") != hasher.hash("karaoke-night")
 
-    assert len(hashed) == 64
-    assert code not in hashed
+
+def test_verify_accepts_the_right_password_and_refuses_another():
+    hasher = DjangoPasswordHasher()
+    hashed = hasher.hash("karaoke-night")
+
+    assert hasher.verify("karaoke-night", hashed)
+    assert not hasher.verify("karaoke-nights", hashed)

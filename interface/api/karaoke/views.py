@@ -34,7 +34,7 @@ class SignUpView(APIView):
             result = composition.sign_up(**serializer.validated_data)
         except InvalidParticipantData:
             return Response(
-                {"detail": _("Invalid fullname or pseudo")},
+                {"detail": _("Invalid fullname, pseudo or password")},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         except PseudoTaken:
@@ -45,7 +45,6 @@ class SignUpView(APIView):
         body = {
             "participant_id": result.participant.id,
             "pseudo": result.participant.pseudo,
-            "recovery_code": result.recovery_code,
             "access_token": result.tokens.access_token,
             "refresh_token": result.tokens.refresh_token,
         }

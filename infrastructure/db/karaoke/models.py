@@ -17,15 +17,3 @@ class ParticipantModel(models.Model):
 
     def __str__(self) -> str:
         return self.pseudo
-
-
-class RecoveryCodeModel(models.Model):
-    participant = models.OneToOneField(
-        ParticipantModel, on_delete=models.CASCADE, related_name="recovery_code"
-    )
-    code_hash = models.CharField(max_length=64, unique=True)
-    created_at = models.DateTimeField()
-    rotated_at = models.DateTimeField(null=True, blank=True)
-
-    def __str__(self) -> str:
-        return f"recovery code of {self.participant_id}"
