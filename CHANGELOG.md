@@ -10,6 +10,19 @@ Entries are written for someone **using** the site, not for someone reading the 
 ## [Unreleased]
 
 ### Added
+- Karaoke nights: an admin creates an event with a date, a place, a number of seats and a sign-up
+  deadline. The deadline is the day before the event unless the admin sets another.
+- Friends sign up to an event, bring guests, and change their own coming or not-coming and guest
+  count. Guests take a seat but need no account.
+- Placement: before the deadline, sign-ups wait. At the deadline, people who missed out last time go
+  first, then the rest in sign-up order. Someone who says they are not coming frees their seat for
+  the next person waiting.
+- Each participant sees their own placement (accepted, waiting or refused), the event's date and
+  place. Once an event has started it is closed: participants no longer see it.
+- Admins see the roster of an event with each guest count and the seats taken, and each
+  participant's events across time. Admins can change anyone's placement.
+- Admin role set on the server with `python manage.py make_admin <pseudo>`. The deadline run is
+  `python manage.py place_due_events`.
 - Guided feature sessions: `/guide [beginner|intermediate|advanced]` walks through the feature on
   the current branch one layer at a time, showing the code (you type it). `/guide ignore` implements
   it without a walkthrough. `/guide next` verifies, commits the finished step and shows the next

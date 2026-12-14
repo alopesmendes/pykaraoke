@@ -1,8 +1,10 @@
 import uuid
-from abc import ABC, abstractclassmethod
+from abc import ABC, abstractclassmethod, abstractmethod
+from collections.abc import Iterable
 from dataclasses import dataclass
+from datetime import datetime
 
-from domain.karaoke.entities import Participant
+from domain.karaoke.entities import Event, Participant, Participation
 
 
 @dataclass(frozen=True)
@@ -25,6 +27,61 @@ class ParticipantRepository(ABC):
 
         Return the participant and its stored password hash, or None.
         """
+
+    @abstractmethod
+    def get_many(self, participant_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, Participant]:
+        """Return the participants with these ids. Unknown ids are left out."""
+
+
+class EventRepository(ABC):
+    @abstractmethod
+    def add(self, event: Event) -> None:
+        """Save a new event."""
+
+    @abstractmethod
+    def lock(self, event_id: uuid.UUID) -> None:
+        """Lock the event until the surrounding transaction ends, so seat counts stay exact.
+
+        Must run inside a transaction. A backend without row locks may do nothing.
+        """
+
+    @abstractmethod
+    def get(self, event_id: uuid.UUID) -> Event | None:
+        """Return the event, or None if no event has this id."""
+
+    @abstractmethod
+    def list_all(self) -> list[Event]:
+        """Return every event, oldest start first."""
+
+    @abstractmethod
+    def get_many(self, event_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, Event]:
+        """Return the events with these ids. Unknown ids are left out."""
+
+
+class ParticipationRepository(ABC):
+    @abstractmethod
+    def add(self, participation: Participation) -> None:
+        """Save a new participation. Raise AlreadySignedUp if the pair already exists."""
+
+    @abstractmethod
+    def update(self, participation: Participation) -> None:
+        """Replace the stored participation with the same id."""
+
+    @abstractmethod
+    def get(self, event_id: uuid.UUID, participant_id: uuid.UUID) -> Participation | None:
+        """Return the participant's participation in this event, or None."""
+
+    @abstractmethod
+    def list_for_event(self, event_id: uuid.UUID) -> list[Participation]:
+        """Return every participation in this event, in sign-up order."""
+
+    @abstractmethod
+    def list_for_participant(self, participant_id: uuid.UUID) -> list[Participation]:
+        """Return every participation of this participant, in sign-up order."""
+
+    @abstractmethod
+    def last_before(self, participant_id: uuid.UUID, starts_at: datetime) -> Participation | None:
+        """Return the participation in the latest event starting before `starts_at`, or None."""
 
 
 class PasswordHasher(ABC):

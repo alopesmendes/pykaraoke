@@ -85,11 +85,10 @@ on another port or host that skips Render.
 
 ## Personal data
 
-| Field       | Why it is collected             | Classification |
-|-------------|---------------------------------|----------------|
-| `pseudo`    | shown on the public overview    | pseudonymous   |
-| `full_name` | so the host knows who is coming | **PII**        |
-| `contact`   | one confirmation message        | **PII**        |
+| Field      | Why it is collected                | Classification | Who reads it                      |
+|------------|------------------------------------|----------------|-----------------------------------|
+| `pseudo`   | shown on the overview and rosters  | pseudonymous   | participants and admins           |
+| `fullname` | so the admin knows who is coming   | **PII**        | admins only, through the roster and history routes, sent with `no-store` |
 
 Rules:
 

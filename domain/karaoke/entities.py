@@ -1,6 +1,7 @@
 import uuid
 from dataclasses import dataclass
 from datetime import datetime
+from enum import StrEnum
 
 from domain.karaoke.exceptions import InvalidParticipantData
 
@@ -22,6 +23,42 @@ class Participant:
             raise InvalidParticipantData("fullname is too long")
         if len(self.pseudo) > PSEUDO_MAX_LENGTH:
             raise InvalidParticipantData("pseudo is too long")
+
+
+class Intent(StrEnum):
+    """Set by the participant: are they coming?"""
+
+    GOING = "going"
+    NOT_GOING = "not_going"
+
+
+class Placement(StrEnum):
+    """Set by the system at the deadline, and overridable by the admin."""
+
+    ACCEPTED = "accepted"
+    WAITING = "waiting"
+    REFUSED = "refused"
+
+
+@dataclass(frozen=True)
+class Event:
+    id: uuid.UUID
+    title: str
+    place: str
+    starts_at: datetime
+    capacity: int
+    signup_deadline: datetime
+
+
+@dataclass(frozen=True)
+class Participation:
+    id: uuid.UUID
+    event_id: uuid.UUID
+    participant_id: uuid.UUID
+    intent: Intent
+    placement: Placement
+    invites: int
+    signed_up_at: datetime
 
 
 def check_password_length(password: str) -> None:
