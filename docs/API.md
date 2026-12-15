@@ -2,9 +2,9 @@
 
 *Every URL, what it accepts, what it returns, and who is allowed to reach it.*
 
-This is a server-rendered Django MTV app. "API" here means URL patterns, forms and templates.
-The JSON endpoints are the operational ones below. Status of the app routes: **designed, not
-implemented** (Milestones 2-3).
+This is a JSON API built with Django REST Framework. Routes are reversed by name, never hardcoded.
+Status: **auth, events and participation implemented** (Milestone 2). The HTML overview and song
+requests are planned for Milestone 3 and are not described here.
 
 ## Operational endpoints
 
@@ -20,7 +20,8 @@ implemented** (Milestones 2-3).
   not send HTTPS.
 - The three docs routes answer 404 while `ENABLE_API_DOCS` is off. It is on in dev by default and
   off in prod, so prod does not list its endpoints.
-- `ping` exists only so the schema has a path. Remove it with the first real endpoint.
+- `ping` exists only so the schema has a path. Its own note says to remove it with the first real
+  endpoint, which has now landed. Removal is still open.
 - Any other method returns 405.
 
 ## Auth endpoints
@@ -39,98 +40,130 @@ JSON, no session, no CSRF. Both answer with `Cache-Control: no-store`.
 - A wrong password and an unknown pseudo both return 401 with the same body.
 - The sign-up response never repeats the fullname or the password.
 
-## Routes
+## Who can call what
 
-All app routes are namespaced `karaoke:` and reversed by name, never hardcoded.
+Every event and participation route takes `Authorization: Bearer <access_token>`, the token from
+sign-up or sign-in.
 
-| Name                     | Pattern                                             | Methods   | View             | Template              | Access                    |
-|--------------------------|-----------------------------------------------------|-----------|------------------|-----------------------|---------------------------|
-| `karaoke:enter`          | `/e/<str:token>/`                                   | GET       | `enter`          | `enter.html`          | valid token               |
-| `karaoke:sign_up`        | `/e/<str:token>/sign-up/`                           | GET, POST | `sign_up`        | `sign_up.html`        | valid token               |
-| `karaoke:overview`       | `/e/<str:token>/overview/`                          | GET       | `overview`       | `overview.html`       | valid token               |
-| `karaoke:update_status`  | `/e/<str:token>/me/status/`                         | POST      | `update_status`  | none (redirect)       | valid token + own session |
-| `karaoke:cancel`         | `/e/<str:token>/me/cancel/`                         | POST      | `cancel`         | none (redirect)       | valid token + own session |
-| `karaoke:songs`          | `/e/<str:token>/me/songs/`                          | GET, POST | `songs`          | `songs.html`          | valid token + own session |
-| `karaoke:admin_overview` | `/e/<str:token>/admin/`                             | GET       | `admin_overview` | `admin_overview.html` | staff                     |
-| `karaoke:admin_cancel`   | `/e/<str:token>/admin/cancel/<int:participant_id>/` | POST      | `admin_cancel`   | none (redirect)       | staff                     |
+| Caller      | How they are identified                                      | Without it          |
+|-------------|--------------------------------------------------------------|---------------------|
+| Visitor     | no token, or a bad or expired token                          | 401 on participant routes, 404 on admin routes |
+| Participant | a valid token. The token's user is the participant, and is not globally banned | 404 on admin routes |
+| Admin       | a valid token, and the user has `is_staff`                   | access granted      |
 
-Rules baked into that table:
+- The admin role is **never** given through the API. It is set on the server with
+  `python manage.py make_admin <pseudo>`.
+- Admin routes answer **404 to everyone who is not staff**, including anonymous visitors and
+  holders of an expired or invalid token. A 401 or 403 would confirm the routes exist.
 
-- **Every state change is POST and ends in a redirect** (POST/Redirect/GET). A GET never mutates.
-- **Identity comes from the URL token plus the session**, never from a hidden form field.
-- **An invalid or unknown token returns 404, not 403**: a 403 confirms the event exists.
-- Admin routes require `request.user.is_staff`; a non-staff visitor gets 404 for the same reason.
+## Events and participation
 
-## Forms
+### Placement lifecycle
 
-### SignUpForm → `karaoke:sign_up`
+Each participation has an `intent` (set by the participant) and a `placement` (set by the system,
+overridable by the admin). The lifecycle of `placement`:
 
-| Field             | Type                       | Required | Constraints                            | Error (source string)                                                                    |
-|-------------------|----------------------------|----------|----------------------------------------|------------------------------------------------------------------------------------------|
-| `pseudo`          | `CharField`                | yes      | 2–40 chars, stripped, unique per event | "Pseudo must be at least 2 characters." / "That pseudo is already taken for this event." |
-| `full_name`       | `CharField`                | no       | ≤ 80 chars                             | none                                                                                     |
-| `contact`         | `CharField`                | no       | valid email or E.164 phone             | "Enter a valid email address or phone number."                                           |
-| `attending_dates` | `ModelMultipleChoiceField` | yes      | ≥ 1, must belong to this event         | "Pick at least one date."                                                                |
-| `invites`         | `IntegerField`             | no       | 0–3                                    | "You can bring at most 3 guests."                                                        |
+```mermaid
+stateDiagram-v2
+  [*] --> waiting: sign-up before the deadline
+  [*] --> accepted: sign-up after the deadline, seats left
+  [*] --> waiting: sign-up after the deadline, no seats left
+  waiting --> accepted: deadline run, or a seat frees up
+  accepted --> refused: admin override
+  waiting --> refused: admin override
+```
 
-Error strings are written in English here and wrapped in `gettext_lazy`; the French translation is
-the one users see.
+Rules behind the diagram:
 
-### SongRequestFormSet → `karaoke:songs`
+| Rule                                 | Behaviour                                                                                 |
+|--------------------------------------|-------------------------------------------------------------------------------------------|
+| Headcount                            | Each accepted, going participant takes 1 + `invites` seats. Invites have no account       |
+| Priority at the deadline             | Tier A is placed before tier B, first come within a tier. See the tier table below        |
+| Priority tiers                       | Tier A: first time, or last signed-up event ended `waiting` or `refused`. Tier B: last signed-up event ended `accepted` |
+| Too big to fit                       | Skipped; smaller groups behind them can still get a place                                 |
+| Not going                            | Frees the seats. The next waiting going participant is promoted, after the deadline only  |
+| Invite change over capacity          | Refused with 409, the old count is kept                                                   |
+| Admin override                       | Can set any placement, including past capacity. Does not promote anyone                   |
+| Closed event                         | Over from its start time. Hidden from participants, still listed for admins with `is_closed` |
+| Default deadline                     | The day before the event starts, when the admin does not send `signup_deadline`          |
+| Global ban                           | Sign-in answers 401 with the wrong-password body. Refresh tokens are revoked. Every participant request is refused with 401, so an access token issued before the ban stops working. Seats in upcoming events are refused, and the next waiting person is promoted after the deadline |
+| Per-event ban                        | Sign-up to that event answers 403. The seat in that event is refused. Other events are unaffected |
+| Unban                                | Lifts one ban (global or one event). Sign-in and sign-up work again. Refused placements are not restored |
+| Delete event                         | Admin only, before the event starts. Removes the event, its participations and its bans. After the start, 409 |
 
-| Field      | Type           | Required | Constraints     |
-|------------|----------------|----------|-----------------|
-| `title`    | `CharField`    | yes      | ≤ 160 chars     |
-| `artist`   | `CharField`    | no       | ≤ 120 chars     |
-| `position` | `IntegerField` | no       | reordering only |
+The deadline run is `python manage.py place_due_events`. It runs placement for every open event
+whose deadline has passed. Schedule it with the platform's cron (not yet set up).
 
-`MAX_SONGS_PER_PARTICIPANT` (default 3) is enforced in `services.py`, not in the form. It is
-per-event policy.
+### Admin routes
 
-### StatusForm → `karaoke:update_status`
+| Name                     | Pattern                                                    | Methods | View                 | Body                                                                            | Success                                                  | Errors                                   |
+|--------------------------|------------------------------------------------------------|---------|----------------------|---------------------------------------------------------------------------------|----------------------------------------------------------|------------------------------------------|
+| `karaoke-admin-events`   | `/api/admin/events/`                                       | GET     | `AdminEventsView`    | none                                                                            | 200 list of every event, each with `is_closed`           | 404 non-admin, and 404 for a bad or expired token |
+| `karaoke-admin-events`   | `/api/admin/events/`                                       | POST    | `AdminEventsView`    | `title`, `place`, `starts_at`, `capacity`, optional `signup_deadline`           | 201 the event (no `is_closed`)                           | 400 invalid, 404 non-admin               |
+| `karaoke-admin-roster`   | `/api/admin/events/<event_id>/participations/`             | GET     | `AdminRosterView`    | none                                                                            | 200 `capacity`, `seats_taken`, `rows`                    | 404 unknown event, non-admin             |
+| `karaoke-admin-placement`| `/api/admin/events/<event_id>/participations/<participant_id>/` | PATCH | `AdminPlacementView` | `placement`: `accepted`, `waiting` or `refused`                                 | 200 the participation                                    | 400 unknown value, 404 unknown, non-admin |
+| `karaoke-admin-event`    | `/api/admin/events/<event_id>/`                            | DELETE  | `AdminEventView`     | none                                                                            | 204, the event and its participations and bans are removed | 404 unknown or non-admin, 409 already started |
+| `karaoke-admin-bans`     | `/api/admin/participants/<participant_id>/bans/`           | POST    | `AdminBanView`       | optional `event_id`. Empty means a global ban                                   | 201 `participant_id`, `event_id` (null when global)      | 404 non-admin, 409 already banned            |
+| `karaoke-admin-bans`     | `/api/admin/participants/<participant_id>/bans/`           | DELETE  | `AdminBanView`       | optional `event_id` as a query parameter. Empty lifts the global ban            | 204                                                      | 404 no such ban, non-admin                  |
+| `karaoke-admin-history`  | `/api/admin/participants/<participant_id>/history/`        | GET     | `AdminHistoryView`   | none                                                                            | 200 list of the participant's events                     | 404 non-admin                            |
 
-Single `status` field, `ChoiceField` limited to `confirmed` / `cancelled`. A participant can never
-put themselves into `waiting`; only the promotion rule in `services.py` does that.
+- The roster rows carry each participant's `pseudo`, `fullname`, `intent`, `placement`, `invites`
+  and `signed_up_at`. It is the only place a participant's full name leaves the server, and it is
+  sent with `Cache-Control: no-store`.
+- `seats_taken` counts accepted, going participants and their invites, against `capacity`.
 
-## Responses
+### Participant routes
 
-| Route           | Success                                                                                                           | Failure                                   |
-|-----------------|-------------------------------------------------------------------------------------------------------------------|-------------------------------------------|
-| `sign_up`       | 302 → `karaoke:overview`, message `success` ("Your seat is reserved.") or `info` ("You are on the waiting list.") | 200, re-render with field errors          |
-| `update_status` | 302 → `karaoke:overview`, message `success`                                                                       | 302 → `karaoke:overview`, message `error` |
-| `cancel`        | 302 → `karaoke:overview`, message `warning` ("Your seat has been released.")                                      | 302, message `error`                      |
-| `songs`         | 302 → `karaoke:songs`, message `success`                                                                          | 200, re-render with formset errors        |
-| `admin_cancel`  | 302 → `karaoke:admin_overview`, message `warning`                                                                 | 302, message `error`                      |
+| Name                  | Pattern                                | Methods     | View                     | Body                          | Success                                         | Errors                                              |
+|-----------------------|----------------------------------------|-------------|--------------------------|-------------------------------|-------------------------------------------------|-----------------------------------------------------|
+| `karaoke-events`      | `/api/events/`                         | GET         | `ParticipantEventsView`  | none                          | 200 list of open events                         | 401 no token                                        |
+| `karaoke-event`       | `/api/events/<event_id>/`              | GET         | `ParticipantEventView`   | none                          | 200 the event                                   | 401, 404 unknown or closed                          |
+| `karaoke-participation` | `/api/events/<event_id>/participation/` | POST     | `OwnParticipationView`   | optional `invites` (default 0) | 201 the participation                           | 400 negative invites, 401, 404 unknown or closed, 409 already signed up or invites over capacity |
+| `karaoke-participation` | `/api/events/<event_id>/participation/` | GET      | `OwnParticipationView`   | none                          | 200 own participation, with `place` and `starts_at` of the event | 401, 404 unknown, closed, or not signed up |
+| `karaoke-participation` | `/api/events/<event_id>/participation/` | PATCH    | `OwnParticipationView`   | optional `intent`, `invites`  | 200 the participation                           | 400 negative invites or unknown intent, 401, 404, 409 over capacity |
 
-## Toaster contract
+- An event's `id`, `title`, `place`, `starts_at`, `capacity` and `signup_deadline` are returned.
+  The admin list adds `is_closed`.
+- Sign-up returns the placement straight away: `waiting` before the deadline, and `accepted` or
+  `waiting` after it depending on the seats left.
 
-The toaster is `django.contrib.messages`, rendered once in `base.html`. Level → meaning:
+### Forms
 
-| Level     | Used for                                                                      |
-|-----------|-------------------------------------------------------------------------------|
-| `success` | Seat confirmed, songs saved                                                   |
-| `info`    | Placed on the waiting list                                                    |
-| `warning` | Seat released, participant cancelled by admin                                 |
-| `error`   | Action refused: event closed, not your row, validation failed after redirect |
+| Field             | Route                                  | Type                   | Constraints                                       | Default                        |
+|-------------------|----------------------------------------|------------------------|---------------------------------------------------|--------------------------------|
+| `title`           | `karaoke-admin-events` POST            | `CharField`            | ≤ 120 chars                                       | required                       |
+| `place`           | `karaoke-admin-events` POST            | `CharField`            | ≤ 120 chars                                       | required                       |
+| `starts_at`       | `karaoke-admin-events` POST            | `DateTimeField`        | ISO 8601                                          | required                       |
+| `capacity`        | `karaoke-admin-events` POST            | `IntegerField`         | 1 to 32767                                        | required                       |
+| `signup_deadline` | `karaoke-admin-events` POST            | `DateTimeField`        | must not be after `starts_at`                     | `starts_at` − 1 day            |
+| `invites`         | `karaoke-participation` POST and PATCH | `IntegerField`         | 0 to 32767                                        | 0 on POST, unchanged on PATCH  |
+| `intent`          | `karaoke-participation` PATCH          | `ChoiceField`          | `going`, `not_going`                              | unchanged                      |
+| `placement`       | `karaoke-admin-placement` PATCH        | `ChoiceField`          | `accepted`, `waiting`, `refused`                  | required                       |
 
-## Confirmation modal
+### Errors
 
-Every cancellation route (`karaoke:cancel`, `karaoke:admin_cancel`) is fronted by a modal that
-names the pseudo and the event. The modal submits a real POST form with `{% csrf_token %}`, never
-a link. Without JavaScript the form still submits, so cancellation degrades to a plain page.
+| Refusal                                      | Status | `detail`                                          |
+|----------------------------------------------|--------|---------------------------------------------------|
+| Event or participation not found, event closed | 404  | Not found                                         |
+| Already signed up to this event              | 409    | You already signed up to this event               |
+| Invite count does not fit the capacity       | 409    | Not enough places left for these invites          |
+| Negative invites                             | 400    | Invites cannot be negative                        |
+| Invalid event details                        | 400    | Invalid event details                             |
+| Event has already started (delete)           | 409    | The event has already started                     |
+| Banned from this event (sign-up)             | 403    | You cannot sign up to this event                  |
+| Participant already banned in this scope     | 409    | This participant is already banned                |
+| No such ban to lift                          | 404    | Not found                                         |
+| Any other invalid input                      | 400    | Invalid request, or the serializer's field errors |
 
-## Errors
+The `detail` strings are English source text, translated through `gettext_lazy`.
 
-| Situation                                | Response                                 |
-|------------------------------------------|------------------------------------------|
-| Unknown or expired token                 | 404                                      |
-| Event closed for sign-ups                | 302 + `error` message                    |
-| Acting on someone else's participant row | 404                                      |
-| Rate limit exceeded                      | 429                                      |
-| Server error                             | 500, generic page, no PII in the message |
+### Not built yet
+
+- Rate limiting on the write routes ([SECURITY.md](SECURITY.md) lists it as a Milestone 2 item).
+- The HTML overview, song requests and the confirmation modal (Milestone 3).
 
 ## See also
 
 - Where each rule is implemented: [ARCHITECTURE.md](ARCHITECTURE.md)
-- Fields backing these forms: [DATABASE.md](DATABASE.md)
-- Token handling and rate limiting: [SECURITY.md](SECURITY.md)
+- Models and constraints behind these routes: [DATABASE.md](DATABASE.md)
+- Token handling and personal data: [SECURITY.md](SECURITY.md)

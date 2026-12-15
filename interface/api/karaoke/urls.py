@@ -5,4 +5,39 @@ from . import views
 urlpatterns = [
     path("sign-up/", views.SignUpView.as_view(), name="auth-sign-up"),
     path("sign-in/", views.SignInView.as_view(), name="auth-sign-in"),
+    # Participant routes
+    path("api/events/", views.ParticipantEventsView.as_view(), name="karaoke-events"),
+    path("api/events/<uuid:event_id>/", views.ParticipantEventView.as_view(), name="karaoke-event"),
+    path(
+        "api/events/<uuid:event_id>/participation/",
+        views.OwnParticipationView.as_view(),
+        name="karaoke-participation",
+    ),
+    # Admin routes: 404 to everyone who is not staff
+    path("api/admin/events/", views.AdminEventsView.as_view(), name="karaoke-admin-events"),
+    path(
+        "api/admin/events/<uuid:event_id>/participations/",
+        views.AdminRosterView.as_view(),
+        name="karaoke-admin-roster",
+    ),
+    path(
+        "api/admin/events/<uuid:event_id>/participations/<uuid:participant_id>/",
+        views.AdminPlacementView.as_view(),
+        name="karaoke-admin-placement",
+    ),
+    path(
+        "api/admin/events/<uuid:event_id>/",
+        views.AdminEventView.as_view(),
+        name="karaoke-admin-event",
+    ),
+    path(
+        "api/admin/participants/<uuid:participant_id>/bans/",
+        views.AdminBanView.as_view(),
+        name="karaoke-admin-bans",
+    ),
+    path(
+        "api/admin/participants/<uuid:participant_id>/history/",
+        views.AdminHistoryView.as_view(),
+        name="karaoke-admin-history",
+    ),
 ]

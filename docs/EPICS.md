@@ -71,17 +71,22 @@ full gotcha list is in `docs/learning/00-milestone-0-foundation.md`.
 **Goal:** a friend with the link can sign up and gets a confirmation.
 **Done when:** the sign-up form writes a `Participant` and the waiting list behaves.
 
-- [ ] Models: `KaraokeEvent`, `AccessLink`, `Participant` + constraints + migration
-- [ ] `AccessLink` token generation and constant-time lookup
-- [ ] Token middleware/decorator. 404 on unknown or expired
-- [ ] Rate limiting on write routes
-- [ ] `SignUpForm` with every validation rule from `docs/API.md`
-- [ ] `services.reserve_seat()`. Confirm or waitlist, atomic
-- [ ] `karaoke:enter` and `karaoke:sign_up` views + templates
-- [ ] Toaster on success / waiting list
+*Built with sign-in and a password instead of the link-based access in the first design (#28).
+The routes are a JSON API, not HTML pages (see [API.md](API.md)).*
+
+- [x] Models: `ParticipantModel`, `EventModel`, `ParticipationModel`, `BanModel` + constraints + migrations (#38)
+- [x] Sign-up and sign-in with a password, JWT pair (#28)
+- [x] Admin creates and deletes events; deletion only before the start (#38)
+- [x] Sign-up with guests, own intent and guest count, own placement (#38)
+- [x] Placement at the deadline: tier A before tier B, first come within a tier. Not-going promotes the next waiting person (#38)
+- [x] Admin roster with guest counts, placement override, participant history (#38)
+- [x] Admin bans: global or per event, lifted by unban. Banned participants refused on every request (#38)
+- [x] Admin role on the server with `make_admin`; 404 for non-admins on admin routes (#38)
+- [x] Scheduled placement command `place_due_events` (#38). Cron scheduling still to set up
+- [ ] Refresh token route and token rotation (#28)
+- [ ] Rate limiting on write routes (sign-up, sign-in, sign-up to events)
 - [ ] Confirmation email or SMS
-- [ ] Tests: models, form, service, views, N+1
-- [ ] `security-reviewer` pass before merge
+- [ ] Remove the temporary `ping` endpoint
 - [ ] Learning checklist for the milestone
 
 ---
