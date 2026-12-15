@@ -242,6 +242,8 @@ def test_participant_reads_their_own_placement(admin, marie):
 
     assert response.status_code == 200
     assert response.json()["placement"] == "waiting"
+    assert response.json()["place"] == "Chez Marie"
+    assert response.json()["starts_at"] == event["starts_at"]
 
 
 def test_reading_own_placement_without_signing_up_is_not_found(admin, marie):

@@ -76,6 +76,9 @@ class ParticipationSerializer(serializers.Serializer):
     placement = serializers.ChoiceField(choices=["accepted", "waiting", "refused"])
     invites = serializers.IntegerField()
     signed_up_at = serializers.DateTimeField()
+    # Set on the participant's own GET only, so the placement comes with its place and time.
+    place = serializers.CharField(required=False)
+    starts_at = serializers.DateTimeField(required=False)
 
 
 class RosterRowSerializer(serializers.Serializer):

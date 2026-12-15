@@ -119,7 +119,7 @@ whose deadline has passed. Schedule it with the platform's cron (not yet set up)
 | `karaoke-events`      | `/api/events/`                         | GET         | `ParticipantEventsView`  | none                          | 200 list of open events                         | 401 no token                                        |
 | `karaoke-event`       | `/api/events/<event_id>/`              | GET         | `ParticipantEventView`   | none                          | 200 the event                                   | 401, 404 unknown or closed                          |
 | `karaoke-participation` | `/api/events/<event_id>/participation/` | POST     | `OwnParticipationView`   | optional `invites` (default 0) | 201 the participation                           | 400 negative invites, 401, 404 unknown or closed, 409 already signed up or invites over capacity |
-| `karaoke-participation` | `/api/events/<event_id>/participation/` | GET      | `OwnParticipationView`   | none                          | 200 own participation                           | 401, 404 unknown, closed, or not signed up           |
+| `karaoke-participation` | `/api/events/<event_id>/participation/` | GET      | `OwnParticipationView`   | none                          | 200 own participation, with `place` and `starts_at` of the event | 401, 404 unknown, closed, or not signed up |
 | `karaoke-participation` | `/api/events/<event_id>/participation/` | PATCH    | `OwnParticipationView`   | optional `intent`, `invites`  | 200 the participation                           | 400 negative invites or unknown intent, 401, 404, 409 over capacity |
 
 - An event's `id`, `title`, `place`, `starts_at`, `capacity` and `signup_deadline` are returned.

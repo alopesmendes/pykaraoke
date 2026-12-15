@@ -146,14 +146,18 @@ def _event_body(event, *, is_closed=None) -> dict:
     return body
 
 
-def _participation_body(participation) -> dict:
-    return {
+def _participation_body(participation, *, event=None) -> dict:
+    body = {
         "event_id": participation.event_id,
         "intent": participation.intent.value,
         "placement": participation.placement.value,
         "invites": participation.invites,
         "signed_up_at": participation.signed_up_at,
     }
+    if event is not None:
+        body["place"] = event.place
+        body["starts_at"] = event.starts_at
+    return body
 
 
 class AdminEventsView(APIView):
@@ -252,15 +256,17 @@ class OwnParticipationView(APIView):
         responses={200: ParticipationSerializer, 404: ErrorSerializer},
     )
     def get(self, request: Request, event_id) -> Response:
+        now = timezone.now()
         try:
+            event = composition.get_open_event(event_id=event_id, now=now)
             participation = composition.get_own_participation(
                 event_id=event_id,
                 participant_id=participant_id_of(request),
-                now=timezone.now(),
+                now=now,
             )
         except KaraokeError as exc:
             return _refusal(exc)
-        return Response(_participation_body(participation), headers=NO_STORE)
+        return Response(_participation_body(participation, event=event), headers=NO_STORE)
 
     @extend_schema(
         operation_id="karaoke_participation_update",
