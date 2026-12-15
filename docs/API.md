@@ -48,7 +48,7 @@ sign-up or sign-in.
 | Caller      | How they are identified                                      | Without it          |
 |-------------|--------------------------------------------------------------|---------------------|
 | Visitor     | no token, or a bad or expired token                          | 401 on participant routes, 404 on admin routes |
-| Participant | a valid token. The token's user is the participant           | 404 on admin routes |
+| Participant | a valid token. The token's user is the participant, and is not globally banned | 404 on admin routes |
 | Admin       | a valid token, and the user has `is_staff`                   | access granted      |
 
 - The admin role is **never** given through the API. It is set on the server with
@@ -86,6 +86,10 @@ Rules behind the diagram:
 | Admin override                       | Can set any placement, including past capacity. Does not promote anyone                   |
 | Closed event                         | Over from its start time. Hidden from participants, still listed for admins with `is_closed` |
 | Default deadline                     | The day before the event starts, when the admin does not send `signup_deadline`          |
+| Global ban                           | Sign-in answers 401 with the wrong-password body. Refresh tokens are revoked. Every participant request is refused with 401, so an access token issued before the ban stops working. Seats in upcoming events are refused, and the next waiting person is promoted after the deadline |
+| Per-event ban                        | Sign-up to that event answers 403. The seat in that event is refused. Other events are unaffected |
+| Unban                                | Lifts one ban (global or one event). Sign-in and sign-up work again. Refused placements are not restored |
+| Delete event                         | Admin only, before the event starts. Removes the event, its participations and its bans. After the start, 409 |
 
 The deadline run is `python manage.py place_due_events`. It runs placement for every open event
 whose deadline has passed. Schedule it with the platform's cron (not yet set up).
@@ -98,6 +102,9 @@ whose deadline has passed. Schedule it with the platform's cron (not yet set up)
 | `karaoke-admin-events`   | `/api/admin/events/`                                       | POST    | `AdminEventsView`    | `title`, `place`, `starts_at`, `capacity`, optional `signup_deadline`           | 201 the event (no `is_closed`)                           | 400 invalid, 404 non-admin               |
 | `karaoke-admin-roster`   | `/api/admin/events/<event_id>/participations/`             | GET     | `AdminRosterView`    | none                                                                            | 200 `capacity`, `seats_taken`, `rows`                    | 404 unknown event, non-admin             |
 | `karaoke-admin-placement`| `/api/admin/events/<event_id>/participations/<participant_id>/` | PATCH | `AdminPlacementView` | `placement`: `accepted`, `waiting` or `refused`                                 | 200 the participation                                    | 400 unknown value, 404 unknown, non-admin |
+| `karaoke-admin-event`    | `/api/admin/events/<event_id>/`                            | DELETE  | `AdminEventView`     | none                                                                            | 204, the event and its participations and bans are removed | 404 unknown or non-admin, 409 already started |
+| `karaoke-admin-bans`     | `/api/admin/participants/<participant_id>/bans/`           | POST    | `AdminBanView`       | optional `event_id`. Empty means a global ban                                   | 201 `participant_id`, `event_id` (null when global)      | 404 non-admin, 409 already banned            |
+| `karaoke-admin-bans`     | `/api/admin/participants/<participant_id>/bans/`           | DELETE  | `AdminBanView`       | optional `event_id` as a query parameter. Empty lifts the global ban            | 204                                                      | 404 no such ban, non-admin                  |
 | `karaoke-admin-history`  | `/api/admin/participants/<participant_id>/history/`        | GET     | `AdminHistoryView`   | none                                                                            | 200 list of the participant's events                     | 404 non-admin                            |
 
 - The roster rows carry each participant's `pseudo`, `fullname`, `intent`, `placement`, `invites`
@@ -142,6 +149,10 @@ whose deadline has passed. Schedule it with the platform's cron (not yet set up)
 | Invite count does not fit the capacity       | 409    | Not enough places left for these invites          |
 | Negative invites                             | 400    | Invites cannot be negative                        |
 | Invalid event details                        | 400    | Invalid event details                             |
+| Event has already started (delete)           | 409    | The event has already started                     |
+| Banned from this event (sign-up)             | 403    | You cannot sign up to this event                  |
+| Participant already banned in this scope     | 409    | This participant is already banned                |
+| No such ban to lift                          | 404    | Not found                                         |
 | Any other invalid input                      | 400    | Invalid request, or the serializer's field errors |
 
 The `detail` strings are English source text, translated through `gettext_lazy`.

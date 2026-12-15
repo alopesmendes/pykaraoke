@@ -4,16 +4,23 @@ from datetime import datetime
 
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.db.models.functions import Lower
 
 from application.karaoke.interfaces import (
+    BanRepository,
     EventRepository,
     ParticipantRepository,
     ParticipationRepository,
 )
-from domain.karaoke.entities import Event, Intent, Participant, Participation, Placement
-from domain.karaoke.exceptions import AlreadySignedUp, PseudoTaken
-from infrastructure.db.karaoke.models import EventModel, ParticipantModel, ParticipationModel
+from domain.karaoke.entities import Ban, Event, Intent, Participant, Participation, Placement
+from domain.karaoke.exceptions import AlreadyBanned, AlreadySignedUp, PseudoTaken
+from infrastructure.db.karaoke.models import (
+    BanModel,
+    EventModel,
+    ParticipantModel,
+    ParticipationModel,
+)
 
 
 class DjangoParticipantRepository(ParticipantRepository):
@@ -93,6 +100,10 @@ def _event_to_entity(row: EventModel) -> Event:
 
 class DjangoEventRepository(EventRepository):
     @classmethod
+    def delete(cls, event_id: uuid.UUID) -> None:
+        EventModel.objects.filter(id=event_id).delete()
+
+    @classmethod
     def lock(cls, event_id: uuid.UUID) -> None:
         # Evaluated to force the row lock. Needs the surrounding transaction.atomic().
         list(EventModel.objects.select_for_update().filter(id=event_id))
@@ -160,6 +171,10 @@ class DjangoParticipationRepository(ParticipationRepository):
             raise AlreadySignedUp(str(participation.event_id)) from exc
 
     @classmethod
+    def delete_for_event(cls, event_id: uuid.UUID) -> None:
+        ParticipationModel.objects.filter(event_id=event_id).delete()
+
+    @classmethod
     def update(cls, participation: Participation) -> None:
         ParticipationModel.objects.filter(id=participation.id).update(
             **_participation_fields(participation)
@@ -194,3 +209,40 @@ class DjangoParticipationRepository(ParticipationRepository):
             .first()
         )
         return None if row is None else _participation_to_entity(row)
+
+
+class DjangoBanRepository(BanRepository):
+    @classmethod
+    def add(cls, ban: Ban) -> None:
+        try:
+            with transaction.atomic():
+                BanModel.objects.create(
+                    participant_id=ban.participant_id,
+                    event_id=ban.event_id,
+                    created_at=ban.created_at,
+                )
+        except IntegrityError as exc:
+            # The two conditional unique rules are the only ones on this row.
+            raise AlreadyBanned(str(ban.participant_id)) from exc
+
+    @classmethod
+    def remove(cls, participant_id: uuid.UUID, event_id: uuid.UUID | None) -> bool:
+        deleted, _ = BanModel.objects.filter(
+            participant_id=participant_id, event_id=event_id
+        ).delete()
+        return deleted > 0
+
+    @classmethod
+    def is_globally_banned(cls, participant_id: uuid.UUID) -> bool:
+        return BanModel.objects.filter(participant_id=participant_id, event__isnull=True).exists()
+
+    @classmethod
+    def is_banned_from(cls, participant_id: uuid.UUID, event_id: uuid.UUID) -> bool:
+        return BanModel.objects.filter(
+            Q(event__isnull=True) | Q(event_id=event_id),
+            participant_id=participant_id,
+        ).exists()
+
+    @classmethod
+    def delete_for_event(cls, event_id: uuid.UUID) -> None:
+        BanModel.objects.filter(event_id=event_id).delete()

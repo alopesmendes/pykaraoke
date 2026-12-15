@@ -48,6 +48,9 @@ Rules:
   mechanism.
 - Admin routes require `request.user.is_staff` via Django's real auth, and return 404 to everyone
   else.
+- A ban is checked on every participant request, not only at sign-in. An access token lasts 10
+  minutes and cannot be revoked, so the ban is the only thing that stops it. A global ban answers
+  401 at sign-in with the wrong-password body, so it cannot be used to probe pseudos.
 
 ## Django settings baseline
 

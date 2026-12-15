@@ -5,6 +5,7 @@ from datetime import datetime
 import pytest
 
 from application.karaoke.interfaces import (
+    BanRepository,
     EventRepository,
     ParticipantRepository,
     ParticipationRepository,
@@ -12,8 +13,8 @@ from application.karaoke.interfaces import (
     TokenIssuer,
     TokenPair,
 )
-from domain.karaoke.entities import Event, Participant, Participation
-from domain.karaoke.exceptions import PseudoTaken
+from domain.karaoke.entities import Ban, Event, Participant, Participation
+from domain.karaoke.exceptions import AlreadyBanned, PseudoTaken
 
 
 class FakeParticipantRepository(ParticipantRepository):
@@ -90,6 +91,9 @@ class FakeEventRepository(EventRepository):
     def lock(self, event_id: uuid.UUID) -> None:
         self.locked.append(event_id)
 
+    def delete(self, event_id: uuid.UUID) -> None:
+        self.events.pop(event_id, None)
+
     def add(self, event: Event) -> None:
         self.events[event.id] = event
 
@@ -114,6 +118,9 @@ class FakeParticipationRepository(ParticipationRepository):
 
     def update(self, participation: Participation) -> None:
         self.rows[(participation.event_id, participation.participant_id)] = participation
+
+    def delete_for_event(self, event_id: uuid.UUID) -> None:
+        self.rows = {k: v for k, v in self.rows.items() if k[0] != event_id}
 
     def get(self, event_id: uuid.UUID, participant_id: uuid.UUID) -> Participation | None:
         return self.rows.get((event_id, participant_id))
@@ -145,3 +152,40 @@ def events():
 @pytest.fixture
 def participations(events):
     return FakeParticipationRepository(events)
+
+
+class FakeBanRepository(BanRepository):
+    def __init__(self):
+        self.bans: list[Ban] = []
+
+    def add(self, ban: Ban) -> None:
+        if any(
+            b.participant_id == ban.participant_id and b.event_id == ban.event_id for b in self.bans
+        ):
+            raise AlreadyBanned(str(ban.participant_id))
+        self.bans.append(ban)
+
+    def remove(self, participant_id: uuid.UUID, event_id: uuid.UUID | None) -> bool:
+        before = len(self.bans)
+        self.bans = [
+            b
+            for b in self.bans
+            if not (b.participant_id == participant_id and b.event_id == event_id)
+        ]
+        return len(self.bans) < before
+
+    def is_globally_banned(self, participant_id: uuid.UUID) -> bool:
+        return any(b.participant_id == participant_id and b.event_id is None for b in self.bans)
+
+    def is_banned_from(self, participant_id: uuid.UUID, event_id: uuid.UUID) -> bool:
+        return any(
+            b.participant_id == participant_id and b.event_id in (None, event_id) for b in self.bans
+        )
+
+    def delete_for_event(self, event_id: uuid.UUID) -> None:
+        self.bans = [b for b in self.bans if b.event_id != event_id]
+
+
+@pytest.fixture
+def bans():
+    return FakeBanRepository()

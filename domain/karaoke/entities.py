@@ -61,6 +61,15 @@ class Participation:
     signed_up_at: datetime
 
 
+@dataclass(frozen=True)
+class Ban:
+    """A ban on a participant. `event_id` None means a global ban, otherwise one event only."""
+
+    participant_id: uuid.UUID
+    event_id: uuid.UUID | None
+    created_at: datetime
+
+
 def check_password_length(password: str) -> None:
     if len(password) < PASSWORD_MIN_LENGTH:
         raise InvalidParticipantData("password is too short")

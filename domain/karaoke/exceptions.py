@@ -40,3 +40,19 @@ class ParticipationNotFound(KaraokeError):
 
 class AlreadySignedUp(KaraokeError):
     """The participant already signed up to this event."""
+
+
+class EventStarted(KaraokeError):
+    """The event has started, so it can no longer be deleted."""
+
+
+class BannedFromEvent(KaraokeError):
+    """The participant is banned from this event and cannot sign up or change anything there."""
+
+
+class AlreadyBanned(KaraokeError):
+    """This participant already has a ban with the same scope."""
+
+
+class BanNotFound(KaraokeError):
+    """There is no ban to lift for this participant and scope."""

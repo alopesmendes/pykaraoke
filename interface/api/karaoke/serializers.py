@@ -47,6 +47,12 @@ class ParticipationChangeSerializer(serializers.Serializer):
     invites = serializers.IntegerField(min_value=0, max_value=MAX_INVITES, required=False)
 
 
+class BanScopeSerializer(serializers.Serializer):
+    """Empty event_id means a global ban. Set it to limit the ban to one event."""
+
+    event_id = serializers.UUIDField(required=False, allow_null=True, default=None)
+
+
 class PlacementOverrideSerializer(serializers.Serializer):
     placement = serializers.ChoiceField(choices=["accepted", "waiting", "refused"])
 

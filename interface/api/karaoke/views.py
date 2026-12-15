@@ -6,13 +6,16 @@ from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from rest_framework_simplejwt.authentication import JWTAuthentication
 
 from domain.karaoke.entities import Intent, Placement
 from domain.karaoke.exceptions import (
+    AlreadyBanned,
     AlreadySignedUp,
+    BannedFromEvent,
+    BanNotFound,
     EventClosed,
     EventNotFound,
+    EventStarted,
     InvalidCredentials,
     InvalidEvent,
     InvalidInvites,
@@ -22,10 +25,14 @@ from domain.karaoke.exceptions import (
     ParticipationNotFound,
     PseudoTaken,
 )
-from interface.api.karaoke.authentication import AdminJWTAuthentication
+from interface.api.karaoke.authentication import (
+    AdminJWTAuthentication,
+    ParticipantJWTAuthentication,
+)
 from interface.api.karaoke.permissions import IsAdminOr404, IsParticipant, participant_id_of
 from interface.api.karaoke.serializers import (
     AdminEventSerializer,
+    BanScopeSerializer,
     ErrorSerializer,
     EventCreateSerializer,
     EventSerializer,
@@ -117,6 +124,10 @@ def _refusal(exc: KaraokeError) -> Response:
         InviteOverflow: (status.HTTP_409_CONFLICT, _("Not enough places left for these invites")),
         InvalidInvites: (status.HTTP_400_BAD_REQUEST, _("Invites cannot be negative")),
         InvalidEvent: (status.HTTP_400_BAD_REQUEST, _("Invalid event details")),
+        EventStarted: (status.HTTP_409_CONFLICT, _("The event has already started")),
+        BannedFromEvent: (status.HTTP_403_FORBIDDEN, _("You cannot sign up to this event")),
+        AlreadyBanned: (status.HTTP_409_CONFLICT, _("This participant is already banned")),
+        BanNotFound: (status.HTTP_404_NOT_FOUND, _("Not found")),
     }.get(type(exc), (status.HTTP_400_BAD_REQUEST, _("Invalid request")))
     return Response({"detail": message}, status=status_code, headers=NO_STORE)
 
@@ -182,7 +193,7 @@ class AdminEventsView(APIView):
 class ParticipantEventsView(APIView):
     """Participant: upcoming events only."""
 
-    authentication_classes = [JWTAuthentication]
+    authentication_classes = [ParticipantJWTAuthentication]
     permission_classes = [IsParticipant]
 
     @extend_schema(operation_id="karaoke_events_list", responses={200: EventSerializer(many=True)})
@@ -194,7 +205,7 @@ class ParticipantEventsView(APIView):
 class ParticipantEventView(APIView):
     """Participant: one open event. A closed one answers 404."""
 
-    authentication_classes = [JWTAuthentication]
+    authentication_classes = [ParticipantJWTAuthentication]
     permission_classes = [IsParticipant]
 
     @extend_schema(
@@ -212,7 +223,7 @@ class ParticipantEventView(APIView):
 class OwnParticipationView(APIView):
     """Participant: sign up to an event, read own placement, change intent or invites."""
 
-    authentication_classes = [JWTAuthentication]
+    authentication_classes = [ParticipantJWTAuthentication]
     permission_classes = [IsParticipant]
 
     @extend_schema(
@@ -362,3 +373,68 @@ class AdminHistoryView(APIView):
             ],
             headers=NO_STORE,
         )
+
+
+class AdminEventView(APIView):
+    """Admin: delete an event before it starts. Its participations and bans go with it."""
+
+    authentication_classes = [AdminJWTAuthentication]
+    permission_classes = [IsAdminOr404]
+
+    @extend_schema(
+        operation_id="karaoke_admin_event_delete",
+        responses={204: None, 404: ErrorSerializer, 409: ErrorSerializer},
+    )
+    def delete(self, request: Request, event_id) -> Response:
+        try:
+            composition.delete_event(event_id=event_id, now=timezone.now())
+        except KaraokeError as exc:
+            return _refusal(exc)
+        return Response(status=status.HTTP_204_NO_CONTENT, headers=NO_STORE)
+
+
+class AdminBanView(APIView):
+    """Admin: ban a participant from everything (no event_id) or from one event, and lift a ban."""
+
+    authentication_classes = [AdminJWTAuthentication]
+    permission_classes = [IsAdminOr404]
+
+    @extend_schema(
+        operation_id="karaoke_admin_ban_create",
+        request=BanScopeSerializer,
+        responses={201: BanScopeSerializer, 404: ErrorSerializer, 409: ErrorSerializer},
+    )
+    def post(self, request: Request, participant_id) -> Response:
+        serializer = BanScopeSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        event_id = serializer.validated_data["event_id"]
+        try:
+            composition.ban_participant(
+                participant_id=participant_id,
+                event_id=event_id,
+                now=timezone.now(),
+            )
+        except KaraokeError as exc:
+            return _refusal(exc)
+        return Response(
+            {"participant_id": participant_id, "event_id": event_id},
+            status=status.HTTP_201_CREATED,
+            headers=NO_STORE,
+        )
+
+    @extend_schema(
+        operation_id="karaoke_admin_ban_delete",
+        parameters=[BanScopeSerializer],
+        responses={204: None, 404: ErrorSerializer},
+    )
+    def delete(self, request: Request, participant_id) -> Response:
+        serializer = BanScopeSerializer(data=request.query_params)
+        serializer.is_valid(raise_exception=True)
+        try:
+            composition.unban_participant(
+                participant_id=participant_id,
+                event_id=serializer.validated_data["event_id"],
+            )
+        except KaraokeError as exc:
+            return _refusal(exc)
+        return Response(status=status.HTTP_204_NO_CONTENT, headers=NO_STORE)

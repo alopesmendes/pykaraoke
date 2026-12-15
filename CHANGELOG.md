@@ -21,6 +21,9 @@ Entries are written for someone **using** the site, not for someone reading the 
   place. Once an event has started it is closed: participants no longer see it.
 - Admins see the roster of an event with each guest count and the seats taken, and each
   participant's events across time. Admins can change anyone's placement.
+- Admins can delete an event before it starts. Its participants and their bans go with it.
+- Admins can ban a participant from everything or from one event. A global ban stops sign-in and
+  any open session, and frees their seats in upcoming events. Admins can lift a ban.
 - Admin role set on the server with `python manage.py make_admin <pseudo>`. The deadline run is
   `python manage.py place_due_events`.
 - Guided feature sessions: `/guide [beginner|intermediate|advanced]` walks through the feature on

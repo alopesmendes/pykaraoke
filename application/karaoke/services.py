@@ -4,6 +4,7 @@ from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 
 from application.karaoke.interfaces import (
+    BanRepository,
     EventRepository,
     ParticipantRepository,
     ParticipationRepository,
@@ -12,6 +13,7 @@ from application.karaoke.interfaces import (
     TokenPair,
 )
 from domain.karaoke.entities import (
+    Ban,
     Event,
     Intent,
     Participant,
@@ -22,8 +24,11 @@ from domain.karaoke.entities import (
 )
 from domain.karaoke.exceptions import (
     AlreadySignedUp,
+    BannedFromEvent,
+    BanNotFound,
     EventClosed,
     EventNotFound,
+    EventStarted,
     InvalidCredentials,
     InvalidInvites,
     ParticipationNotFound,
@@ -73,6 +78,7 @@ def sign_in(
     participants: ParticipantRepository,
     hasher: PasswordHasher,
     issuer: TokenIssuer,
+    bans: BanRepository,
     *,
     pseudo: str,
     password: str,
@@ -84,6 +90,9 @@ def sign_in(
         raise InvalidCredentials("invalid pseudo or password")
     participant, password_hash = found
     if not hasher.verify(password, password_hash):
+        raise InvalidCredentials("invalid pseudo or password")
+    # A globally banned person gets the same answer as a wrong password.
+    if bans.is_globally_banned(participant.id):
         raise InvalidCredentials("invalid pseudo or password")
     return issuer.issue(participant.id)
 
@@ -188,6 +197,7 @@ def create_event(
 def sign_up_to_event(
     events: EventRepository,
     participations: ParticipationRepository,
+    bans: BanRepository,
     *,
     event_id: uuid.UUID,
     participant_id: uuid.UUID,
@@ -196,6 +206,8 @@ def sign_up_to_event(
 ) -> Participation:
     events.lock(event_id)
     event = _open_event(events, event_id, now)
+    if bans.is_banned_from(participant_id, event_id):
+        raise BannedFromEvent(str(event_id))
     if participations.get(event_id, participant_id) is not None:
         raise AlreadySignedUp(str(event_id))
     if invites < 0:
@@ -225,6 +237,7 @@ def sign_up_to_event(
 def update_participation(
     events: EventRepository,
     participations: ParticipationRepository,
+    bans: BanRepository,
     *,
     event_id: uuid.UUID,
     participant_id: uuid.UUID,
@@ -234,6 +247,8 @@ def update_participation(
 ) -> Participation:
     events.lock(event_id)
     event = _open_event(events, event_id, now)
+    if bans.is_banned_from(participant_id, event_id):
+        raise BannedFromEvent(str(event_id))
     current = participations.get(event_id, participant_id)
     if current is None:
         raise ParticipationNotFound(str(event_id))
@@ -255,6 +270,79 @@ def update_participation(
     if updated is None:
         raise ParticipationNotFound(str(event_id))
     return updated
+
+
+def ban_participant(
+    events: EventRepository,
+    participations: ParticipationRepository,
+    bans: BanRepository,
+    issuer: TokenIssuer,
+    *,
+    participant_id: uuid.UUID,
+    event_id: uuid.UUID | None,
+    now: datetime,
+) -> Ban:
+    """Ban a participant from every event (event_id None) or from one event.
+
+    The ban removes their seats in the affected upcoming events. A global ban also revokes their
+    refresh tokens. The next waiting person is promoted after the deadline, as for a not-going.
+    """
+    if event_id is not None:
+        _event_or_404(events, event_id)
+    ban = Ban(participant_id=participant_id, event_id=event_id, created_at=now)
+    bans.add(ban)
+
+    if event_id is None:
+        issuer.revoke_all(participant_id)
+        rows = participations.list_for_participant(participant_id)
+    else:
+        row = participations.get(event_id, participant_id)
+        rows = [] if row is None else [row]
+
+    affected: list[Event] = []
+    for row in rows:
+        event = events.get(row.event_id)
+        if event is None or is_closed(event, now):
+            continue
+        participations.update(replace(row, intent=Intent.NOT_GOING, placement=Placement.REFUSED))
+        affected.append(event)
+    for event in affected:
+        if now >= event.signup_deadline:
+            _place_waiting(events, event, participations)
+    return ban
+
+
+def unban_participant(
+    bans: BanRepository,
+    *,
+    participant_id: uuid.UUID,
+    event_id: uuid.UUID | None,
+) -> None:
+    """Lift a ban. Past placements are not restored."""
+    if not bans.remove(participant_id, event_id):
+        raise BanNotFound(str(participant_id))
+
+
+def delete_event(
+    events: EventRepository,
+    participations: ParticipationRepository,
+    bans: BanRepository,
+    *,
+    event_id: uuid.UUID,
+    now: datetime,
+) -> None:
+    """Hard delete, before the event starts. Its participations and bans go with it."""
+    event = _event_or_404(events, event_id)
+    if is_closed(event, now):
+        raise EventStarted(str(event_id))
+    participations.delete_for_event(event_id)
+    bans.delete_for_event(event_id)
+    events.delete(event_id)
+
+
+def is_globally_banned(bans: BanRepository, participant_id: uuid.UUID) -> bool:
+    """Used on every participant request, so a token issued before a ban stops working."""
+    return bans.is_globally_banned(participant_id)
 
 
 def place_event(

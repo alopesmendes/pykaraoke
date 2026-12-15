@@ -4,7 +4,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
 
-from domain.karaoke.entities import Event, Participant, Participation
+from domain.karaoke.entities import Ban, Event, Participant, Participation
 
 
 @dataclass(frozen=True)
@@ -39,6 +39,10 @@ class EventRepository(ABC):
         """Save a new event."""
 
     @abstractmethod
+    def delete(self, event_id: uuid.UUID) -> None:
+        """Remove the event row. Its participations and bans are removed first, by the service."""
+
+    @abstractmethod
     def lock(self, event_id: uuid.UUID) -> None:
         """Lock the event until the surrounding transaction ends, so seat counts stay exact.
 
@@ -64,6 +68,10 @@ class ParticipationRepository(ABC):
         """Save a new participation. Raise AlreadySignedUp if the pair already exists."""
 
     @abstractmethod
+    def delete_for_event(self, event_id: uuid.UUID) -> None:
+        """Remove every participation in this event."""
+
+    @abstractmethod
     def update(self, participation: Participation) -> None:
         """Replace the stored participation with the same id."""
 
@@ -82,6 +90,28 @@ class ParticipationRepository(ABC):
     @abstractmethod
     def last_before(self, participant_id: uuid.UUID, starts_at: datetime) -> Participation | None:
         """Return the participation in the latest event starting before `starts_at`, or None."""
+
+
+class BanRepository(ABC):
+    @abstractmethod
+    def add(self, ban: Ban) -> None:
+        """Save a ban. Raise AlreadyBanned if a ban with the same scope exists."""
+
+    @abstractmethod
+    def remove(self, participant_id: uuid.UUID, event_id: uuid.UUID | None) -> bool:
+        """Remove the ban with this scope. Return False if there was none."""
+
+    @abstractmethod
+    def is_globally_banned(self, participant_id: uuid.UUID) -> bool:
+        """True if the participant has a global ban."""
+
+    @abstractmethod
+    def is_banned_from(self, participant_id: uuid.UUID, event_id: uuid.UUID) -> bool:
+        """True if the participant has a global ban or a ban on this event."""
+
+    @abstractmethod
+    def delete_for_event(self, event_id: uuid.UUID) -> None:
+        """Remove the per-event bans of this event."""
 
 
 class PasswordHasher(ABC):

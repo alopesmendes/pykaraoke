@@ -12,6 +12,8 @@ erDiagram
   EVENT ||--o{ PARTICIPATION : "has"
   PARTICIPANT ||--o{ PARTICIPATION : "signs up to"
   PARTICIPANT ||--|| AUTH_USER : "signs in as"
+  PARTICIPANT ||--o{ BAN : "is banned by"
+  EVENT ||--o{ BAN : "scopes, when set"
 
   EVENT {
     uuid id PK
@@ -34,6 +36,12 @@ erDiagram
     uuid id PK
     string fullname
     string pseudo
+    datetime created_at
+  }
+  BAN {
+    int id PK
+    uuid participant_id FK
+    uuid event_id FK "null means global"
     datetime created_at
   }
   AUTH_USER {
@@ -120,6 +128,26 @@ Priority at the deadline: tier A (first time, or the last signed-up event ended 
 `refused`) before tier B (the last signed-up event ended `accepted`). The previous participation is
 read with `last_before`, which uses the latest earlier event the person signed up to.
 
+## BanModel
+
+A ban on a participant. Created by an admin, globally or for one event.
+
+| Field         | Type                                 | Notes                                                    |
+|---------------|--------------------------------------|----------------------------------------------------------|
+| `participant` | `ForeignKey(ParticipantModel, CASCADE)` | `related_name="bans"`                                 |
+| `event`       | `ForeignKey(EventModel, CASCADE)`, null | Null means a global ban. Set means one event only     |
+| `created_at`  | `DateTimeField`                      |                                                          |
+
+Constraints:
+- `UniqueConstraint(fields=["participant"], condition=event IS NULL, name="unique_global_ban")`
+- `UniqueConstraint(fields=["participant", "event"], condition=event IS NOT NULL, name="unique_event_ban")`
+
+A plain unique constraint would not stop two global bans, because NULLs never compare equal. The
+two conditional rules cover both shapes.
+
+Effect: a global ban also appears for every event (`is_banned_from` checks both). Deleting the
+event deletes its bans. Unban deletes the row, and placements already refused stay refused.
+
 ## Retention
 
 | Table or column                 | Kept until                                  | Removed by                  | Status            |
@@ -128,6 +156,7 @@ read with `last_before`, which uses the latest earlier event the person signed u
 | `ParticipantModel.fullname`     | 7 days after the event's `starts_at`        | purge job                   | **planned**; the name is not per event yet |
 | `ParticipantModel.pseudo`       | kept, no longer personal once names are gone | n/a                        | kept              |
 | `ParticipationModel` rows       | kept                                        | none yet                    | purge planned     |
+| `BanModel` rows                 | until unbanned, or the event is deleted     | admin unban, event delete   | kept              |
 
 The purge is a management command run on a schedule. Adding a PII field without adding it to the
 purge is a security finding. See [SECURITY.md](SECURITY.md).

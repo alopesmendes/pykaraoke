@@ -26,6 +26,16 @@ urlpatterns = [
         name="karaoke-admin-placement",
     ),
     path(
+        "api/admin/events/<uuid:event_id>/",
+        views.AdminEventView.as_view(),
+        name="karaoke-admin-event",
+    ),
+    path(
+        "api/admin/participants/<uuid:participant_id>/bans/",
+        views.AdminBanView.as_view(),
+        name="karaoke-admin-bans",
+    ),
+    path(
         "api/admin/participants/<uuid:participant_id>/history/",
         views.AdminHistoryView.as_view(),
         name="karaoke-admin-history",
