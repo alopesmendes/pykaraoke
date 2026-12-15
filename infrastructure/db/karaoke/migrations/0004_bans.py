@@ -5,22 +5,53 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('karaoke', '0003_events_and_participations'),
+        ("karaoke", "0003_events_and_participations"),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='BanModel',
+            name="BanModel",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('created_at', models.DateTimeField()),
-                ('event', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name='bans', to='karaoke.eventmodel')),
-                ('participant', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='bans', to='karaoke.participantmodel')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
+                    ),
+                ),
+                ("created_at", models.DateTimeField()),
+                (
+                    "event",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="bans",
+                        to="karaoke.eventmodel",
+                    ),
+                ),
+                (
+                    "participant",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="bans",
+                        to="karaoke.participantmodel",
+                    ),
+                ),
             ],
             options={
-                'constraints': [models.UniqueConstraint(condition=models.Q(('event__isnull', True)), fields=('participant',), name='unique_global_ban'), models.UniqueConstraint(condition=models.Q(('event__isnull', False)), fields=('participant', 'event'), name='unique_event_ban')],
+                "constraints": [
+                    models.UniqueConstraint(
+                        condition=models.Q(("event__isnull", True)),
+                        fields=("participant",),
+                        name="unique_global_ban",
+                    ),
+                    models.UniqueConstraint(
+                        condition=models.Q(("event__isnull", False)),
+                        fields=("participant", "event"),
+                        name="unique_event_ban",
+                    ),
+                ],
             },
         ),
     ]
