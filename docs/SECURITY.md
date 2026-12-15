@@ -48,6 +48,9 @@ Rules:
   mechanism.
 - Admin routes require `request.user.is_staff` via Django's real auth, and return 404 to everyone
   else.
+- A ban is checked on every participant request, not only at sign-in. An access token lasts 10
+  minutes and cannot be revoked, so the ban is the only thing that stops it. A global ban answers
+  401 at sign-in with the wrong-password body, so it cannot be used to probe pseudos.
 
 ## Django settings baseline
 
@@ -85,11 +88,10 @@ on another port or host that skips Render.
 
 ## Personal data
 
-| Field       | Why it is collected             | Classification |
-|-------------|---------------------------------|----------------|
-| `pseudo`    | shown on the public overview    | pseudonymous   |
-| `full_name` | so the host knows who is coming | **PII**        |
-| `contact`   | one confirmation message        | **PII**        |
+| Field      | Why it is collected                | Classification | Who reads it                      |
+|------------|------------------------------------|----------------|-----------------------------------|
+| `pseudo`   | shown on the overview and rosters  | pseudonymous   | participants and admins           |
+| `fullname` | so the admin knows who is coming   | **PII**        | admins only, through the roster and history routes, sent with `no-store` |
 
 Rules:
 

@@ -2,149 +2,183 @@
 
 *The data model, its invariants, and how long each row is kept.*
 
-Status: **designed, not implemented.** Models land in Milestone 2. Change this document first,
-then write the migration.
+Status: **events, participation and participants implemented** (Milestone 2). Song requests, the
+purge job and the access links of the first design are not built.
 
 ## Entity relationships
 
 ```mermaid
 erDiagram
-  KARAOKE_EVENT ||--o{ PARTICIPANT : "hosts"
-  KARAOKE_EVENT ||--|| ACCESS_LINK : "reached by"
-  PARTICIPANT   ||--o{ SONG_REQUEST : "requests"
+  EVENT ||--o{ PARTICIPATION : "has"
+  PARTICIPANT ||--o{ PARTICIPATION : "signs up to"
+  PARTICIPANT ||--|| AUTH_USER : "signs in as"
+  PARTICIPANT ||--o{ BAN : "is banned by"
+  EVENT ||--o{ BAN : "scopes, when set"
 
-  KARAOKE_EVENT {
-    int id PK
+  EVENT {
+    uuid id PK
     string title
+    string place
     datetime starts_at
-    int seat_limit
-    bool is_open
-    datetime created_at
+    int capacity
+    datetime signup_deadline
   }
-  ACCESS_LINK {
-    int id PK
-    int event_id FK
-    string token UK
-    datetime expires_at
+  PARTICIPATION {
+    uuid id PK
+    uuid event_id FK
+    uuid participant_id FK
+    string intent
+    string placement
+    int invites
+    datetime signed_up_at
   }
   PARTICIPANT {
-    int id PK
-    int event_id FK
+    uuid id PK
+    string fullname
     string pseudo
-    string full_name
-    string contact
-    string status
     datetime created_at
   }
-  SONG_REQUEST {
+  BAN {
     int id PK
-    int participant_id FK
-    string title
-    string artist
-    int position
+    uuid participant_id FK
+    uuid event_id FK "null means global"
+    datetime created_at
+  }
+  AUTH_USER {
+    int id PK
+    string username
+    string password
+    bool is_staff
   }
 ```
 
-## KaraokeEvent
+The `AUTH_USER` row is Django's own user, with `username` set to the participant's uuid. It holds
+the password hash and the admin flag, so the admin role lives on the auth side, not on
+`PARTICIPANT`.
 
-The night itself. Created by the admin.
+## EventModel
 
-| Field        | Type                               | Notes                                              |
-|--------------|------------------------------------|----------------------------------------------------|
-| `title`      | `CharField(120)`                   | e.g. "Karaoké du 12 septembre"                     |
-| `starts_at`  | `DateTimeField`                    | Indexed: the overview lists upcoming events first  |
-| `seat_limit` | `PositiveSmallIntegerField`        | Above this, sign-ups go to the waiting list        |
-| `is_open`    | `BooleanField(default=True)`       | Admin closes sign-ups without deleting the event   |
-| `created_at` | `DateTimeField(auto_now_add=True)` |                                                    |
+One karaoke night. Created by an admin through the API.
 
-Derived, as model properties. Not stored:
-- `seats_left` = `seat_limit` − confirmed participants
-- `is_full` = `seats_left <= 0`
-
-## AccessLink
-
-The unguessable URL that replaces authentication. One per event.
-
-| Field        | Type                                        | Notes                           |
-|--------------|---------------------------------------------|---------------------------------|
-| `event`      | `OneToOneField(KaraokeEvent, CASCADE)`      | `related_name="access_link"`    |
-| `token`      | `CharField(43, unique=True, db_index=True)` | `secrets.token_urlsafe(32)`     |
-| `expires_at` | `DateTimeField`                             | Defaults to `starts_at` + 1 day |
-
-Never a sequential id, never derived from the event's data. Rotating the token invalidates every
-copy of the old link. That is the "revoke access" mechanism.
-
-## Participant
-
-One person signed up to one event.
-
-| Field        | Type                                     | Notes                                          |
-|--------------|------------------------------------------|------------------------------------------------|
-| `event`      | `ForeignKey(KaraokeEvent, CASCADE)`      | `related_name="participants"`                  |
-| `pseudo`     | `CharField(40)`                          | Shown publicly on the overview                 |
-| `full_name`  | `CharField(80, blank=True, default="")`  | **PII**                                        |
-| `contact`    | `CharField(120, blank=True, default="")` | **PII**: email or phone, for the confirmation  |
-| `status`     | `CharField(16, choices=Status)`          | `confirmed` / `waiting` / `cancelled`          |
-| `created_at` | `DateTimeField(auto_now_add=True)`       | Decides waiting-list order                     |
+| Field             | Type                          | Notes                                                    |
+|-------------------|-------------------------------|----------------------------------------------------------|
+| `id`              | `UUIDField` (pk)              | Random, never sequential                                 |
+| `title`           | `CharField(120)`              |                                                          |
+| `place`           | `CharField(120)`              |                                                          |
+| `starts_at`       | `DateTimeField`, indexed      | Ordering of the event list. An event is closed from here |
+| `capacity`        | `PositiveSmallIntegerField`   | Seats for participants and their invites                 |
+| `signup_deadline` | `DateTimeField`               | Placement runs here. Defaults to `starts_at` − 1 day     |
 
 Constraints:
-- `UniqueConstraint(fields=["event", "pseudo"], name="unique_pseudo_per_event")`
-- `ordering = ["created_at"]`: the waiting list is first-come, first-served
+- `CheckConstraint` `event_capacity_min`: `capacity >= 1`
+- `ordering = ["starts_at"]`
+
+Derived, not stored:
+- `is_closed` = now is at or after `starts_at`. Closed events are hidden from participants.
+
+## ParticipantModel
+
+One person who has an account. Created at sign-up.
+
+| Field        | Type                                     | Notes                                       |
+|--------------|------------------------------------------|---------------------------------------------|
+| `id`         | `UUIDField` (pk)                         | Also the auth user's `username`             |
+| `fullname`   | `CharField(120)`                         | **PII**. Read by admins only                |
+| `pseudo`     | `CharField(60)`                          | Shown to admins and to other participants   |
+| `created_at` | `DateTimeField`                          |                                             |
+
+Constraints:
+- `UniqueConstraint(Lower("pseudo"), name="unique_pseudo_ci")`: one pseudo per person, whatever its case.
+
+## ParticipationModel
+
+One participant signed up to one event.
+
+| Field          | Type                                   | Notes                                                         |
+|----------------|----------------------------------------|---------------------------------------------------------------|
+| `id`           | `UUIDField` (pk)                       |                                                               |
+| `event`        | `ForeignKey(EventModel, CASCADE)`      | `related_name="participations"`                               |
+| `participant`  | `ForeignKey(ParticipantModel, CASCADE)`| `related_name="participations"`                               |
+| `intent`       | `CharField(16)`: `going`, `not_going`  | Set by the participant                                        |
+| `placement`    | `CharField(16)`: `accepted`, `waiting`, `refused` | Set by the system at the deadline, or by the admin      |
+| `invites`      | `PositiveSmallIntegerField`, default 0 | Guests. They take seats but have no account                   |
+| `signed_up_at` | `DateTimeField`                        | Decides order inside a priority tier                          |
+
+Constraints:
+- `UniqueConstraint(fields=["event", "participant"], name="unique_participation_per_event")`: one
+  signed-up row per person per event.
+- `ordering = ["signed_up_at"]`
+
+### Placement lifecycle
 
 ```mermaid
 stateDiagram-v2
-  [*] --> waiting: event full at sign-up
-  [*] --> confirmed: seat available
-  waiting --> confirmed: someone cancels
-  confirmed --> cancelled: user or admin cancels
-  waiting --> cancelled: user or admin cancels
-  cancelled --> [*]
+  [*] --> waiting: sign-up before the deadline
+  [*] --> accepted: sign-up after the deadline, seats left
+  [*] --> waiting: sign-up after the deadline, no seats left
+  waiting --> accepted: deadline run, or a seat frees up
+  accepted --> refused: admin override
+  waiting --> refused: admin override
 ```
 
-Cancelling a **confirmed** participant promotes the oldest `waiting` participant. That promotion
-is a business rule, so it lives in `services.py` and is wrapped in `transaction.atomic()`.
+Seats: a participation takes `1 + invites` seats only when `intent = going` and
+`placement = accepted`. Anything else takes none.
 
-## SongRequest
+Priority at the deadline: tier A (first time, or the last signed-up event ended `waiting` or
+`refused`) before tier B (the last signed-up event ended `accepted`). The previous participation is
+read with `last_before`, which uses the latest earlier event the person signed up to.
 
-Songs a participant wants to sing. The "gain time choosing their songs" goal.
+## BanModel
 
-| Field         | Type                                     | Notes                          |
-|---------------|------------------------------------------|--------------------------------|
-| `entities.py` | `ForeignKey(Participant, CASCADE)`       | `related_name="song_requests"` |
-| `title`       | `CharField(160)`                         |                                |
-| `artist`      | `CharField(120, blank=True, default="")` |                                |
-| `position`    | `PositiveSmallIntegerField(default=0)`   | The participant's own ordering |
+A ban on a participant. Created by an admin, globally or for one event.
 
-`MAX_SONGS_PER_PARTICIPANT` is enforced in `services.py`, not in the schema. It is a policy that
-may change per event, not a data invariant.
+| Field         | Type                                 | Notes                                                    |
+|---------------|--------------------------------------|----------------------------------------------------------|
+| `participant` | `ForeignKey(ParticipantModel, CASCADE)` | `related_name="bans"`                                 |
+| `event`       | `ForeignKey(EventModel, CASCADE)`, null | Null means a global ban. Set means one event only     |
+| `created_at`  | `DateTimeField`                      |                                                          |
+
+Constraints:
+- `UniqueConstraint(fields=["participant"], condition=event IS NULL, name="unique_global_ban")`
+- `UniqueConstraint(fields=["participant", "event"], condition=event IS NOT NULL, name="unique_event_ban")`
+
+A plain unique constraint would not stop two global bans, because NULLs never compare equal. The
+two conditional rules cover both shapes.
+
+Effect: a global ban also appears for every event (`is_banned_from` checks both). Deleting the
+event deletes its bans. Unban deletes the row, and placements already refused stay refused.
 
 ## Retention
 
-| Table                               | Kept until                                    | Purged by                  |
-|-------------------------------------|-----------------------------------------------|----------------------------|
-| `KaraokeEvent`                      | indefinitely                                  | manual admin deletion      |
-| `AccessLink`                        | `expires_at`                                  | purge job clears the token |
-| `Participant.full_name`, `.contact` | 7 days after `starts_at`                      | scheduled purge job        |
-| `Participant.pseudo`, `.status`     | kept, no longer personal once names are gone  | n/a                        |
-| `SongRequest`                       | 7 days after `starts_at`                      | scheduled purge job        |
+| Table or column                 | Kept until                                  | Removed by                  | Status            |
+|---------------------------------|---------------------------------------------|-----------------------------|-------------------|
+| `EventModel`                    | indefinitely                                | manual deletion (not built) | rows kept         |
+| `ParticipantModel.fullname`     | 7 days after the event's `starts_at`        | purge job                   | **planned**; the name is not per event yet |
+| `ParticipantModel.pseudo`       | kept, no longer personal once names are gone | n/a                        | kept              |
+| `ParticipationModel` rows       | kept                                        | none yet                    | purge planned     |
+| `BanModel` rows                 | until unbanned, or the event is deleted     | admin unban, event delete   | kept              |
 
 The purge is a management command run on a schedule. Adding a PII field without adding it to the
 purge is a security finding. See [SECURITY.md](SECURITY.md).
 
+**Open:** `fullname` belongs to the person, not to an event, so a purge after one night would
+remove it for every night. The purge design has to decide this before it is built.
+
 ## Query expectations
 
-The admin and user overview pages must be **O(1) queries**, not O(participants):
+The admin roster reads three things, and no more, whatever the number of participants:
 
-```python
-KaraokeEvent.objects.prefetch_related(
-    Prefetch("participants", queryset=Participant.objects.prefetch_related("song_requests"))
-)
-```
+| Read                              | Query                                       |
+|-----------------------------------|---------------------------------------------|
+| The event                         | one `get` by id                             |
+| Participations of the event       | one filtered `select` ordered by `signed_up_at` |
+| Names of the participants         | one `filter(id__in=...)`                    |
 
-`tests/karaoke/test_views.py` locks this in with `django_assert_num_queries`.
+`tests/infrastructure/test_participation_repository.py` locks this in with
+`django_assert_max_num_queries(3)`.
 
 ## See also
 
 - Layer boundaries: [ARCHITECTURE.md](ARCHITECTURE.md)
-- Routes and form fields: [API.md](API.md)
+- Routes and the rules they enforce: [API.md](API.md)
 - Retention policy and PII rules: [SECURITY.md](SECURITY.md)
