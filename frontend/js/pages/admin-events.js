@@ -59,7 +59,8 @@ async function removeEvent(event) {
 document.getElementById('create-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   showMessage(error, '');
-  const data = new FormData(event.currentTarget);
+  const form = event.currentTarget; // currentTarget is null after an await
+  const data = new FormData(form);
   const body = {
     title: data.get('title'),
     place: data.get('place'),
@@ -70,7 +71,7 @@ document.getElementById('create-form').addEventListener('submit', async (event) 
   if (data.get('signup_deadline')) body.signup_deadline = iso(data.get('signup_deadline'));
   try {
     await api('/api/admin/events/', { method: 'POST', body });
-    event.currentTarget.reset();
+    form.reset();
     await load();
   } catch (err) {
     showMessage(error, adminErrorMessage(err));
