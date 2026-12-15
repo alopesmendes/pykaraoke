@@ -1,0 +1,265 @@
+/* Components: buttons, chips, cards, fields, lists, tables, status, toast, progress.
+   Load after base.css. Every interactive element is at least 48px high. */
+
+/* ---- Buttons ---- */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  min-height: var(--touch-min);
+  padding: 0 var(--space-lg);
+  border: 0;
+  border-radius: var(--shape-lg);
+  font: inherit;
+  font-size: var(--label-lg);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--motion-state), color var(--motion-state);
+}
+
+.button--filled {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+
+.button--tonal {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.button--text {
+  background: transparent;
+  color: var(--md-sys-color-primary);
+}
+
+.button--icon {
+  width: var(--touch-min);
+  padding: 0;
+  border-radius: var(--shape-full);
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.button:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+/* ---- Chips: filter and selection. State is shown with aria-pressed, not colour alone. ---- */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: var(--touch-min);
+  padding: 0 var(--space-md);
+  border: 1px solid var(--md-sys-color-outline);
+  border-radius: var(--shape-sm);
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  font: inherit;
+  font-size: var(--label-lg);
+  cursor: pointer;
+}
+
+.chip[aria-pressed="true"] {
+  background: var(--md-sys-color-primary-container);
+  border-color: transparent;
+  color: var(--md-sys-color-on-primary-container);
+}
+
+/* ---- Status: icon and text, never colour alone ---- */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--shape-sm);
+  font-size: var(--label-md);
+  font-weight: 600;
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface);
+}
+
+.status--accepted { background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); }
+.status--refused { background: var(--md-sys-color-error-container); color: var(--md-sys-color-on-error-container); }
+
+/* ---- Cards ---- */
+.card {
+  padding: var(--space-lg);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--shape-lg);
+  background: var(--md-sys-color-surface-container-low);
+  color: var(--md-sys-color-on-surface);
+}
+
+/* ---- Fields ---- */
+.field {
+  display: grid;
+  gap: var(--space-xs);
+  margin-block: var(--space-md);
+}
+
+.field label {
+  font-size: var(--label-lg);
+  font-weight: 600;
+}
+
+.field input,
+.field select,
+.field textarea {
+  min-height: var(--touch-min);
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--md-sys-color-outline);
+  border-radius: var(--shape-sm);
+  font: inherit;
+  background: var(--md-sys-color-surface-container-lowest);
+  color: var(--md-sys-color-on-surface);
+  width: 100%;
+  min-width: 0;
+}
+
+.field .hint {
+  font-size: var(--body-sm);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.field .error {
+  font-size: var(--body-sm);
+  color: var(--md-sys-color-error);
+}
+
+/* Live password checklist: each rule shows its state in text, not colour alone. */
+.checklist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--body-sm);
+}
+
+.checklist li[data-met="true"] { color: var(--md-sys-color-primary); }
+
+/* ---- Lists ---- */
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.list > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  min-height: var(--touch-min);
+  padding: var(--space-sm) 0;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+/* ---- Tables: wrap them in .table-scroll (base.css) ---- */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--body-md);
+}
+
+th,
+td {
+  padding: var(--space-sm) var(--space-md);
+  text-align: start;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  vertical-align: middle;
+}
+
+th { font-size: var(--label-lg); font-weight: 600; }
+
+/* ---- Durations and counters: monospace, tabular digits ---- */
+.duration,
+.counter {
+  font-family: var(--font-mono);
+  font-size: var(--mono-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Progress: the width is set through --progress (0% to 100%) ---- */
+.progress {
+  height: var(--space-sm);
+  border-radius: var(--shape-full);
+  background: var(--md-sys-color-surface-container-highest);
+  overflow: hidden;
+}
+
+.progress__bar {
+  height: 100%;
+  width: var(--progress, 0%);
+  border-radius: inherit;
+  background: var(--md-sys-color-primary);
+  transition: width var(--motion-enter);
+}
+
+/* ---- Toasts: the region is an aria-live container filled by ui.js ---- */
+.toast-region {
+  position: fixed;
+  inset: auto var(--page-margin) calc(var(--touch-min) + var(--space-xl)) var(--page-margin);
+  display: grid;
+  gap: var(--space-sm);
+  justify-items: center;
+  z-index: 20;
+  pointer-events: none;
+}
+
+.toast {
+  max-width: min(100%, 36rem);
+  padding: var(--space-md) var(--space-lg);
+  border-radius: var(--shape-sm);
+  background: var(--md-sys-color-inverse-surface);
+  color: var(--md-sys-color-inverse-on-surface);
+  font-size: var(--body-md);
+  animation: toast-in var(--motion-enter);
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---- Dialog actions ---- */
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+  margin-top: var(--space-lg);
+}
+
+/* ---- Page parts: filter chips, detail list, pager ---- */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.details {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-xs) var(--space-md);
+  margin: 0 0 var(--space-lg);
+}
+
+.details dt { color: var(--md-sys-color-on-surface-variant); }
+.details dd { margin: 0; }
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  margin-top: var(--space-md);
+}
+
+.list-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}

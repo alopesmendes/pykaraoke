@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="title.event">pykaraoke</title>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+  <div class="app">
+    <main class="app-main">
+      <h1 id="event-title">…</h1>
+      <dl class="card details">
+        <dt data-i18n="event.place">Lieu</dt><dd id="event-place"></dd>
+        <dt data-i18n="event.starts">Début</dt><dd id="event-starts"></dd>
+        <dt data-i18n="event.deadline">Inscriptions jusqu'au</dt><dd id="event-deadline"></dd>
+        <dt data-i18n="event.capacity">Places</dt><dd id="event-capacity" class="counter"></dd>
+      </dl>
+      <p id="error" class="error" role="alert" hidden></p>
+
+      <section class="section" id="signup-section" hidden>
+        <h2 data-i18n="event.signupTitle">Je m'inscris</h2>
+        <form class="form card" id="signup-form">
+          <div class="field">
+            <label for="signup-invites" data-i18n="event.invites">Invités</label>
+            <input id="signup-invites" name="invites" type="number" min="0" max="32767" value="0" inputmode="numeric">
+          </div>
+          <button class="button button--filled" type="submit" data-i18n="event.signup">S'inscrire</button>
+        </form>
+      </section>
+
+      <section class="section" id="participation-section" hidden>
+        <h2 data-i18n="event.myParticipation">Ma participation</h2>
+        <p><span id="placement" class="status"></span></p>
+        <form class="form card" id="change-form">
+          <div class="field">
+            <label for="intent" data-i18n="event.intent">Je viens</label>
+            <select id="intent" name="intent">
+              <option value="going" data-i18n="event.going">Oui, je viens</option>
+              <option value="not_going" data-i18n="event.notGoing">Non, je ne viens pas</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="change-invites" data-i18n="event.invites">Invités</label>
+            <input id="change-invites" name="invites" type="number" min="0" max="32767" inputmode="numeric">
+          </div>
+          <button class="button button--filled" type="submit" data-i18n="event.save">Enregistrer</button>
+          <button class="button button--tonal" type="button" id="cancel" data-i18n="event.cancel">Annuler mon inscription</button>
+        </form>
+        <p><a id="playlist-link" class="button button--tonal" href="playlist.html" data-i18n="event.openPlaylist">Voir la playlist</a></p>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="js/pages/event.js"></script>
+</body>
+</html>

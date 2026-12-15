@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="title.events">pykaraoke</title>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+  <div class="app">
+    <main class="app-main">
+      <h1 data-i18n="events.title">Soirées</h1>
+      <div class="chips" role="group" data-i18n-attr="aria-label:events.filterLabel">
+        <button class="chip" type="button" data-filter="all" aria-pressed="true" data-i18n="events.filterAll">Toutes</button>
+        <button class="chip" type="button" data-filter="signed" aria-pressed="false" data-i18n="events.filterSigned">Inscrit</button>
+      </div>
+      <p id="error" class="error" role="alert" hidden></p>
+      <p id="empty" class="hint" hidden data-i18n="events.empty">Aucune soirée pour l'instant.</p>
+      <div id="list" class="grid section"></div>
+    </main>
+  </div>
+  <script type="module" src="js/pages/events.js"></script>
+</body>
+</html>

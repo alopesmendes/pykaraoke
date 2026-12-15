@@ -1,0 +1,13 @@
+{
+  "name": "pykaraoke-frontend",
+  "private": true,
+  "type": "module",
+  "description": "Build-time tooling for the static frontend. Not loaded by the pages.",
+  "devDependencies": {
+    "@material/material-color-utilities": "0.3.0"
+  },
+  "scripts": {
+    "test": "node --test scripts/api.test.mjs scripts/ui.test.mjs",
+    "i18n": "node scripts/check-i18n.mjs"
+  }
+}

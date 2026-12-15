@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="title.roster">pykaraoke</title>
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
+</head>
+<body>
+  <div class="app">
+    <main class="app-main">
+      <p><a href="events.html" data-i18n="admin.backToEvents">← Toutes les soirées</a></p>
+      <h1 data-i18n="admin.rosterTitle">Participants</h1>
+      <p id="not-found" class="error" role="alert" hidden></p>
+      <p id="error" class="error" role="alert" hidden></p>
+      <p class="counter" id="seats"></p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr>
+            <th scope="col" data-i18n="admin.fieldPseudo">Pseudo</th>
+            <th scope="col" data-i18n="field.fullname">Nom complet</th>
+            <th scope="col" data-i18n="event.intent">Je viens</th>
+            <th scope="col" data-i18n="admin.invites">Invités</th>
+            <th scope="col" data-i18n="admin.placement">Placement</th>
+            <th scope="col" data-i18n="admin.signedUp">Inscrit le</th>
+            <th scope="col"><span data-i18n="admin.actions">Actions</span></th>
+          </tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+  <script type="module" src="js/pages/admin-roster.js"></script>
+</body>
+</html>

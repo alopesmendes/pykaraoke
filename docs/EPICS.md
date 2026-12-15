@@ -105,6 +105,7 @@ The routes are a JSON API, not HTML pages (see [API.md](API.md)).*
 - [ ] `purge_expired_data` management command + scheduled run
 - [ ] `django_assert_num_queries` tests on both overviews
 - [ ] Accessibility pass on modal and toaster
+- [ ] Static frontend in `frontend/`: Material 3, French and Japanese, no build step (#43). Built; browser and layout checks open. See `docs/FRONTEND.md`
 - [ ] Learning checklist for the milestone
 
 ---

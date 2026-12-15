@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="title.signUp">pykaraoke</title>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+  <div class="app">
+    <main class="app-main">
+      <h1 data-i18n="signup.title">Créer un compte</h1>
+      <form class="form card" id="signup-form" novalidate>
+        <div class="field">
+          <label for="fullname" data-i18n="field.fullname">Nom complet</label>
+          <input id="fullname" name="fullname" autocomplete="name" required>
+        </div>
+        <div class="field">
+          <label for="pseudo" data-i18n="field.pseudo">Pseudo</label>
+          <input id="pseudo" name="pseudo" autocomplete="username" required>
+          <p id="pseudo-error" class="error" hidden data-i18n="signup.pseudoTaken">Ce pseudo est déjà pris</p>
+        </div>
+        <div class="field">
+          <label for="password" data-i18n="field.password">Mot de passe</label>
+          <input id="password" name="password" type="password" autocomplete="new-password" required>
+          <ul class="checklist" id="password-rules">
+            <li data-rule="min" data-i18n="signup.ruleMin">8 caractères minimum</li>
+            <li data-rule="max" data-i18n="signup.ruleMax">128 caractères maximum</li>
+          </ul>
+        </div>
+        <p id="error" class="error" role="alert" hidden></p>
+        <button class="button button--filled" type="submit" data-i18n="signup.submit">Créer mon compte</button>
+      </form>
+      <p><a href="sign-in.html" data-i18n="signup.toSignIn">J'ai déjà un compte</a></p>
+    </main>
+  </div>
+  <script type="module" src="js/pages/sign-up.js"></script>
+</body>
+</html>

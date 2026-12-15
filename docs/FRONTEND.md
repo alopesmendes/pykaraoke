@@ -1,0 +1,139 @@
+# Frontend
+
+The web interface for the JSON API: static HTML, CSS and ES modules in `frontend/`. No framework,
+no bundler, no runtime dependency. It works from 320px wide and switches between French (source)
+and Japanese.
+
+Run it: [frontend/README.md](../frontend/README.md). Design references: [frontend/design/README.md](../frontend/design/README.md).
+
+## Status
+
+| Part | State |
+|---|---|
+| Folder layout, tokens, CSS, API wrapper, session, i18n, UI helpers | Built (#43) |
+| Nine pages and the entry page | Built (#43), tested in jsdom only |
+| Locales (fr, ja) and the key check | Built. The Japanese is a first draft |
+| Browser run (Tests checklist in #43) | **Not done** |
+| 320, 768 and 1280px comparison | **Not done**: no screenshots in `frontend/design/screens/` |
+
+## Pages
+
+| Page | Who | Calls |
+|---|---|---|
+| `index.html` | everyone | none. Redirects to `events.html` or `sign-in.html` |
+| `sign-in.html` | visitor | `POST /sign-in/` |
+| `sign-up.html` | visitor | `POST /sign-up/` |
+| `events.html` | signed in | `GET /api/events/`, `GET /api/me/participations/` |
+| `event.html?id=` | signed in | `GET /api/events/<id>/`, `GET` / `POST` / `PATCH /api/events/<id>/participation/` |
+| `playlist.html?id=` | signed in | the playlist and budget routes, duet requests and the inbox |
+| `history.html` | signed in | `GET /api/me/participations/` |
+| `admin/events.html` | staff | `GET` / `POST /api/admin/events/`, `DELETE /api/admin/events/<id>/` |
+| `admin/roster.html?id=` | staff | the roster and placement routes |
+| `admin/participant.html?id=` | staff | history, bans, and the event list for the scope |
+
+The full route list is in [API.md](API.md).
+
+## How a page works
+
+Every signed-in page does the same three steps: start up, call the API, render.
+
+```mermaid
+flowchart TD
+  Page[js/pages/*.js] --> Boot[ui.boot]
+  Boot --> Lang[i18n.initLang]
+  Boot --> Check{isSignedIn?}
+  Check -->|no| SignIn[sign-in.html]
+  Check -->|yes| Me[api GET /api/me/]
+  Me --> Nav[mountNav, language switch]
+  Page --> Api[api.api]
+  Api -->|401| Refresh[refresh once, retry]
+  Refresh -->|fails| Ended[clear tokens, sign-in.html?reason=session-expired]
+```
+
+- **`api.js`** is the only place that calls `fetch`. It sends the Bearer token, renews it once on a
+  401 (parallel 401s share one renewal, because the refresh token rotates), and throws an
+  `ApiError` with a `kind` (`validation`, `unauthorized`, `forbidden`, `notFound`, `conflict`,
+  `server`, `network`) and the response body. A 401 on a request made with `auth: false` (sign-in,
+  sign-up) is a wrong password, not an expired session, so it does not renew.
+- **`session.js`** keeps the token pair in `localStorage` under `pykaraoke.tokens`.
+- **`ui.js`** holds the shared pieces: `boot()`, the nav, the language switch, toasts (an
+  `aria-live` region), the native `<dialog>` helper that returns focus, `formatDate` (24-hour,
+  locale-aware), `formatDuration` (`m:ss`), and the error mapping.
+- **Admin pages** call `refuseNonStaff()`. A non-staff visitor sees "Page introuvable", then goes
+  to `events.html` after 2 seconds. Every refusal on an admin page shows that same text, never a
+  401 or 403 message.
+- **Pages** own their DOM and nothing else. `playlist.js` uses `playlist-duets.js` for duet
+  requests and the inbox, so each module stays near 150 lines.
+
+## Safe rendering
+
+User data (pseudos, titles, places, URLs) is written with `textContent` or created element by
+element. No page uses `innerHTML`. `npm test` checks that no page calls `fetch` directly.
+
+## Languages
+
+- The strings are keys in `locales/fr.json` (the source) and `locales/ja.json`. Both files must
+  have the same keys.
+- Pages mark static text with `data-i18n="key"`, and attributes with
+  `data-i18n-attr="aria-label:key"`. Code calls `t('key', { name: value })`.
+- Locale files load through JSON import attributes, not `fetch`, so the API wrapper stays the
+  only fetch. That needs Chrome 123+, Safari 17.2+ or Firefox 139+.
+- The language choice is saved in `localStorage` under `pykaraoke.lang`. The switch button reloads
+  the page.
+- `npm run i18n` (`scripts/check-i18n.mjs`) fails when a key used in the code or the pages is missing
+  from either file, or when the two files differ. Keys built at run time (`placement.*`,
+  `intent.*`, `error.*`) are listed in the script, so add a value there too.
+
+## Tokens and themes
+
+`css/tokens.css` is generated once by `scripts/make-tokens.mjs` from the seed `#CAF7F9`, using
+`@material/material-color-utilities` (pinned to 0.3.0; 0.4.0 does not load under Node 20). The
+file is committed and no page loads the generator.
+
+- Scheme: Material 3 `SchemeContent`, which matches the values in
+  `frontend/design/pykaraoke_design_system.md` for light mode.
+- Dark `primary` is fixed to `#A2CED1` by an override in the script, because the library gives
+  white. Other dark values come from the library.
+- `data-theme="light"` or `"dark"` on `<html>` overrides the system setting.
+- Every text pair is checked against 4.5:1. A pair that fails steps its text tone darker and is
+  reported. The script exits with 1 if a pair cannot pass.
+
+Re-run `node frontend/scripts/make-tokens.mjs` only when the seed or the scheme changes.
+
+## Testing
+
+| Check | Command | What it covers |
+|---|---|---|
+| Unit tests | `npm test` (in `frontend/`) | `api.js`: Bearer, renewal, sign-out, error mapping, no `fetch` in pages. `i18n.js`, `ui.js` helpers, `session.js` |
+| Keys | `npm run i18n` (in `frontend/`) | Keys used in code and pages exist in both locales |
+| Tokens | `node frontend/scripts/make-tokens.mjs` | Contrast of every text pair |
+| Gate | `make check` | Repository lint and tests (the frontend is not part of the Python tests) |
+
+The DOM helpers (toasts, dialogs, nav) and the page scripts were loaded in jsdom with a fake
+`fetch`, outside the repository. That showed no errors at load, the sign-in and sign-up messages,
+the admin refusal, the playlist budget and the duration fallback. It is not kept in the repo.
+
+Still to do, from the Tests checklist in issue #43: a browser run of every page against
+`make dev` with no console errors, the full sign-up to duet flow, the 320, 768 and 1280px
+comparison, and FR/JA switching on every page.
+
+## Decisions and known gaps
+
+| Topic | What was decided | Why |
+|---|---|---|
+| Tokens in `localStorage` | Accepted, documented in [SECURITY.md](SECURITY.md) | `HttpOnly` cookies need CSRF protection on every call; not in this issue |
+| Font | System font stack only | Requirement 3 of #43. The design's Alata, Instrument Sans and Source Code Pro are not loaded |
+| "Cancel" on an event | Sets intent to `not_going` | The API has no delete route for a sign-up |
+| Duet "pending" | Kept in memory for the session | No endpoint lists the duets a caller already sent |
+| Sign-up conflict | Shows a translated message | The server's `detail` is English unless a language is requested, and the frontend sends no `Accept-Language` |
+| Inbox | Hidden for a caller with no song in the event | The API answers 403 there |
+| `co_singers` | Read as strings or objects with `pseudo` | The shape was not in the API docs; check it against a real response |
+| Japanese | First draft | Needs a native review before release |
+| Screenshots | Not in `design/screens/` | The visual check cannot run until they are added |
+| Page title | Set through `data-i18n` after the locale loads | Until then the browser shows the default title in the HTML (`pykaraoke`) |
+
+## See also
+
+- [SECURITY.md](SECURITY.md): tokens in the browser, the trade-off and the renewal rule
+- [API.md](API.md): every route the pages call
+- [ARCHITECTURE.md](ARCHITECTURE.md): where the frontend sits next to the Django apps

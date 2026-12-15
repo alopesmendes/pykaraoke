@@ -10,6 +10,10 @@ Entries are written for someone **using** the site, not for someone reading the 
 ## [Unreleased]
 
 ### Added
+- A web interface for the karaoke nights, in French and Japanese: sign up or sign in, see the open
+  events, sign up to one with your number of guests, manage the playlist and ask for duets. Staff
+  get pages to create and delete events, see who is coming, change placements and ban people.
+  It runs as static pages next to the API; see `docs/FRONTEND.md`.
 - The site's API now tells the frontend who is signed in, which events you are in (with your
   placement and intent), and which duet requests wait on your songs. The admin event list shows the
   seats taken for each event.

@@ -56,3 +56,6 @@ htmlcov/
 
 # Claude Code: personal overrides, never shared
 .claude/settings.local.json
+
+# Frontend generator dependencies (scripts/make-tokens.mjs)
+frontend/node_modules/

@@ -54,7 +54,7 @@ Rules:
 
 ### Tokens in the browser and cross-origin calls
 
-The frontend (`frontend/`, planned in issue #43) keeps the access and refresh tokens in
+The frontend (`frontend/`, built in issue #43) keeps the access and refresh tokens in
 `localStorage`. That is a known trade-off, and the choice to accept it:
 
 - `localStorage` is readable by **any script running on the page**. A script injected through a

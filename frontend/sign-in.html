@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="title.signIn">pykaraoke</title>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+  <div class="app">
+    <main class="app-main">
+      <h1 data-i18n="signin.title">Se connecter</h1>
+      <form class="form card" id="signin-form" novalidate>
+        <p id="notice" class="hint" hidden></p>
+        <div class="field">
+          <label for="pseudo" data-i18n="field.pseudo">Pseudo</label>
+          <input id="pseudo" name="pseudo" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label for="password" data-i18n="field.password">Mot de passe</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
+        </div>
+        <p id="error" class="error" role="alert" hidden></p>
+        <button class="button button--filled" type="submit" data-i18n="signin.submit">Se connecter</button>
+      </form>
+      <p><a href="sign-up.html" data-i18n="signin.toSignUp">Créer un compte</a></p>
+    </main>
+  </div>
+  <script type="module" src="js/pages/sign-in.js"></script>
+</body>
+</html>

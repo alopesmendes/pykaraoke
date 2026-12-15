@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="title.playlist">pykaraoke</title>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+  <div class="app">
+    <main class="app-main">
+      <h1 id="event-title">…</h1>
+      <p id="error" class="error" role="alert" hidden></p>
+
+      <section class="card section" aria-labelledby="budget-title">
+        <h2 id="budget-title" data-i18n="playlist.budget">Temps de chant</h2>
+        <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="budget-bar">
+          <div class="progress__bar" id="budget-fill"></div>
+        </div>
+        <p class="counter" id="budget-text"></p>
+      </section>
+
+      <section class="section" aria-labelledby="add-title">
+        <h2 id="add-title" data-i18n="playlist.add">Ajouter une chanson</h2>
+        <form class="form card" id="add-form">
+          <div class="field">
+            <label for="url" data-i18n="playlist.url">Lien YouTube ou Spotify</label>
+            <input id="url" name="url" type="url" required>
+          </div>
+          <div class="field" id="duration-field" hidden>
+            <label for="duration" data-i18n="playlist.durationLabel">Durée (secondes)</label>
+            <input id="duration" name="duration_seconds" type="number" min="10" max="1200" inputmode="numeric">
+            <p class="hint" data-i18n="playlist.durationHint">Le lien n'a pas pu être lu. Indiquez la durée.</p>
+          </div>
+          <button class="button button--filled" type="submit" data-i18n="playlist.addSubmit">Ajouter</button>
+        </form>
+      </section>
+
+      <section class="section" aria-labelledby="songs-title">
+        <h2 id="songs-title" data-i18n="playlist.songs">Chansons</h2>
+        <p id="empty" class="hint" hidden data-i18n="playlist.empty">Aucune chanson pour l'instant. Ajoutez la première !</p>
+        <ol class="list" id="songs"></ol>
+        <nav class="pager" aria-label="Pages">
+          <button class="button button--tonal" type="button" id="prev" data-i18n="playlist.prev">Précédent</button>
+          <span id="page-info" class="counter"></span>
+          <button class="button button--tonal" type="button" id="next" data-i18n="playlist.next">Suivant</button>
+        </nav>
+      </section>
+
+      <section class="section" id="inbox-section" aria-labelledby="inbox-title" hidden>
+        <h2 id="inbox-title" data-i18n="playlist.inbox">Demandes de duo</h2>
+        <ul class="list" id="inbox"></ul>
+      </section>
+
+      <dialog id="edit-dialog">
+        <form class="form" id="edit-form">
+          <h2 data-i18n="playlist.editTitle">Modifier la chanson</h2>
+          <div class="field">
+            <label for="edit-title" data-i18n="playlist.titleLabel">Titre</label>
+            <input id="edit-title" name="title" maxlength="200">
+          </div>
+          <div class="field">
+            <label for="edit-duration" data-i18n="playlist.durationLabel">Durée (secondes)</label>
+            <input id="edit-duration" name="duration_seconds" type="number" min="10" max="1200" inputmode="numeric">
+          </div>
+          <p id="edit-error" class="error" role="alert" hidden></p>
+          <div class="dialog-actions">
+            <button class="button button--text" type="button" id="edit-cancel" data-i18n="common.cancel">Annuler</button>
+            <button class="button button--filled" type="submit" id="edit-save" data-i18n="event.save">Enregistrer</button>
+          </div>
+        </form>
+      </dialog>
+    </main>
+  </div>
+  <script type="module" src="js/pages/playlist.js"></script>
+</body>
+</html>
