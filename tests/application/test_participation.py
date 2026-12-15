@@ -503,13 +503,27 @@ def test_open_events_hide_events_that_are_over(events, bans):
     assert [e.id for e in list_open_events(events, now=BEFORE_DEADLINE)] == [upcoming.id]
 
 
-def test_admin_list_keeps_closed_events_and_flags_them(events, bans):
+def test_admin_list_keeps_closed_events_and_flags_them(events, participations, bans):
     upcoming = add_event(events, starts_at=START)
     past = add_event(events, starts_at=START - timedelta(days=30))
 
-    rows = list_all_events(events, now=BEFORE_DEADLINE)
+    rows = list_all_events(events, participations, now=BEFORE_DEADLINE)
 
     assert [(r.event.id, r.is_closed) for r in rows] == [(past.id, True), (upcoming.id, False)]
+
+
+def test_admin_list_counts_the_seats_each_event_has_taken(events, participations, bans):
+    event = add_event(events, capacity=5, starts_at=START)
+    other = add_event(events, capacity=5, starts_at=START)
+    sign_up(events, participations, bans, event, now=AFTER_DEADLINE, invites=2)
+    sign_up(events, participations, bans, other, now=BEFORE_DEADLINE)
+
+    rows = {
+        r.event.id: r.seats_taken
+        for r in list_all_events(events, participations, now=BEFORE_DEADLINE)
+    }
+
+    assert rows == {event.id: 3, other.id: 0}
 
 
 def test_signing_up_locks_the_event_before_counting_seats(events, participations, bans):

@@ -33,6 +33,7 @@ feature. Every feature gets one file here.
 | 12 | [One CI pipeline with chained stages](12-ci-pipeline.md)    | 1         | done        |
 | 14 | [Karaoke participation: events, placement, roster](14-karaoke-participation.md) | 2 | done |
 | 15 | [Event playlist: time budget, duplicates, duets](15-event-playlist.md) | 3 | done |
+| 16 | [Backend prerequisites for the frontend](16-frontend-backend-prerequisites.md) | 3 | done |
 
 New entries are appended here by `/learning-checklist`.
 

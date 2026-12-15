@@ -73,6 +73,30 @@ class EventSerializer(serializers.Serializer):
 
 class AdminEventSerializer(EventSerializer):
     is_closed = serializers.BooleanField()
+    seats_taken = serializers.IntegerField()
+
+
+class ProfileSerializer(serializers.Serializer):
+    pseudo = serializers.CharField()
+    fullname = serializers.CharField()
+    is_staff = serializers.BooleanField()
+
+
+class MyParticipationSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    title = serializers.CharField()
+    place = serializers.CharField()
+    starts_at = serializers.DateTimeField()
+    placement = serializers.ChoiceField(choices=["accepted", "waiting", "refused"])
+    intent = serializers.ChoiceField(choices=["going", "not_going"])
+
+
+class DuetInboxItemSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    song_id = serializers.UUIDField()
+    song_title = serializers.CharField()
+    requester_pseudo = serializers.CharField()
+    status = serializers.ChoiceField(choices=["pending"])
 
 
 class ParticipationSerializer(serializers.Serializer):

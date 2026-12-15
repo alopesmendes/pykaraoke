@@ -1,10 +1,20 @@
 from django.urls import path
+from rest_framework_simplejwt.views import TokenRefreshView
 
 from . import views
 
 urlpatterns = [
     path("sign-up/", views.SignUpView.as_view(), name="auth-sign-up"),
     path("sign-in/", views.SignInView.as_view(), name="auth-sign-in"),
+    # Access tokens last 10 minutes. The refresh token rotates: each one works once.
+    path("api/token/refresh/", TokenRefreshView.as_view(), name="karaoke-token-refresh"),
+    # The signed-in participant: name, staff flag, own sign-ups
+    path("api/me/", views.MeView.as_view(), name="karaoke-me"),
+    path(
+        "api/me/participations/",
+        views.MeParticipationsView.as_view(),
+        name="karaoke-me-participations",
+    ),
     # Participant routes
     path("api/events/", views.ParticipantEventsView.as_view(), name="karaoke-events"),
     path("api/events/<uuid:event_id>/", views.ParticipantEventView.as_view(), name="karaoke-event"),
@@ -33,6 +43,11 @@ urlpatterns = [
         "api/events/<uuid:event_id>/playlist/<uuid:song_id>/duet-requests/",
         views.DuetRequestsView.as_view(),
         name="karaoke-duet-requests",
+    ),
+    path(
+        "api/events/<uuid:event_id>/playlist/duet-requests/",
+        views.DuetInboxView.as_view(),
+        name="karaoke-duet-inbox",
     ),
     path(
         "api/events/<uuid:event_id>/playlist/duet-requests/<uuid:request_id>/",

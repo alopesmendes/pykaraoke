@@ -31,6 +31,7 @@ from domain.karaoke.exceptions import (
     KaraokeError,
     NotASinger,
     NotSongOwner,
+    ParticipantNotFound,
     ParticipationNotFound,
     PseudoTaken,
     SongAlreadyAdded,
@@ -47,17 +48,20 @@ from interface.api.karaoke.serializers import (
     BanScopeSerializer,
     BudgetSerializer,
     DuetAnswerSerializer,
+    DuetInboxItemSerializer,
     DuetRequestSerializer,
     ErrorSerializer,
     EventCreateSerializer,
     EventSerializer,
     HistoryEntrySerializer,
+    MyParticipationSerializer,
     ParticipationChangeSerializer,
     ParticipationSerializer,
     ParticipationSignUpSerializer,
     PlacementOverrideSerializer,
     PlaylistPageSerializer,
     PlaylistQuerySerializer,
+    ProfileSerializer,
     RosterSerializer,
     SignInRequestSerializer,
     SignUpRequestSerializer,
@@ -138,6 +142,7 @@ def _refusal(exc: KaraokeError) -> Response:
     """Turn a domain refusal into the status and message the API promises."""
     status_code, message = {
         EventNotFound: (status.HTTP_404_NOT_FOUND, _("Not found")),
+        ParticipantNotFound: (status.HTTP_401_UNAUTHORIZED, _("Sign in again")),
         EventClosed: (status.HTTP_404_NOT_FOUND, _("Not found")),
         ParticipationNotFound: (status.HTTP_404_NOT_FOUND, _("Not found")),
         AlreadySignedUp: (status.HTTP_409_CONFLICT, _("You already signed up to this event")),
@@ -174,7 +179,7 @@ def _refusal(exc: KaraokeError) -> Response:
     return Response({"detail": message}, status=status_code, headers=NO_STORE)
 
 
-def _event_body(event, *, is_closed=None) -> dict:
+def _event_body(event, *, is_closed=None, seats_taken=None) -> dict:
     body = {
         "id": event.id,
         "title": event.title,
@@ -186,6 +191,8 @@ def _event_body(event, *, is_closed=None) -> dict:
     }
     if is_closed is not None:
         body["is_closed"] = is_closed
+    if seats_taken is not None:
+        body["seats_taken"] = seats_taken
     return body
 
 
@@ -233,7 +240,11 @@ class AdminEventsView(APIView):
     def get(self, request: Request) -> Response:
         rows = composition.list_all_events(now=timezone.now())
         return Response(
-            [_event_body(row.event, is_closed=row.is_closed) for row in rows], headers=NO_STORE
+            [
+                _event_body(row.event, is_closed=row.is_closed, seats_taken=row.seats_taken)
+                for row in rows
+            ],
+            headers=NO_STORE,
         )
 
 
@@ -332,6 +343,57 @@ class OwnParticipationView(APIView):
         except KaraokeError as exc:
             return _refusal(exc)
         return Response(_participation_body(participation), headers=NO_STORE)
+
+
+class MeView(APIView):
+    """Who the caller is. The frontend shows the name and the admin links from it."""
+
+    authentication_classes = [ParticipantJWTAuthentication]
+    permission_classes = [IsParticipant]
+
+    @extend_schema(
+        operation_id="karaoke_me", responses={200: ProfileSerializer, 401: ErrorSerializer}
+    )
+    def get(self, request: Request) -> Response:
+        try:
+            profile = composition.get_profile(
+                participant_id=participant_id_of(request),
+                is_staff=request.user.is_staff,
+            )
+        except KaraokeError as exc:
+            return _refusal(exc)
+        body = {
+            "pseudo": profile.pseudo,
+            "fullname": profile.fullname,
+            "is_staff": profile.is_staff,
+        }
+        return Response(body, headers=NO_STORE)
+
+
+class MeParticipationsView(APIView):
+    """The caller's own sign-ups, one per event, for the history page and the event cards."""
+
+    authentication_classes = [ParticipantJWTAuthentication]
+    permission_classes = [IsParticipant]
+
+    @extend_schema(
+        operation_id="karaoke_me_participations",
+        responses={200: MyParticipationSerializer(many=True), 401: ErrorSerializer},
+    )
+    def get(self, request: Request) -> Response:
+        entries = composition.participant_history(participant_id=participant_id_of(request))
+        body = [
+            {
+                "id": entry.event_id,
+                "title": entry.title,
+                "place": entry.place,
+                "starts_at": entry.starts_at,
+                "placement": entry.placement.value,
+                "intent": entry.intent.value,
+            }
+            for entry in entries
+        ]
+        return Response(body, headers=NO_STORE)
 
 
 class AdminRosterView(APIView):
@@ -724,6 +786,42 @@ class DuetRequestsView(APIView):
             "status": duet.status.value,
         }
         return Response(body, status=status.HTTP_201_CREATED, headers=NO_STORE)
+
+
+class DuetInboxView(APIView):
+    """The owner of songs in this event reads the duet requests waiting for an answer."""
+
+    authentication_classes = [ParticipantJWTAuthentication]
+    permission_classes = [IsParticipant]
+
+    @extend_schema(
+        operation_id="karaoke_duet_inbox",
+        responses={
+            200: DuetInboxItemSerializer(many=True),
+            403: ErrorSerializer,
+            404: ErrorSerializer,
+        },
+    )
+    def get(self, request: Request, event_id) -> Response:
+        try:
+            items = composition.list_duet_inbox(
+                event_id=event_id,
+                owner_id=participant_id_of(request),
+                now=timezone.now(),
+            )
+        except KaraokeError as exc:
+            return _song_refusal(exc)
+        body = [
+            {
+                "id": item.request.id,
+                "song_id": item.request.song_id,
+                "song_title": item.song_title,
+                "requester_pseudo": item.requester_pseudo,
+                "status": item.request.status.value,
+            }
+            for item in items
+        ]
+        return Response(body, headers=NO_STORE)
 
 
 class DuetRequestView(APIView):

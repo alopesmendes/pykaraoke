@@ -94,6 +94,10 @@ class ParticipationRepository(ABC):
         """Return the participant's participation in this event, or None."""
 
     @abstractmethod
+    def list_all(self) -> list[Participation]:
+        """Return every participation of every event, in one query. Used for seat counts."""
+
+    @abstractmethod
     def list_for_event(self, event_id: uuid.UUID) -> list[Participation]:
         """Return every participation in this event, in sign-up order."""
 

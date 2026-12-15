@@ -38,6 +38,23 @@ JSON, no session, no CSRF. Both answer with `Cache-Control: no-store`.
   digit and a special character (anything that is not a letter or a digit, spaces included). Spaces
   are kept, and it is case-sensitive.
 - A wrong password and an unknown pseudo both return 401 with the same body.
+
+### Refresh and the signed-in participant
+
+| Name                  | Pattern               | Methods | View                    | Body / headers                     | Success                                   | Errors                                              |
+|-----------------------|-----------------------|---------|-------------------------|------------------------------------|-------------------------------------------|-----------------------------------------------------|
+| `karaoke-token-refresh` | `/api/token/refresh/` | POST    | `TokenRefreshView` (SimpleJWT) | `refresh`                   | 200 `access`, `refresh`                   | 401 unknown, expired, already used or revoked token |
+| `karaoke-me`          | `/api/me/`            | GET     | `MeView`                | `Authorization: Bearer <access_token>` | 200 `pseudo`, `fullname`, `is_staff`      | 401 no token, bad or expired token                  |
+| `karaoke-me-participations` | `/api/me/participations/` | GET | `MeParticipationsView` | `Authorization: Bearer <access_token>` | 200 list of own sign-ups: `id` (the event id), `title`, `place`, `starts_at`, `placement`, `intent` | 401 no token, bad or expired token |
+
+- The refresh token rotates. Each response carries a new one and the old one is blacklisted, so a
+  refresh token works once. A banned person's refresh tokens are revoked, so they cannot renew.
+- The access token lasts 10 minutes. Renewing it is a call to the refresh route, not a new sign-in.
+- `/api/me/` reads the name and the staff flag from the database and the signed-in user. The frontend
+  uses it to show the name and to decide whether the admin links appear. It is never a permission
+  check: admin routes still answer 404 to non-staff.
+- `/api/me/participations/` lists every event the caller signed up to, closed ones included, so the
+  history page can show them. A closed event still answers 404 on its own route.
 - The sign-up response never repeats the fullname or the password.
 
 ## Who can call what
@@ -51,6 +68,9 @@ sign-up or sign-in.
 | Participant | a valid token. The token's user is the participant, and is not globally banned | 404 on admin routes |
 | Admin       | a valid token, and the user has `is_staff`                   | access granted      |
 
+- A browser on another origin (the frontend) can call the API only from the origins listed in
+  `CORS_ALLOWED_ORIGINS`. It is empty in production, so no other origin gets a CORS header. Dev
+  allows `http://localhost:5500`, where `python -m http.server 5500 -d frontend` serves the pages.
 - The admin role is **never** given through the API. It is set on the server with
   `python manage.py make_admin <pseudo>`.
 - Admin routes answer **404 to everyone who is not staff**, including anonymous visitors and
@@ -98,7 +118,7 @@ whose deadline has passed. Schedule it with the platform's cron (not yet set up)
 
 | Name                     | Pattern                                                    | Methods | View                 | Body                                                                            | Success                                                  | Errors                                   |
 |--------------------------|------------------------------------------------------------|---------|----------------------|---------------------------------------------------------------------------------|----------------------------------------------------------|------------------------------------------|
-| `karaoke-admin-events`   | `/api/admin/events/`                                       | GET     | `AdminEventsView`    | none                                                                            | 200 list of every event, each with `is_closed`           | 404 non-admin, and 404 for a bad or expired token |
+| `karaoke-admin-events`   | `/api/admin/events/`                                       | GET     | `AdminEventsView`    | none                                                                            | 200 list of every event, each with `is_closed` and `seats_taken` (accepted, going seats including invites)           | 404 non-admin, and 404 for a bad or expired token |
 | `karaoke-admin-events`   | `/api/admin/events/`                                       | POST    | `AdminEventsView`    | `title`, `place`, `starts_at`, `capacity`, `duration_minutes`, optional `signup_deadline`           | 201 the event (no `is_closed`)                           | 400 invalid, 404 non-admin               |
 | `karaoke-admin-roster`   | `/api/admin/events/<event_id>/participations/`             | GET     | `AdminRosterView`    | none                                                                            | 200 `capacity`, `seats_taken`, `rows`                    | 404 unknown event, non-admin             |
 | `karaoke-admin-placement`| `/api/admin/events/<event_id>/participations/<participant_id>/` | PATCH | `AdminPlacementView` | `placement`: `accepted`, `waiting` or `refused`                                 | 200 the participation                                    | 400 unknown value, 404 unknown, non-admin |
@@ -173,6 +193,8 @@ whose deadline has passed. Schedule it with the platform's cron (not yet set up)
 | Asking for a duet on your own song           | 409    | You already sing this song                        |
 | Asking twice for the same duet               | 409    | You already asked to sing this song together      |
 | Duet answer not accepted or declined         | 400    | A duet is accepted or declined                    |
+| Duet inbox, caller has no song in the event  | 403    | Only the singer who added this song can change it |
+| Signed-in participant no longer exists       | 401    | Sign in again                                     |
 
 The `detail` strings are English source text, translated through `gettext_lazy`.
 
@@ -190,7 +212,10 @@ songs or ask for duets. A closed event answers 404 to everyone.
 | `karaoke-playlist-song`  | `/api/events/<event_id>/playlist/<song_id>/`                 | DELETE  | `PlaylistSongView`   | none                                          | 204                                                                     |
 | `karaoke-duet-requests`  | `/api/events/<event_id>/playlist/<song_id>/duet-requests/`   | POST    | `DuetRequestsView`   | none                                          | 201 `id`, `song_id`, `status: pending`                                  |
 | `karaoke-duet-request`   | `/api/events/<event_id>/playlist/duet-requests/<request_id>/`| PATCH   | `DuetRequestView`    | `status`: `accepted` or `declined`            | 200 `id`, `song_id`, `status`. Owner only (403 otherwise)               |
+| `karaoke-duet-inbox`     | `/api/events/<event_id>/playlist/duet-requests/`             | GET     | `DuetInboxView`      | none                                          | 200 list of pending requests on the caller's songs: `id`, `song_id`, `song_title`, `requester_pseudo`, `status` (always `pending`) |
 
+- The duet inbox is for singers with a song in this event. A caller with no song here gets 403, and a
+  closed event 404. Requests the owner already answered are left out.
 - `page_size` is capped at 50. A page past the last one is empty, and `count` still gives the total.
 - The list has a fixed number of queries, whatever the page size.
 - Song lengths come from the YouTube Data API or the Spotify Web API when their keys are set

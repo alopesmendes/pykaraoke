@@ -10,6 +10,11 @@ Entries are written for someone **using** the site, not for someone reading the 
 ## [Unreleased]
 
 ### Added
+- The site's API now tells the frontend who is signed in, which events you are in (with your
+  placement and intent), and which duet requests wait on your songs. The admin event list shows the
+  seats taken for each event.
+- Signing in lasts: the session renews itself from the refresh token, so you are not asked to sign
+  in again after ten minutes. Each renewal gives a new refresh token and the old one stops working.
 - Karaoke nights: an admin creates an event with a date, a place, a number of seats, a length in
   minutes and a sign-up deadline. The deadline is the day before the event unless the admin sets
   another.

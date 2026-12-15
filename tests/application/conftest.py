@@ -137,6 +137,9 @@ class FakeParticipationRepository(ParticipationRepository):
     def get(self, event_id: uuid.UUID, participant_id: uuid.UUID) -> Participation | None:
         return self.rows.get((event_id, participant_id))
 
+    def list_all(self) -> list[Participation]:
+        return list(self.rows.values())
+
     def list_for_event(self, event_id: uuid.UUID) -> list[Participation]:
         rows = [p for p in self.rows.values() if p.event_id == event_id]
         return sorted(rows, key=lambda p: p.signed_up_at)

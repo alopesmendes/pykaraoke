@@ -84,7 +84,7 @@ def create_event(**fields) -> Event:
 
 
 def list_all_events(*, now: datetime):
-    return services.list_all_events(_events(), now=now)
+    return services.list_all_events(_events(), _participations(), now=now)
 
 
 def list_open_events(*, now: datetime) -> list[Event]:
@@ -213,6 +213,14 @@ def list_event_roster(*, event_id: uuid.UUID):
     return services.list_event_roster(
         _events(), _participations(), _participants(), event_id=event_id
     )
+
+
+def get_profile(*, participant_id: uuid.UUID, is_staff: bool):
+    return services.get_profile(_participants(), participant_id=participant_id, is_staff=is_staff)
+
+
+def list_duet_inbox(**fields):
+    return services.list_duet_inbox(_events(), _songs(), _duets(), _participants(), **fields)
 
 
 def participant_history(*, participant_id: uuid.UUID):
