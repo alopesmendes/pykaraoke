@@ -4,7 +4,7 @@
 
 | Name      |    Stmts |     Miss |    Cover |   Missing |
 |---------- | -------: | -------: | -------: | --------: |
-| **TOTAL** |  **112** |    **0** | **100%** |           |
+| **TOTAL** |  **156** |    **0** | **100%** |           |
 
 7 files skipped due to complete coverage.
 
