@@ -52,3 +52,27 @@ def test_api_docs_are_on_in_dev_by_default(monkeypatch) -> None:
     finally:
         monkeypatch.undo()
         importlib.reload(dev)
+
+
+def test_prod_allows_no_cross_origin_calls_by_default() -> None:
+    assert settings.CORS_ALLOWED_ORIGINS == []
+
+
+def test_cors_origins_are_read_from_the_environment(monkeypatch) -> None:
+    monkeypatch.setenv("CORS_ALLOWED_ORIGINS", "https://a.example.com,https://b.example.com")
+    base = importlib.reload(importlib.import_module("pykaraoke.settings.base"))
+    try:
+        assert base.CORS_ALLOWED_ORIGINS == ["https://a.example.com", "https://b.example.com"]
+    finally:
+        monkeypatch.undo()
+        importlib.reload(base)
+
+
+def test_dev_allows_the_local_frontend_by_default(monkeypatch) -> None:
+    monkeypatch.delenv("CORS_ALLOWED_ORIGINS", raising=False)
+    dev = importlib.reload(importlib.import_module("pykaraoke.settings.dev"))
+    try:
+        assert dev.CORS_ALLOWED_ORIGINS == ["http://localhost:5500"]
+    finally:
+        monkeypatch.undo()
+        importlib.reload(dev)

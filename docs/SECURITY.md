@@ -52,6 +52,27 @@ Rules:
   minutes and cannot be revoked, so the ban is the only thing that stops it. A global ban answers
   401 at sign-in with the wrong-password body, so it cannot be used to probe pseudos.
 
+### Tokens in the browser and cross-origin calls
+
+The frontend (`frontend/`, planned in issue #43) keeps the access and refresh tokens in
+`localStorage`. That is a known trade-off, and the choice to accept it:
+
+- `localStorage` is readable by **any script running on the page**. A script injected through a
+  future XSS bug could read both tokens. The frontend therefore never puts API or user data into
+  `innerHTML`, and every user string goes in with `textContent`.
+- The refresh token lasts 7 days and rotates on every use. Once either copy of a stolen token is
+  used, the other stops working, so the theft shows at the victim's next refresh.
+- The access token lasts 10 minutes. The frontend renews it silently with the refresh token and
+  signs the user out when the refresh fails.
+- Moving the tokens to `HttpOnly` cookies is the stronger option. It needs CSRF protection on
+  every state-changing route and a same-site setup, so it is not done here. Revisit with the first
+  public deployment.
+
+Cross-origin calls are allowed only from `CORS_ALLOWED_ORIGINS` (see [API.md](API.md)). Production
+sets none, so no other origin can read a response. Dev allows `http://localhost:5500` only.
+CORS is not an access control: it only decides whether a browser shows a response to another
+origin. Every route still checks the token.
+
 ## Django settings baseline
 
 Production must satisfy `python manage.py check --deploy` with no warnings. The ANALYSIS/SECURITY

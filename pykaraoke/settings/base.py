@@ -40,6 +40,10 @@ ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=[])
 # e.g. https://pykaraoke-dev.onrender.com. Empty means no cross-origin POSTs.
 CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
 
+# Origins allowed to call the JSON API from a browser on another origin, with their scheme.
+# Empty means no cross-origin calls. dev.py sets the local frontend as the default.
+CORS_ALLOWED_ORIGINS = env.list("CORS_ALLOWED_ORIGINS", default=[])
+
 # The OpenAPI schema and Swagger UI list every endpoint. Off unless the environment
 # turns them on; dev.py turns them on by default.
 ENABLE_API_DOCS = env.bool("ENABLE_API_DOCS", default=False)
@@ -55,6 +59,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "rest_framework",
+    "corsheaders",
     "drf_spectacular",
     "rest_framework_simplejwt.token_blacklist",
     "infrastructure.db.karaoke",
@@ -93,6 +98,9 @@ MIDDLEWARE = [
     # Serves collected static files straight from gunicorn: no CDN, no nginx.
     # Must sit right after SecurityMiddleware so it runs before anything else.
     "whitenoise.middleware.WhiteNoiseMiddleware",
+    # Answers the browser's cross-origin requests from the frontend. Before CommonMiddleware,
+    # so preflight OPTIONS requests are answered before anything else runs.
+    "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",

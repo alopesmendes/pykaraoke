@@ -37,6 +37,10 @@ class EventClosed(KaraokeError):
     """The event is over: participants can no longer see or change it."""
 
 
+class ParticipantNotFound(KaraokeError):
+    """The token names a participant who no longer exists."""
+
+
 class ParticipationNotFound(KaraokeError):
     """The participant has not signed up to this event."""
 

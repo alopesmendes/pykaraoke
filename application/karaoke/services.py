@@ -47,6 +47,7 @@ from domain.karaoke.exceptions import (
     InvalidInvites,
     NotASinger,
     NotSongOwner,
+    ParticipantNotFound,
     ParticipationNotFound,
     SongAlreadyAdded,
     SongLookupFailed,
@@ -471,11 +472,47 @@ def participant_history(
 class AdminEventRow:
     event: Event
     is_closed: bool
+    seats_taken: int
 
 
-def list_all_events(events: EventRepository, *, now: datetime) -> list[AdminEventRow]:
-    """Admin view: every event, closed ones included, each with its closed flag."""
-    return [AdminEventRow(event=e, is_closed=is_closed(e, now)) for e in events.list_all()]
+def list_all_events(
+    events: EventRepository,
+    participations: ParticipationRepository,
+    *,
+    now: datetime,
+) -> list[AdminEventRow]:
+    """Admin view: every event, closed ones included, each with its closed flag and seats taken.
+
+    Two queries whatever the number of events: one for the events, one for every participation.
+    """
+    by_event: dict[uuid.UUID, list[Participation]] = {}
+    for participation in participations.list_all():
+        by_event.setdefault(participation.event_id, []).append(participation)
+    return [
+        AdminEventRow(
+            event=e,
+            is_closed=is_closed(e, now),
+            seats_taken=seats_taken(by_event.get(e.id, [])),
+        )
+        for e in events.list_all()
+    ]
+
+
+@dataclass(frozen=True)
+class Profile:
+    pseudo: str
+    fullname: str
+    is_staff: bool
+
+
+def get_profile(
+    participants: ParticipantRepository, *, participant_id: uuid.UUID, is_staff: bool
+) -> Profile:
+    """Who the caller is. `is_staff` comes from the signed-in user, not from the database."""
+    person = participants.get_many([participant_id]).get(participant_id)
+    if person is None:
+        raise ParticipantNotFound(str(participant_id))
+    return Profile(pseudo=person.pseudo, fullname=person.fullname, is_staff=is_staff)
 
 
 def list_open_events(events: EventRepository, *, now: datetime) -> list[Event]:
@@ -889,6 +926,42 @@ def request_duet(
     )
     duets.add(request)
     return request
+
+
+@dataclass(frozen=True)
+class DuetInboxItem:
+    request: DuetRequest
+    song_title: str
+    requester_pseudo: str
+
+
+def list_duet_inbox(
+    events: EventRepository,
+    songs: SongRepository,
+    duets: DuetRequestRepository,
+    participants: ParticipantRepository,
+    *,
+    event_id: uuid.UUID,
+    owner_id: uuid.UUID,
+    now: datetime,
+) -> list[DuetInboxItem]:
+    """Pending duet requests on the caller's songs. A caller with no song here is refused."""
+    _open_event(events, event_id, now)
+    mine = songs.list_for_owner(event_id, owner_id)
+    if not mine:
+        raise NotSongOwner(str(event_id))
+    titles = {song.id: song.title for song in mine}
+    pending = [d for d in duets.list_for_songs(titles) if d.status is DuetStatus.PENDING]
+    people = participants.get_many(d.requester_id for d in pending)
+    return [
+        DuetInboxItem(
+            request=d,
+            song_title=titles[d.song_id],
+            requester_pseudo=people[d.requester_id].pseudo,
+        )
+        for d in pending
+        if d.requester_id in people
+    ]
 
 
 def answer_duet(

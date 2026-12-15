@@ -211,6 +211,10 @@ class DjangoParticipationRepository(ParticipationRepository):
         return None if row is None else _participation_to_entity(row)
 
     @classmethod
+    def list_all(cls) -> list[Participation]:
+        return [_participation_to_entity(row) for row in ParticipationModel.objects.all()]
+
+    @classmethod
     def list_for_event(cls, event_id: uuid.UUID) -> list[Participation]:
         rows = ParticipationModel.objects.filter(event_id=event_id).order_by("signed_up_at")
         return [_participation_to_entity(row) for row in rows]

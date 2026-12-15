@@ -5,7 +5,9 @@ from django.urls import reverse
 from django.utils import timezone
 from rest_framework.test import APIClient
 
+from domain.karaoke.exceptions import SongLookupFailed
 from infrastructure.db.karaoke.models import DuetRequestModel, EventModel, SongModel
+from pykaraoke import composition
 
 pytestmark = pytest.mark.django_db
 
@@ -20,6 +22,13 @@ class SecureAPIClient(APIClient):
     def generic(self, method, path, data="", content_type="application/octet-stream", **extra):
         extra.setdefault("secure", True)
         return super().generic(method, path, data, content_type, **extra)
+
+
+class _NoLookup:
+    """Stands in for the YouTube and Spotify lookup: every track is unknown."""
+
+    def fetch(self, provider, external_id):
+        raise SongLookupFailed(external_id)
 
 
 def sign_up(pseudo: str) -> dict:
@@ -231,9 +240,11 @@ def test_the_same_video_in_another_link_form_is_a_conflict(event, marie, ana):
     assert response.status_code == 409
 
 
-def test_a_singer_over_their_share_cannot_add_more(admin, marie, ana):
+def test_a_singer_over_their_share_cannot_add_more(admin, marie, ana, monkeypatch):
     # Two singers for 60 minutes: a 1800-second share each. Two 1200-second songs take the
     # singer past it, and the third is refused. (Each song is within the 20-minute bound.)
+    # The lookup is stubbed to fail, so the typed lengths are the ones used, online or not.
+    monkeypatch.setattr(composition, "_metadata", lambda: _NoLookup())
     small = create_event(admin, capacity=2, duration_minutes=60)
     for client, _ in (marie, ana):
         client.post(reverse("karaoke-participation", args=[small["id"]]), {}, format="json")
