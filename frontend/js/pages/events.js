@@ -1,6 +1,9 @@
-// Open events. The "Inscrit" chip keeps the events the caller signed up to.
+// Open events as date-anchored cards. Filters: all, mine (any sign-up), signed (accepted or waiting).
 import { api } from '../api.js';
-import { boot, errorMessage, showMessage, formatDate } from '../ui.js';
+import {
+  boot, errorMessage, showMessage, formatDay, formatTime, formatShortDateTime, placementChip, el, span,
+} from '../ui.js';
+import { icon } from '../icons.js';
 import { t } from '../i18n.js';
 
 const error = document.getElementById('error');
@@ -8,29 +11,44 @@ const empty = document.getElementById('empty');
 const list = document.getElementById('list');
 
 let events = [];
-let signedIds = new Set();
+let mine = new Map(); // event id -> the caller's participation
 let filter = 'all';
 
+// What the card shows: a signed-up, going participant has a placement; anyone else is "none".
+function stateOf(eventId) {
+  const part = mine.get(eventId);
+  return !part || part.intent === 'not_going' ? 'none' : part.placement;
+}
+
 function card(event) {
-  const link = document.createElement('a');
-  link.className = 'card';
+  const link = el('a', 'event-card');
   link.href = `event.html?id=${encodeURIComponent(event.id)}`;
-  const title = document.createElement('h3');
-  title.textContent = event.title;
-  const detail = document.createElement('p');
-  detail.textContent = `${event.place} · ${formatDate(event.starts_at)}`;
-  link.append(title, detail);
-  if (signedIds.has(event.id)) {
-    const status = document.createElement('span');
-    status.className = 'status';
-    status.textContent = t('events.signedBadge');
-    link.append(status);
-  }
+
+  const date = el('div', 'event-card__date', icon('calendar'), span(formatDay(event.starts_at)));
+  const time = span(formatTime(event.starts_at));
+  time.className = 'duration';
+  date.append(time);
+
+  const top = el('div', 'event-card__top', el('h2', '', event.title), placementChip(stateOf(event.id)));
+
+  const place = el('p', 'meta', icon('pin'), span(event.place));
+  const seats = el('span', 'meta counter', icon('group'), span(t('events.seats', { n: event.capacity })));
+  const deadline = span(t('events.deadline', { date: formatShortDateTime(event.signup_deadline) }));
+  deadline.className = 'counter';
+  const meta = el('div', 'event-card__meta', place, el('div', 'meta meta--group', seats, deadline));
+
+  link.append(date, el('div', 'event-card__body', top, meta));
   return link;
 }
 
+function visible(event) {
+  if (filter === 'mine') return mine.has(event.id);
+  if (filter === 'signed') return ['accepted', 'waiting'].includes(stateOf(event.id));
+  return true;
+}
+
 function render() {
-  const shown = events.filter((e) => filter === 'all' || signedIds.has(e.id));
+  const shown = events.filter(visible);
   list.replaceChildren(...shown.map(card));
   empty.hidden = shown.length > 0;
 }
@@ -46,9 +64,9 @@ document.querySelectorAll('.chip').forEach((chip) => {
 const profile = await boot();
 if (profile) {
   try {
-    const [open, mine] = await Promise.all([api('/api/events/'), api('/api/me/participations/')]);
+    const [open, participations] = await Promise.all([api('/api/events/'), api('/api/me/participations/')]);
     events = open;
-    signedIds = new Set(mine.map((p) => p.id));
+    mine = new Map(participations.map((p) => [p.id, p]));
     render();
   } catch (err) {
     showMessage(error, errorMessage(err));

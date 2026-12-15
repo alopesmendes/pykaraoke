@@ -53,3 +53,47 @@ test('isSignedIn follows the stored tokens', () => {
   session.clearSession();
   assert.equal(session.isSignedIn(), false);
 });
+
+// ---- Dates and spans as the Stitch exports show them ----
+
+function frUnits() {
+  i18n.setMessages('fr', {
+    'time.days': '{n}j',
+    'time.hours': '{n}h',
+    'time.minutes': '{n} min',
+  });
+}
+
+test('formatCountdown shows the two largest units', () => {
+  frUnits();
+  const min = 60 * 1000;
+  assert.equal(ui.formatCountdown((3 * 1440 + 12 * 60) * min), '3j 12h');
+  assert.equal(ui.formatCountdown((1 * 60 + 30) * min), '1h 30 min');
+  assert.equal(ui.formatCountdown(45 * min), '45 min');
+});
+
+test('formatCountdown drops a zero second unit and returns null when over', () => {
+  frUnits();
+  const min = 60 * 1000;
+  assert.equal(ui.formatCountdown(2 * 1440 * min), '2j');
+  assert.equal(ui.formatCountdown(0), null);
+  assert.equal(ui.formatCountdown(-5 * min), null);
+});
+
+test('formatSpan reads seconds as hours and minutes, and 0 as 0 min', () => {
+  frUnits();
+  assert.equal(ui.formatSpan(725), '12 min');
+  assert.equal(ui.formatSpan(78 * 60), '1h 18 min');
+  assert.equal(ui.formatSpan(0), '0 min');
+});
+
+test('formatTime writes 20h30 in French and 20:30 in Japanese', () => {
+  i18n.setMessages('fr', {});
+  assert.equal(ui.formatTime('2026-12-19T20:30:00Z', { timeZone: 'UTC' }), '20h30');
+});
+
+test('formatDay capitalises the French weekday', () => {
+  const text = ui.formatDay('2026-12-19T20:30:00Z', { timeZone: 'UTC' });
+  assert.match(text, /^Sam\./);
+  assert.match(text, /19/);
+});

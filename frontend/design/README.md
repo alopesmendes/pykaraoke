@@ -34,18 +34,25 @@ Every signed-in page also calls `GET /api/me/` once, at start-up, for the name a
   character.
 - **Fonts.** The exports use Alata and Instrument Sans. The pages use the system font stack, as
   Requirement 3 of #43 asks.
-- **Icons.** The exports use Material Symbols. The pages use text and CSS marks (for example ✓ and ○
-  in the password checklist).
-- **Theme and language.** The exports have a theme toggle and a language toggle in the header. The
-  pages have both, in the header of the public pages and in the main area of the signed-in ones.
+- **Icons.** The exports use Material Symbols from Google Fonts. The pages draw similar outline
+  icons as inline SVG (`js/icons.js`), so nothing is loaded from a CDN.
+- **Header.** The pages follow the exports: brand, pill navigation, language, theme, and an account
+  menu with sign-out; on phones a menu button opens a drawer. Navigation pills are 48px high, not
+  the 40px of the desktop export, to keep the 48px touch target.
+- **Seats.** The exports show "14 / 18 places" and an occupancy meter. The participant API returns
+  only the capacity (`seats_taken` is admin-only), so the pages show "18 places" and no meter.
+  The "Qui vient ?" card is the placeholder the export itself shows.
+- **Playlist rows.** The exports show a planned start time per song. The API does not return one,
+  so a row shows the owner and the length only.
+- **Guests.** The exports cap guests at the seats left. The API does not give the seats left, so
+  the stepper has no cap and a 409 on save shows the "not enough seats" message.
 
 ## Coverage
 
 - Pages with an export: 4 of 9 (sign-up, events, event detail and playlist, at two widths each).
 - Pages with no reference: 5 of 9. They follow the design system only.
 - The comparison at 320, 768 and 1280px is done against the HTML exports, rendered in a browser,
-  not against screenshots. The Tests checklist in #43 still names `design/screens/`, so it needs
-  updating before the PR is marked ready.
+  not against screenshots.
 
 ## Adding an export
 

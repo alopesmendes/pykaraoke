@@ -1,81 +1,129 @@
-// One event: sign up, then change intent or invites, or cancel. Conflicts are shown inline.
+// One event: details, then sign up, change intent and guests, or cancel. Conflicts show inline.
 import { api, ApiError } from '../api.js';
-import { boot, queryParam, errorMessage, showMessage, formatDate } from '../ui.js';
+import {
+  boot, queryParam, errorMessage, showMessage, formatShortDateTime, formatCountdown, openDialog, toast,
+  placementChip, statusChip,
+} from '../ui.js';
 import { t } from '../i18n.js';
 
 const error = document.getElementById('error');
+const guestError = document.getElementById('guest-error');
 const eventId = queryParam('id');
+const path = `/api/events/${encodeURIComponent(eventId)}/participation/`;
 
-function showPlacement(part) {
-  document.getElementById('signup-section').hidden = true;
-  document.getElementById('participation-section').hidden = false;
-  const chip = document.getElementById('placement');
-  chip.textContent = t(`placement.${part.placement}`);
-  document.getElementById('intent').value = part.intent;
-  document.getElementById('change-invites').value = part.invites;
-  document.getElementById('playlist-link').href = `playlist.html?id=${encodeURIComponent(eventId)}`;
+let participation = null; // the caller's participation, or null before the first sign-up
+let intent = 'going'; // what the switch shows, not saved until "Enregistrer"
+let guests = 0;
+
+function setText(id, text) {
+  document.getElementById(id).textContent = text;
+}
+
+function showCountdown(deadline) {
+  const left = formatCountdown(new Date(deadline) - Date.now());
+  const chip = left
+    ? statusChip('waiting', 'timer', t('event.countdown', { time: left }))
+    : statusChip('none', 'timer', t('event.deadlinePassed'));
+  chip.id = 'countdown';
+  document.getElementById('countdown').replaceWith(chip);
 }
 
 async function loadEvent() {
   const event = await api(`/api/events/${encodeURIComponent(eventId)}/`);
-  document.getElementById('event-title').textContent = event.title;
-  document.getElementById('event-place').textContent = event.place;
-  document.getElementById('event-starts').textContent = formatDate(event.starts_at);
-  document.getElementById('event-deadline').textContent = formatDate(event.signup_deadline);
-  document.getElementById('event-capacity').textContent = String(event.capacity);
-  return event;
+  setText('event-title', event.title);
+  setText('event-place', event.place);
+  setText('event-starts', formatShortDateTime(event.starts_at));
+  setText('event-duration', t('event.durationValue', { n: event.duration_minutes }));
+  setText('event-capacity', t('event.seatsValue', { n: event.capacity }));
+  setText('event-deadline', formatShortDateTime(event.signup_deadline));
+  showCountdown(event.signup_deadline);
+  document.getElementById('playlist-link').href = `playlist.html?id=${encodeURIComponent(eventId)}`;
+}
+
+function drawControls() {
+  document.querySelectorAll('[data-intent]').forEach((button) => {
+    button.setAttribute('aria-pressed', String(button.dataset.intent === intent));
+  });
+  setText('guest-count', String(guests));
+  document.getElementById('guest-minus').disabled = guests <= 0;
+}
+
+// Going: the participation card and the playlist link. Not signed up, or not going: the sign-up card.
+function render() {
+  const active = participation !== null && participation.intent === 'going';
+  document.getElementById('participation-section').hidden = !active;
+  document.getElementById('playlist-link').hidden = !active;
+  document.getElementById('signup-section').hidden = active;
+  if (active) {
+    intent = participation.intent;
+    guests = participation.invites;
+    document.getElementById('placement').replaceChildren(placementChip(participation.placement));
+    drawControls();
+  }
 }
 
 async function loadParticipation() {
   try {
-    showPlacement(await api(`/api/events/${encodeURIComponent(eventId)}/participation/`));
+    participation = await api(path);
   } catch (err) {
     if (err.status !== 404) throw err;
-    document.getElementById('signup-section').hidden = false;
+    participation = null;
+  }
+  render();
+}
+
+// Sends the change. A 409 means the seats do not allow it: say so next to the control that caused it.
+async function send(method, body, { done, conflict }) {
+  showMessage(error, '');
+  guestError.hidden = true;
+  try {
+    participation = await api(path, { method, body });
+    render();
+    toast(t(done));
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 409) {
+      if (conflict === 'guests') guestError.hidden = false;
+      else showMessage(error, t('event.conflictSignup'));
+    } else {
+      showMessage(error, errorMessage(err));
+    }
   }
 }
 
-async function changeParticipation(body, conflictKey) {
-  showMessage(error, '');
-  try {
-    const part = await api(`/api/events/${encodeURIComponent(eventId)}/participation/`, {
-      method: 'PATCH',
-      body,
-    });
-    showPlacement(part);
-  } catch (err) {
-    showMessage(error, err instanceof ApiError && err.status === 409 ? t(conflictKey) : errorMessage(err));
-  }
-}
+document.querySelectorAll('[data-intent]').forEach((button) => {
+  button.addEventListener('click', () => {
+    intent = button.dataset.intent;
+    drawControls();
+  });
+});
 
-document.getElementById('signup-form').addEventListener('submit', async (event) => {
-  event.preventDefault();
-  showMessage(error, '');
-  const invites = Number(document.getElementById('signup-invites').value || 0);
-  try {
-    const part = await api(`/api/events/${encodeURIComponent(eventId)}/participation/`, {
-      method: 'POST',
-      body: { invites },
-    });
-    showPlacement(part);
-  } catch (err) {
-    showMessage(error, err instanceof ApiError && err.status === 409 ? t('event.conflictSignup') : errorMessage(err));
+document.getElementById('guest-minus').addEventListener('click', () => {
+  guests = Math.max(0, guests - 1);
+  guestError.hidden = true;
+  drawControls();
+});
+
+document.getElementById('guest-plus').addEventListener('click', () => {
+  guests += 1;
+  guestError.hidden = true;
+  drawControls();
+});
+
+document.getElementById('save').addEventListener('click', () => {
+  send('PATCH', { intent, invites: guests }, { done: 'event.saved', conflict: 'guests' });
+});
+
+const cancelDialog = document.getElementById('cancel-dialog');
+document.getElementById('cancel').addEventListener('click', async () => {
+  if ((await openDialog(cancelDialog)) === 'confirm') {
+    await send('PATCH', { intent: 'not_going' }, { done: 'event.cancelled', conflict: 'guests' });
   }
 });
 
-document.getElementById('change-form').addEventListener('submit', (event) => {
-  event.preventDefault();
-  changeParticipation(
-    {
-      intent: document.getElementById('intent').value,
-      invites: Number(document.getElementById('change-invites').value),
-    },
-    'event.overCapacity',
-  );
-});
-
-document.getElementById('cancel').addEventListener('click', () => {
-  changeParticipation({ intent: 'not_going' }, 'event.overCapacity');
+// First sign-up creates the participation; coming back after a cancel only flips the intent.
+document.getElementById('signup').addEventListener('click', () => {
+  if (participation) send('PATCH', { intent: 'going' }, { done: 'event.saved', conflict: 'signup' });
+  else send('POST', { invites: 0 }, { done: 'event.saved', conflict: 'signup' });
 });
 
 const profile = await boot();

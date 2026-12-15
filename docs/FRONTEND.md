@@ -44,7 +44,7 @@ flowchart TD
   Boot --> Check{isSignedIn?}
   Check -->|no| SignIn[sign-in.html]
   Check -->|yes| Me[api GET /api/me/]
-  Me --> Nav[mountNav, language switch]
+  Me --> Shell[site header and footer]
   Page --> Api[api.api]
   Api -->|401| Refresh[refresh once, retry]
   Refresh -->|fails| Ended[clear tokens, sign-in.html?reason=session-expired]
@@ -56,9 +56,13 @@ flowchart TD
   `server`, `network`) and the response body. A 401 on a request made with `auth: false` (sign-in,
   sign-up) is a wrong password, not an expired session, so it does not renew.
 - **`session.js`** keeps the token pair in `localStorage` under `pykaraoke.tokens`.
-- **`ui.js`** holds the shared pieces: `boot()`, the nav, the language switch, toasts (an
-  `aria-live` region), the native `<dialog>` helper that returns focus, `formatDate` (24-hour,
-  locale-aware), `formatDuration` (`m:ss`), and the error mapping.
+- **`ui.js`** holds the shared pieces: `boot()`, the site header (brand, pill navigation, language
+  and theme buttons, account menu, and a drawer on phones) and footer, status chips, toasts (an
+  `aria-live` region), the native `<dialog>` helper that returns focus, the date helpers
+  (`formatDate`, `formatDay`, `formatTime`, `formatCountdown`, `formatSpan`), `formatDuration`
+  (`m:ss`), and the error mapping.
+- **`icons.js`** draws the outline icons as inline SVG, built with DOM calls. No icon font and no
+  network request. Static pages mark a spot with `data-icon="name"`.
 - **Admin pages** call `refuseNonStaff()`. A non-staff visitor sees "Page introuvable", then goes
   to `events.html` after 2 seconds. Every refusal on an admin page shows that same text, never a
   401 or 403 message.
@@ -90,10 +94,10 @@ element. No page uses `innerHTML`. `npm test` checks that no page calls `fetch` 
 `@material/material-color-utilities` (pinned to 0.3.0; 0.4.0 does not load under Node 20). The
 file is committed and no page loads the generator.
 
-- Scheme: Material 3 `SchemeContent`, which matches the values in
-  `frontend/design/pykaraoke_design_system.md` for light mode.
-- Dark `primary` is fixed to `#A2CED1` by an override in the script, because the library gives
-  white. Other dark values come from the library.
+- Every colour role comes from `frontend/design/pykaraoke_design_system.md`, which the script
+  reads for both modes. The Material 3 library output is only the fallback for a role the file
+  does not list. That keeps the warm `tertiary` of the "En attente" chip and the dark primary
+  `#A2CED1` the same as in the exports.
 - `data-theme="light"` or `"dark"` on `<html>` overrides the system setting.
 - Every text pair is checked against 4.5:1. A pair that fails steps its text tone darker and is
   reported. The script exits with 1 if a pair cannot pass.
@@ -104,14 +108,16 @@ Re-run `node frontend/scripts/make-tokens.mjs` only when the seed or the scheme 
 
 | Check | Command | What it covers |
 |---|---|---|
-| Unit tests | `npm test` (in `frontend/`) | `api.js`: Bearer, renewal, sign-out, error mapping, no `fetch` in pages. `i18n.js`, `ui.js` helpers, `session.js`, `password.js` (the five password rules) |
+| Unit tests | `npm test` (in `frontend/`) | `api.js`: Bearer, renewal, sign-out, error mapping, no `fetch` in pages. `i18n.js`, `ui.js` helpers (dates, countdown), `session.js`, `password.js` (the five password rules), and that every page's stylesheets and scripts exist |
 | Keys | `npm run i18n` (in `frontend/`) | Keys used in code and pages exist in both locales |
 | Tokens | `node frontend/scripts/make-tokens.mjs` | Contrast of every text pair |
 | Gate | `make check` | Repository lint and tests (the frontend is not part of the Python tests) |
 
-The DOM helpers (toasts, dialogs, nav) and the page scripts were loaded in jsdom with a fake
-`fetch`, outside the repository. That showed no errors at load, the sign-in and sign-up messages,
-the admin refusal, the playlist budget and the duration fallback. It is not kept in the repo.
+The pages were also opened in headless Chrome against a mock API, outside the repository: events,
+event detail, playlist, sign-in, sign-up, history and an admin page, in French and Japanese, dark
+and light, with the phone drawer, the account menu and the cancel dialog open. That run found a
+bug that unit tests had missed (the admin pages pointed at the wrong script path), which
+`scripts/paths.test.mjs` now guards. The mock is not kept in the repo.
 
 Still to do, from the Tests checklist in issue #43: a browser run of every page against
 `make dev` with no console errors, the full sign-up to duet flow, the 320, 768 and 1280px

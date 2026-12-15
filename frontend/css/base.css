@@ -37,7 +37,7 @@
   --page-margin: clamp(1rem, 0.85rem + 0.5vw, 1.5rem);  /* 16px to 24px */
   --gutter: clamp(1rem, 0.75rem + 1vw, 2rem);          /* 16px to 32px */
   --section: clamp(2rem, 1.5rem + 2vw, 3rem);          /* 32px to 48px */
-  --content-max: 1120px;
+  --content-max: 64rem;
   --touch-min: 3rem;    /* 48px minimum target height */
 }
 
@@ -107,53 +107,56 @@ p { margin: 0 0 var(--space-md); }
 }
 
 /* ---- Layout: mobile first, one breakpoint ---- */
-.app {
+[hidden] { display: none !important; }
+
+/* Every page: sticky header, a centred content column, a footer that stays at the bottom. */
+.site {
   min-height: 100dvh;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  padding: var(--page-margin) var(--page-margin) calc(var(--touch-min) + var(--space-xl));
+  display: flex;
+  flex-direction: column;
 }
 
-.app-main {
+.site-main {
+  flex: 1;
   min-width: 0;
   width: 100%;
   max-width: var(--content-max);
   margin-inline: auto;
+  padding: var(--space-lg) var(--page-margin) var(--section);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+/* Gaps come from .site-main, so children carry no margins of their own. */
+.site-main > h1,
+.site-main > .section {
+  margin: 0;
 }
 
 .section {
   margin-block: var(--section);
 }
 
-/* Bottom navigation bar on mobile; the side rail takes over from 48rem. */
-.app-nav {
-  position: fixed;
-  inset: auto 0 0 0;
+/* Two columns from 48rem: the first is the wider one unless .split--playlist is set. */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-lg);
+  align-items: start;
+}
+
+.stack {
   display: flex;
-  justify-content: space-around;
-  gap: var(--space-xs);
-  padding: var(--space-sm) var(--page-margin);
-  background: var(--md-sys-color-surface-container);
-  border-top: 1px solid var(--md-sys-color-outline-variant);
-  z-index: 10;
+  flex-direction: column;
+  gap: var(--space-lg);
+  min-width: 0;
 }
 
 @media (min-width: 48rem) {
-  .app {
-    grid-template-columns: 5rem minmax(0, 1fr);
-    padding-bottom: var(--page-margin);
-  }
-  .app-nav {
-    position: sticky;
-    inset: 0;
-    top: 0;
-    height: 100dvh;
-    flex-direction: column;
-    justify-content: flex-start;
-    border-top: 0;
-    border-right: 1px solid var(--md-sys-color-outline-variant);
-    padding: var(--space-md) var(--space-xs);
-  }
+  .split { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+  .split--playlist { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); }
+  .site-main { padding-block: var(--space-xl) var(--section); }
 }
 
 /* ---- Grids: never narrower than 18rem per column ---- */
@@ -170,9 +173,12 @@ p { margin: 0 0 var(--space-md); }
 }
 
 /* ---- Forms and dialogs ---- */
-.form,
-dialog {
+.form {
   width: min(100%, 36rem);
+}
+
+dialog {
+  width: min(calc(100% - 2rem), 28rem);
 }
 
 dialog {
@@ -198,13 +204,5 @@ dialog::backdrop {
   }
 }
 
-/* Public pages (sign-in, sign-up): no side rail, just header, content and footer. */
-.app--bare {
-  grid-template-rows: auto minmax(0, 1fr) auto;
-}
-
-@media (min-width: 48rem) {
-  .app--bare {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
+/* Links use the primary colour, not the browser's default blue and purple. */
+a { color: var(--md-sys-color-primary); }

@@ -23,6 +23,7 @@ export function isSignedIn() {
 export function signOut() {
   clearSession();
   if (typeof location !== 'undefined') {
-    location.replace('sign-in.html');
+    // Pages in admin/ sit one folder down.
+    location.replace(location.pathname.includes('/admin/') ? '../sign-in.html' : 'sign-in.html');
   }
 }

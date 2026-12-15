@@ -4,7 +4,7 @@
 //
 // Exit code 1 when a text pair cannot reach WCAG AA even after stepping its tone.
 
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
   Hct,
@@ -97,11 +97,27 @@ const values = {};
 const report = [];
 let failed = false;
 
-// Fixed values that override the library output. The library gives dark primary as white;
-// the design system (frontend/design/pykaraoke_design_system.md) sets it to #A2CED1.
-const OVERRIDES = {
-  dark: { primary: argbFromHex('#A2CED1') },
-};
+// The design system (frontend/design/pykaraoke_design_system.md) lists every colour role for both
+// modes. Those values win; the library output is only the fallback for a role the file lacks.
+const DESIGN_SYSTEM = fileURLToPath(new URL('../design/pykaraoke_design_system.md', import.meta.url));
+const camel = (name) => name.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+
+function readDesignSystem() {
+  const text = readFileSync(DESIGN_SYSTEM, 'utf8');
+  const start = text.indexOf('\n  light:\n');
+  const mid = text.indexOf('\n  dark:\n');
+  if (start < 0 || mid < start) throw new Error('light and dark colour blocks not found in the design system');
+  const read = (chunk) => {
+    const out = {};
+    for (const [, name, hex] of chunk.matchAll(/^ {4}([a-z-]+): "(#[0-9A-Fa-f]{6})"/gm)) {
+      out[camel(name)] = argbFromHex(hex);
+    }
+    return out;
+  };
+  return { light: read(text.slice(start, mid)), dark: read(text.slice(mid, text.indexOf('\n```', mid))) };
+}
+
+const OVERRIDES = readDesignSystem();
 
 for (const [mode, scheme] of Object.entries(schemes)) {
   values[mode] = {};

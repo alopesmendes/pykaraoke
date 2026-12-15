@@ -41,7 +41,9 @@ frontend/
         api.js              # the only fetch wrapper
         session.js          # tokens in localStorage, sign-in state
         i18n.js             # loads locales/, applies translations
-        ui.js               # toast, dialog helper, dates, durations, nav
+        ui.js               # site header and footer, chips, toast, dialog helper, dates, durations
+        icons.js            # outline icons as inline SVG
+        password.js         # the five sign-up password rules, as the API checks them
         pages/              # one module per page; playlist-duets.js is shared by the playlist
     locales/
         fr.json             # source language, defines the keys
@@ -52,6 +54,7 @@ frontend/
         api.test.mjs        # tests for js/api.js (npm test)
         ui.test.mjs         # tests for js/i18n.js, ui.js, session.js (npm test)
         password.test.mjs   # tests for js/password.js, the five password rules (npm test)
+        paths.test.mjs      # every page's stylesheets and scripts exist (npm test)
     design/                 # reference only: Stitch exports and screen notes
         README.md           # maps each page to its Stitch export and endpoints
         html/               # Stitch HTML exports (reference only)
@@ -60,14 +63,16 @@ frontend/
 ## Design rules
 
 - **Tokens.** Colours, type and shape come from `css/tokens.css`, which is generated from the
-  seed `#caf7f9` (Material 3). Light and dark themes are both defined. `data-theme` on `<html>`
-  overrides `prefers-color-scheme`. Text pairs must reach WCAG AA (4.5:1 for body text). A pair
-  that fails steps to the next darker tone, and the generator reports it.
+  design system's colour roles (seed `#caf7f9`, Material 3). Light and dark themes are both
+  defined. `data-theme` on `<html>` overrides `prefers-color-scheme`. Text pairs must reach WCAG AA
+  (4.5:1 for body text). A pair that fails steps to the next darker tone, and the generator
+  reports it.
 - **Type and spacing** use `clamp()` and the system font stack. The reference typefaces are Alata
   (headings), Instrument Sans (UI and body) and Source Code Pro (durations and counters). Load
   them only if they are added to the project; the stack falls back cleanly.
-- **One breakpoint at 48rem.** Below it the navigation is a bottom bar; above it, a side rail.
-  Grids use `repeat(auto-fit, minmax(min(100%, 18rem), 1fr))`. Forms and dialogs use
+- **One breakpoint at 48rem.** Below it the header shows a menu button that opens a drawer with
+  the navigation; above it the navigation is a row of pills in the header, and the content is
+  two columns on the event and playlist pages. Grids use `repeat(auto-fit, minmax(min(100%, 18rem), 1fr))`. Forms and dialogs use
   `width: min(100%, 36rem)`. Admin tables scroll inside their own wrapper.
 - **No inline styles.** No `<style>` blocks and no `style=` attributes, except the progress width,
   which is set through a CSS custom property.

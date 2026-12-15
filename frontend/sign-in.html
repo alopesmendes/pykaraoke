@@ -9,16 +9,18 @@
   <link rel="stylesheet" href="css/components.css">
 </head>
 <body>
-  <div class="app app--bare">
-    <header class="page-header">
-      <a class="brand" href="index.html">
-        <span class="brand__mark" aria-hidden="true">♪</span>
-        <span>pykaraoke</span>
-      </a>
-      <div class="page-tools"></div>
+  <div class="site">
+    <header class="site-header">
+      <div class="site-header__bar">
+        <a class="brand" href="index.html">
+          <span class="brand__mark"><span data-icon="mic"></span></span>
+          <span>pykaraoke</span>
+        </a>
+        <div class="site-header__end page-tools"></div>
+      </div>
     </header>
 
-    <main class="app-main auth-page">
+    <main class="site-main auth-page">
       <section class="auth-card" aria-labelledby="signin-title">
         <div>
           <h1 id="signin-title" data-i18n="signin.title">Se connecter</h1>
@@ -45,9 +47,11 @@
       </section>
     </main>
 
-    <footer class="page-footer">
-      <span data-i18n="footer.tagline">pykaraoke · Soirées privées sur invitation</span>
-      <span data-i18n="footer.members">Accès réservé aux membres</span>
+    <footer class="site-footer">
+      <div class="site-footer__bar">
+        <p data-i18n="footer.tagline">pykaraoke · Soirées privées sur invitation</p>
+        <p data-i18n="footer.members">Accès réservé aux membres</p>
+      </div>
     </footer>
   </div>
   <script type="module" src="js/pages/sign-in.js"></script>

@@ -15,17 +15,18 @@ const readJson = (rel) => JSON.parse(read(rel));
 const NAMESPACES = [
   'nav', 'signin', 'signup', 'events', 'event', 'playlist', 'history', 'admin',
   'roster', 'participant', 'field', 'common', 'error', 'placement', 'intent', 'title',
-  'theme', 'footer',
+  'theme', 'footer', 'account', 'lang', 'menu', 'time',
 ];
 const LITERAL_KEY = new RegExp(`['"\`]((?:${NAMESPACES.join('|')})\\.[A-Za-z][A-Za-z.]*)['"\`]`, 'g');
 
 // Keys built at run time: t(`prefix.${value}`). Every possible value is listed here.
 const DYNAMIC = {
-  placement: ['accepted', 'waiting', 'refused'],
+  placement: ['accepted', 'waiting', 'refused', 'none'],
   intent: ['going', 'not_going'],
+  time: ['days', 'hours', 'minutes'],
   error: ['validation', 'unauthorized', 'forbidden', 'notFound', 'conflict', 'server', 'network'],
 };
-const DYNAMIC_PREFIX = /`(placement|intent|error)\.\$\{/g;
+const DYNAMIC_PREFIX = /`(placement|intent|error|time)\.\$\{/g;
 
 const jsFiles = [
   ...readdirSync(join(FRONTEND, 'js')).filter((f) => f.endsWith('.js')).map((f) => `js/${f}`),

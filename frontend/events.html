@@ -9,16 +9,25 @@
   <link rel="stylesheet" href="css/components.css">
 </head>
 <body>
-  <div class="app">
-    <main class="app-main">
-      <h1 data-i18n="events.title">Soirées</h1>
-      <div class="chips" role="group" data-i18n-attr="aria-label:events.filterLabel">
-        <button class="chip" type="button" data-filter="all" aria-pressed="true" data-i18n="events.filterAll">Toutes</button>
-        <button class="chip" type="button" data-filter="signed" aria-pressed="false" data-i18n="events.filterSigned">Inscrit</button>
+  <div class="site">
+    <main class="site-main">
+      <div class="page-head">
+        <div class="page-head__titles">
+          <h1 data-i18n="events.title">Prochaines soirées</h1>
+          <p class="muted" data-i18n="events.subtitle">Inscrivez-vous avant la date limite et préparez vos morceaux avec le groupe.</p>
+        </div>
+        <div class="chips" role="group" data-i18n-attr="aria-label:events.filterLabel">
+          <button class="chip" type="button" data-filter="all" aria-pressed="true"><span data-icon="check"></span><span data-i18n="events.filterAll">Toutes</span></button>
+          <button class="chip" type="button" data-filter="mine" aria-pressed="false"><span data-icon="check"></span><span data-i18n="events.filterMine">Mes événements</span></button>
+          <button class="chip" type="button" data-filter="signed" aria-pressed="false"><span data-icon="check"></span><span data-i18n="events.filterSigned">Inscrit</span></button>
+        </div>
       </div>
       <p id="error" class="error" role="alert" hidden></p>
-      <p id="empty" class="hint" hidden data-i18n="events.empty">Aucune soirée pour l'instant.</p>
-      <div id="list" class="grid section"></div>
+      <div id="list" class="event-list"></div>
+      <div id="empty" class="empty-state" hidden>
+        <span class="empty-state__mark"><span data-icon="calendar-x"></span></span>
+        <p data-i18n="events.empty">Aucun événement pour le moment</p>
+      </div>
     </main>
   </div>
   <script type="module" src="js/pages/events.js"></script>

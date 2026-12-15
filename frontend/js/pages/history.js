@@ -1,7 +1,6 @@
 // Every event the caller signed up to, closed ones included.
 import { api } from '../api.js';
-import { boot, errorMessage, showMessage, formatDate } from '../ui.js';
-import { t } from '../i18n.js';
+import { boot, errorMessage, showMessage, formatDate, placementChip } from '../ui.js';
 
 const error = document.getElementById('error');
 const empty = document.getElementById('empty');
@@ -17,10 +16,7 @@ if (profile) {
       const item = document.createElement('li');
       const title = document.createElement('span');
       title.textContent = `${entry.title} · ${formatDate(entry.starts_at)}`;
-      const status = document.createElement('span');
-      status.className = 'status';
-      status.textContent = t(`placement.${entry.placement}`);
-      item.append(title, status);
+      item.append(title, placementChip(entry.placement));
       list.append(item);
     }
   } catch (err) {

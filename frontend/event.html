@@ -9,48 +9,98 @@
   <link rel="stylesheet" href="css/components.css">
 </head>
 <body>
-  <div class="app">
-    <main class="app-main">
-      <h1 id="event-title">…</h1>
-      <dl class="card details">
-        <dt data-i18n="event.place">Lieu</dt><dd id="event-place"></dd>
-        <dt data-i18n="event.starts">Début</dt><dd id="event-starts"></dd>
-        <dt data-i18n="event.deadline">Inscriptions jusqu'au</dt><dd id="event-deadline"></dd>
-        <dt data-i18n="event.capacity">Places</dt><dd id="event-capacity" class="counter"></dd>
-      </dl>
+  <div class="site">
+    <main class="site-main">
+      <a class="back-link" href="events.html"><span data-icon="arrow-left"></span><span data-i18n="event.back">Retour aux événements</span></a>
       <p id="error" class="error" role="alert" hidden></p>
 
-      <section class="section" id="signup-section" hidden>
-        <h2 data-i18n="event.signupTitle">Je m'inscris</h2>
-        <form class="form card" id="signup-form">
-          <div class="field">
-            <label for="signup-invites" data-i18n="event.invites">Invités</label>
-            <input id="signup-invites" name="invites" type="number" min="0" max="32767" value="0" inputmode="numeric">
-          </div>
-          <button class="button button--filled" type="submit" data-i18n="event.signup">S'inscrire</button>
-        </form>
-      </section>
+      <div class="split">
+        <div class="stack">
+          <section class="panel" aria-labelledby="event-title">
+            <div class="panel__head">
+              <div class="page-head__titles">
+                <h1 id="event-title">…</h1>
+                <p class="meta muted"><span data-icon="pin"></span><span id="event-place"></span></p>
+              </div>
+              <span id="countdown" hidden></span>
+            </div>
+            <dl class="facts">
+              <div><dt data-i18n="event.starts">Début</dt><dd id="event-starts"></dd></div>
+              <div><dt data-i18n="event.duration">Durée</dt><dd id="event-duration"></dd></div>
+              <div><dt data-i18n="event.capacityLabel">Capacité</dt><dd id="event-capacity"></dd></div>
+              <div><dt data-i18n="event.deadline">Date limite</dt><dd id="event-deadline"></dd></div>
+            </dl>
+          </section>
 
-      <section class="section" id="participation-section" hidden>
-        <h2 data-i18n="event.myParticipation">Ma participation</h2>
-        <p><span id="placement" class="status"></span></p>
-        <form class="form card" id="change-form">
-          <div class="field">
-            <label for="intent" data-i18n="event.intent">Je viens</label>
-            <select id="intent" name="intent">
-              <option value="going" data-i18n="event.going">Oui, je viens</option>
-              <option value="not_going" data-i18n="event.notGoing">Non, je ne viens pas</option>
-            </select>
+          <section class="panel panel--dashed" aria-labelledby="who-title">
+            <div class="panel__head">
+              <h2 id="who-title" class="panel__title" data-i18n="event.whoIsComing">Qui vient ?</h2>
+              <span class="tag" data-i18n="event.comingSoon">Bientôt disponible</span>
+            </div>
+            <p class="muted" data-i18n="event.whoIsComingNote">La liste des participants et leur statut apparaîtra ici dès que le serveur la fournira.</p>
+          </section>
+        </div>
+
+        <div class="stack">
+          <a id="playlist-link" class="button button--container button--wide" href="playlist.html" hidden>
+            <span data-icon="queue"></span><span data-i18n="event.openPlaylist">Voir la playlist</span>
+          </a>
+
+          <section id="participation-section" class="panel panel--raised" aria-labelledby="participation-title" hidden>
+            <div class="panel__head">
+              <h2 id="participation-title" class="panel__title" data-i18n="event.myParticipation">Ma participation</h2>
+              <span id="placement"></span>
+            </div>
+
+            <div class="stack-tight">
+              <span class="field-label" id="intent-label" data-i18n="event.intentLabel">Votre réponse</span>
+              <div class="segmented" role="group" aria-labelledby="intent-label">
+                <button type="button" id="intent-going" data-intent="going" aria-pressed="true"><span data-icon="check"></span><span data-i18n="event.going">Je viens</span></button>
+                <button type="button" id="intent-not-going" data-intent="not_going" aria-pressed="false"><span data-icon="check"></span><span data-i18n="event.notGoing">Je ne viens pas</span></button>
+              </div>
+            </div>
+
+            <div class="stack-tight">
+              <div class="stepper-row">
+                <div>
+                  <span class="field-label" data-i18n="event.invites">Invités</span>
+                  <p class="hint" data-i18n="event.guestsHint">Chaque invité occupe une place.</p>
+                </div>
+                <div class="stepper">
+                  <button type="button" id="guest-minus" class="tool tool--outline" data-i18n-attr="aria-label:event.guestRemove"><span data-icon="minus"></span></button>
+                  <span id="guest-count" class="stepper__count" aria-live="polite">0</span>
+                  <button type="button" id="guest-plus" class="tool tool--outline" data-i18n-attr="aria-label:event.guestAdd"><span data-icon="plus"></span></button>
+                </div>
+              </div>
+              <p id="guest-error" class="inline-error" role="alert" hidden><span data-icon="error"></span><span data-i18n="event.overCapacity">Il n'y a pas assez de places pour ces invités.</span></p>
+            </div>
+
+            <div class="panel__foot">
+              <button type="button" id="cancel" class="button button--danger-text" data-i18n="event.cancel">Annuler mon inscription</button>
+              <button type="button" id="save" class="button button--filled" data-i18n="event.save">Enregistrer</button>
+            </div>
+          </section>
+
+          <section id="signup-section" class="panel panel--raised" aria-labelledby="signup-title" hidden>
+            <h2 id="signup-title" class="panel__title" data-i18n="event.signupTitle">S'inscrire à la soirée</h2>
+            <p class="muted" data-i18n="event.deadlineExplain">Avant la date limite, votre inscription est mise en attente. Après la clôture, elle est acceptée automatiquement s'il reste des places.</p>
+            <div class="panel__foot">
+              <button type="button" id="signup" class="button button--filled" data-i18n="event.signup">S'inscrire</button>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <dialog id="cancel-dialog" aria-labelledby="cancel-title">
+        <form method="dialog">
+          <h2 id="cancel-title" data-i18n="event.cancelTitle">Annuler votre inscription ?</h2>
+          <p data-i18n="event.cancelBody">Votre place et celles de vos invités seront libérées.</p>
+          <div class="dialog-actions">
+            <button class="button button--text" value="keep" data-i18n="event.keep">Garder</button>
+            <button class="button button--danger" value="confirm" data-i18n="event.confirm">Confirmer</button>
           </div>
-          <div class="field">
-            <label for="change-invites" data-i18n="event.invites">Invités</label>
-            <input id="change-invites" name="invites" type="number" min="0" max="32767" inputmode="numeric">
-          </div>
-          <button class="button button--filled" type="submit" data-i18n="event.save">Enregistrer</button>
-          <button class="button button--tonal" type="button" id="cancel" data-i18n="event.cancel">Annuler mon inscription</button>
         </form>
-        <p><a id="playlist-link" class="button button--tonal" href="playlist.html" data-i18n="event.openPlaylist">Voir la playlist</a></p>
-      </section>
+      </dialog>
     </main>
   </div>
   <script type="module" src="js/pages/event.js"></script>
