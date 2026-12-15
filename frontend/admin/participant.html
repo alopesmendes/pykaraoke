@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="title.participant">pykaraoke</title>
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
+</head>
+<body>
+  <div class="site">
+    <main class="site-main">
+      <p><a href="events.html" data-i18n="admin.backToEvents">← Toutes les soirées</a></p>
+      <h1 data-i18n="admin.participantTitle">Participant</h1>
+      <p id="not-found" class="error" role="alert" hidden></p>
+      <p id="error" class="error" role="alert" hidden></p>
+
+      <section class="section" aria-labelledby="history-title">
+        <h2 id="history-title" data-i18n="admin.history">Historique</h2>
+        <div class="table-scroll">
+          <table>
+            <thead><tr>
+              <th scope="col" data-i18n="admin.fieldTitle">Titre</th>
+              <th scope="col" data-i18n="event.starts">Début</th>
+              <th scope="col" data-i18n="admin.placement">Placement</th>
+              <th scope="col" data-i18n="event.intent">Je viens</th>
+            </tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="section card" aria-labelledby="ban-title">
+        <h2 id="ban-title" data-i18n="admin.ban">Bannissement</h2>
+        <form class="form" id="ban-form">
+          <div class="field">
+            <label for="scope" data-i18n="admin.scope">Portée</label>
+            <select id="scope" name="event_id"></select>
+          </div>
+          <div class="dialog-actions">
+            <button class="button button--tonal" type="submit" name="action" value="unban" data-i18n="admin.unban">Lever le bannissement</button>
+            <button class="button button--filled" type="submit" name="action" value="ban" data-i18n="admin.banSubmit">Bannir</button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="../js/pages/admin-participant.js"></script>
+</body>
+</html>

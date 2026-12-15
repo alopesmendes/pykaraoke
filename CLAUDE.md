@@ -101,6 +101,7 @@ make db-up       # docker compose: postgres + mailpit
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How is it structured, and why            |
 | [docs/DATABASE.md](docs/DATABASE.md)         | Models, constraints, retention           |
 | [docs/API.md](docs/API.md)                   | Routes, forms, responses, toaster levels |
+| [docs/FRONTEND.md](docs/FRONTEND.md)         | The static frontend: pages, modules, i18n, tokens |
 | [docs/SECURITY.md](docs/SECURITY.md)         | Access, PII, purge, secrets              |
 | [docs/AI-WORKFLOW.md](docs/AI-WORKFLOW.md)   | How to work with Claude here             |
 | [docs/EPICS.md](docs/EPICS.md)               | What is built, what is next              |

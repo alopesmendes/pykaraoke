@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="title.adminEvents">pykaraoke</title>
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
+</head>
+<body>
+  <div class="site">
+    <main class="site-main">
+      <h1 data-i18n="admin.eventsTitle">Soirées (admin)</h1>
+      <p id="not-found" class="error" role="alert" hidden></p>
+      <p id="error" class="error" role="alert" hidden></p>
+
+      <section class="section" aria-labelledby="create-title">
+        <h2 id="create-title" data-i18n="admin.create">Nouvelle soirée</h2>
+        <form class="form card" id="create-form" novalidate>
+          <div class="field"><label for="title" data-i18n="admin.fieldTitle">Titre</label><input id="title" name="title" maxlength="120" required></div>
+          <div class="field"><label for="place" data-i18n="event.place">Lieu</label><input id="place" name="place" maxlength="120" required></div>
+          <div class="field"><label for="starts_at" data-i18n="event.starts">Début</label><input id="starts_at" name="starts_at" type="datetime-local" required></div>
+          <div class="field"><label for="capacity" data-i18n="event.capacity">Places</label><input id="capacity" name="capacity" type="number" min="1" max="32767" required></div>
+          <div class="field"><label for="duration_minutes" data-i18n="admin.duration">Durée (minutes)</label><input id="duration_minutes" name="duration_minutes" type="number" min="1" max="1440" required></div>
+          <div class="field"><label for="signup_deadline" data-i18n="admin.deadline">Fin des inscriptions (facultatif)</label><input id="signup_deadline" name="signup_deadline" type="datetime-local"></div>
+          <button class="button button--filled" type="submit" data-i18n="admin.createSubmit">Créer la soirée</button>
+        </form>
+      </section>
+
+      <section class="section" aria-labelledby="list-title">
+        <h2 id="list-title" data-i18n="admin.list">Toutes les soirées</h2>
+        <div class="table-scroll">
+          <table>
+            <thead><tr>
+              <th scope="col" data-i18n="admin.fieldTitle">Titre</th>
+              <th scope="col" data-i18n="event.starts">Début</th>
+              <th scope="col" data-i18n="event.place">Lieu</th>
+              <th scope="col" data-i18n="admin.seats">Places prises</th>
+              <th scope="col" data-i18n="admin.state">État</th>
+              <th scope="col"><span data-i18n="admin.actions">Actions</span></th>
+            </tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="../js/pages/admin-events.js"></script>
+</body>
+</html>

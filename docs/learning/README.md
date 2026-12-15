@@ -34,6 +34,7 @@ feature. Every feature gets one file here.
 | 14 | [Karaoke participation: events, placement, roster](14-karaoke-participation.md) | 2 | done |
 | 15 | [Event playlist: time budget, duplicates, duets](15-event-playlist.md) | 3 | done |
 | 16 | [Backend prerequisites for the frontend](16-frontend-backend-prerequisites.md) | 3 | done |
+| 17 | [Static frontend: ES modules, CORS, tokens](17-static-frontend.md) | 3 | done |
 
 New entries are appended here by `/learning-checklist`.
 

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="title.signUp">pykaraoke</title>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+  <div class="site">
+    <header class="site-header">
+      <div class="site-header__bar">
+        <a class="brand" href="index.html">
+          <span class="brand__mark"><span data-icon="mic"></span></span>
+          <span>pykaraoke</span>
+        </a>
+        <div class="site-header__end page-tools"></div>
+      </div>
+    </header>
+
+    <main class="site-main auth-page">
+      <section class="auth-card" aria-labelledby="signup-title">
+        <div>
+          <h1 id="signup-title" data-i18n="signup.title">Créer un compte</h1>
+          <p data-i18n="signup.subtitle">Rejoignez le groupe pour vous inscrire aux soirées et proposer vos chansons.</p>
+        </div>
+
+        <form id="signup-form" class="form" novalidate>
+          <div class="field">
+            <label for="fullname" data-i18n="field.fullname">Nom complet</label>
+            <input id="fullname" name="fullname" autocomplete="name" required data-i18n-attr="placeholder:signup.fullnamePlaceholder">
+          </div>
+
+          <div class="field">
+            <label for="pseudo" data-i18n="field.pseudo">Pseudo</label>
+            <input id="pseudo" name="pseudo" autocomplete="username" required aria-describedby="pseudo-hint pseudo-error" data-i18n-attr="placeholder:signup.pseudoPlaceholder">
+            <span id="pseudo-hint" class="hint" data-i18n="signup.pseudoHint">Unique, insensible à la casse</span>
+            <p id="pseudo-error" class="error" role="alert" hidden data-i18n="signup.pseudoTaken">Ce pseudo est déjà pris</p>
+          </div>
+
+          <div class="field">
+            <label for="password" data-i18n="field.password">Mot de passe</label>
+            <div class="password-field">
+              <input id="password" name="password" type="password" autocomplete="new-password" required aria-describedby="password-rules">
+              <button id="toggle-password" type="button" class="button button--text" aria-pressed="false" data-i18n="signup.showPassword">Afficher</button>
+            </div>
+            <ul id="password-rules" class="checklist" aria-live="polite">
+              <li data-rule="length" data-met="false" data-i18n="signup.ruleLength">8 à 128 caractères</li>
+              <li data-rule="upper" data-met="false" data-i18n="signup.ruleUpper">Une majuscule</li>
+              <li data-rule="lower" data-met="false" data-i18n="signup.ruleLower">Une minuscule</li>
+              <li data-rule="digit" data-met="false" data-i18n="signup.ruleDigit">Un chiffre</li>
+              <li data-rule="special" data-met="false" data-i18n="signup.ruleSpecial">Un caractère spécial</li>
+            </ul>
+          </div>
+
+          <p id="error" class="error" role="alert" hidden></p>
+
+          <button class="button button--filled" type="submit" data-i18n="signup.submit">Créer mon compte</button>
+        </form>
+
+        <p><a href="sign-in.html" data-i18n="signup.toSignIn">J'ai déjà un compte</a></p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__bar">
+        <p data-i18n="footer.tagline">pykaraoke · Soirées privées sur invitation</p>
+        <p data-i18n="footer.members">Accès réservé aux membres</p>
+      </div>
+    </footer>
+  </div>
+  <script type="module" src="js/pages/sign-up.js"></script>
+</body>
+</html>
