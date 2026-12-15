@@ -15,6 +15,7 @@ const readJson = (rel) => JSON.parse(read(rel));
 const NAMESPACES = [
   'nav', 'signin', 'signup', 'events', 'event', 'playlist', 'history', 'admin',
   'roster', 'participant', 'field', 'common', 'error', 'placement', 'intent', 'title',
+  'theme', 'footer',
 ];
 const LITERAL_KEY = new RegExp(`['"\`]((?:${NAMESPACES.join('|')})\\.[A-Za-z][A-Za-z.]*)['"\`]`, 'g');
 
@@ -72,6 +73,9 @@ for (const key of Object.keys(fr)) {
 for (const key of Object.keys(ja)) {
   if (!(key in fr)) problems.push(`in ja.json but not fr.json: ${key}`);
 }
+
+const unused = Object.keys(fr).filter((key) => !used.has(key));
+for (const key of unused) console.warn(`warning: not found by the scan (check the key or the scan): ${key}`);
 
 if (problems.length) {
   console.error(`check-i18n: ${problems.length} problem(s)`);

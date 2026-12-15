@@ -1,10 +1,9 @@
-// Sign-up. The password checklist mirrors the server rule: 8 to 128 characters.
+// Sign-up. The checklist uses the same rules as the API (js/password.js); the server has the final say.
 import { api } from '../api.js';
 import { setTokens } from '../session.js';
 import { bootPublic, showMessage, errorMessage, pageUrl } from '../ui.js';
-
-const PASSWORD_MIN = 8;
-const PASSWORD_MAX = 128;
+import { passwordRules } from '../password.js';
+import { t } from '../i18n.js';
 
 await bootPublic();
 
@@ -12,15 +11,23 @@ const form = document.getElementById('signup-form');
 const password = document.getElementById('password');
 const pseudoError = document.getElementById('pseudo-error');
 const error = document.getElementById('error');
+const toggle = document.getElementById('toggle-password');
 
 function updateRules() {
-  const length = password.value.length;
-  const rules = document.querySelectorAll('#password-rules li');
-  rules[0].dataset.met = String(length >= PASSWORD_MIN);
-  rules[1].dataset.met = String(length <= PASSWORD_MAX);
+  const rules = passwordRules(password.value);
+  for (const [name, met] of Object.entries(rules)) {
+    document.querySelector(`#password-rules [data-rule="${name}"]`).dataset.met = String(met);
+  }
 }
 password.addEventListener('input', updateRules);
 updateRules();
+
+toggle.addEventListener('click', () => {
+  const showing = password.type === 'text';
+  password.type = showing ? 'password' : 'text';
+  toggle.setAttribute('aria-pressed', String(!showing));
+  toggle.textContent = t(showing ? 'signup.showPassword' : 'signup.hidePassword');
+});
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault();

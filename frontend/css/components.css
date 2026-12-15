@@ -263,3 +263,102 @@ th { font-size: var(--label-lg); font-weight: 600; }
   flex-wrap: wrap;
   gap: var(--space-sm);
 }
+
+/* ---- Public pages: header, centred card, footer ---- */
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding-block: var(--space-sm);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+  color: var(--md-sys-color-on-surface);
+  font-size: var(--headline-sm);
+  text-decoration: none;
+}
+
+.brand__mark {
+  display: inline-grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex-shrink: 0;
+  border-radius: var(--shape-md);
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+
+.page-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.auth-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  padding-block: var(--section);
+}
+
+.auth-card {
+  display: grid;
+  gap: var(--space-lg);
+  width: min(100%, 36rem);
+  padding: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--shape-xl);
+  background: var(--md-sys-color-surface-container-low);
+}
+
+.auth-card h1 {
+  margin: 0;
+}
+
+.auth-card p {
+  margin: 0;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.page-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-xs) var(--space-md);
+  padding-block: var(--space-md);
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+  font-size: var(--body-sm);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+/* Password field: the show/hide button sits inside the input's right edge. */
+.password-field {
+  position: relative;
+}
+
+.password-field input {
+  padding-inline-end: 6.5rem;
+}
+
+.password-field .button--text {
+  position: absolute;
+  top: 0;
+  inset-inline-end: 0;
+  min-height: var(--touch-min);
+}
+
+/* Checklist marks are text, so they do not depend on an icon font. */
+.checklist li::before {
+  content: "○";
+  margin-inline-end: var(--space-xs);
+}
+
+.checklist li[data-met="true"]::before {
+  content: "✓";
+}

@@ -14,7 +14,7 @@ Run it: [frontend/README.md](../frontend/README.md). Design references: [fronten
 | Nine pages and the entry page | Built (#43), tested in jsdom only |
 | Locales (fr, ja) and the key check | Built. The Japanese is a first draft |
 | Browser run (Tests checklist in #43) | **Not done** |
-| 320, 768 and 1280px comparison | **Not done**: no screenshots in `frontend/design/screens/` |
+| 320, 768 and 1280px comparison | **Not done**: to be run in a browser against the HTML exports in `frontend/design/html/` |
 
 ## Pages
 
@@ -104,7 +104,7 @@ Re-run `node frontend/scripts/make-tokens.mjs` only when the seed or the scheme 
 
 | Check | Command | What it covers |
 |---|---|---|
-| Unit tests | `npm test` (in `frontend/`) | `api.js`: Bearer, renewal, sign-out, error mapping, no `fetch` in pages. `i18n.js`, `ui.js` helpers, `session.js` |
+| Unit tests | `npm test` (in `frontend/`) | `api.js`: Bearer, renewal, sign-out, error mapping, no `fetch` in pages. `i18n.js`, `ui.js` helpers, `session.js`, `password.js` (the five password rules) |
 | Keys | `npm run i18n` (in `frontend/`) | Keys used in code and pages exist in both locales |
 | Tokens | `node frontend/scripts/make-tokens.mjs` | Contrast of every text pair |
 | Gate | `make check` | Repository lint and tests (the frontend is not part of the Python tests) |
@@ -129,7 +129,8 @@ comparison, and FR/JA switching on every page.
 | Inbox | Hidden for a caller with no song in the event | The API answers 403 there |
 | `co_singers` | Read as strings or objects with `pseudo` | The shape was not in the API docs; check it against a real response |
 | Japanese | First draft | Needs a native review before release |
-| Screenshots | Not in `design/screens/` | The visual check cannot run until they are added |
+| Design references | The Stitch HTML exports only, no screenshots | Visual checks compare against the exports. The exports load CDN assets, so the pages are rebuilt, not copied |
+| Password rules | The five rules of the API: 8 to 128 characters, upper case, lower case, digit, special character | `js/password.js` mirrors `domain/karaoke/entities.py`. The server still has the final say |
 | Page title | Set through `data-i18n` after the locale loads | Until then the browser shows the default title in the HTML (`pykaraoke`) |
 
 ## See also

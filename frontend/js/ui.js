@@ -25,6 +25,7 @@ export function showMessage(el, text) {
 
 // Signed-in pages: language, sign-in check, profile, nav. Returns the profile, or null after a redirect.
 export async function boot({ nav = true } = {}) {
+  initTheme();
   await initLang();
   if (!isSignedIn()) {
     location.replace(pageUrl('sign-in.html'));
@@ -32,14 +33,55 @@ export async function boot({ nav = true } = {}) {
   }
   const me = await api('/api/me/');
   if (nav) mountNav(me.is_staff);
-  mountLangSwitch(document.querySelector('.app-main'));
+  mountTools(pageTools());
   return me;
 }
 
-// Public pages (sign-in, sign-up): language only.
+// Public pages (sign-in, sign-up): language and theme, in the header when there is one.
 export async function bootPublic() {
+  initTheme();
   await initLang();
-  mountLangSwitch(document.querySelector('.app-main'));
+  mountTools(pageTools());
+}
+
+function pageTools() {
+  return document.querySelector('.page-tools') ?? document.querySelector('.app-main');
+}
+
+// ---- Theme: the saved choice wins; otherwise the system setting applies (see tokens.css) ----
+
+const THEME_KEY = 'pykaraoke.theme';
+
+export function initTheme() {
+  const saved = localStorage.getItem(THEME_KEY);
+  if (saved) document.documentElement.dataset.theme = saved;
+}
+
+function currentTheme() {
+  const set = document.documentElement.dataset.theme;
+  if (set) return set;
+  const dark = globalThis.matchMedia?.('(prefers-color-scheme: dark)')?.matches;
+  return dark ? 'dark' : 'light';
+}
+
+function mountThemeToggle(parent) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'button button--tonal';
+  button.textContent = t('theme.dark');
+  button.setAttribute('aria-pressed', String(currentTheme() === 'dark'));
+  button.addEventListener('click', () => {
+    const next = currentTheme() === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    localStorage.setItem(THEME_KEY, next);
+    button.setAttribute('aria-pressed', String(next === 'dark'));
+  });
+  parent.append(button);
+}
+
+function mountTools(parent) {
+  mountLangSwitch(parent);
+  mountThemeToggle(parent);
 }
 
 // ---- Dates and durations ----

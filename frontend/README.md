@@ -51,10 +51,10 @@ frontend/
         check-i18n.mjs      # fails on a missing or unused key
         api.test.mjs        # tests for js/api.js (npm test)
         ui.test.mjs         # tests for js/i18n.js, ui.js, session.js (npm test)
+        password.test.mjs   # tests for js/password.js, the five password rules (npm test)
     design/                 # reference only: Stitch exports and screen notes
-        README.md           # maps each screen to its export, page and endpoints
-        html/               # Stitch HTML exports
-        screens/            # Stitch screenshots, used for the 320/768/1280px review
+        README.md           # maps each page to its Stitch export and endpoints
+        html/               # Stitch HTML exports (reference only)
 ```
 
 ## Design rules

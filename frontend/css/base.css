@@ -197,3 +197,14 @@ dialog::backdrop {
     scroll-behavior: auto !important;
   }
 }
+
+/* Public pages (sign-in, sign-up): no side rail, just header, content and footer. */
+.app--bare {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+@media (min-width: 48rem) {
+  .app--bare {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
