@@ -57,6 +57,7 @@ def create_event(admin_client, *, starts_in=timedelta(days=10), capacity=5) -> d
             "place": "Chez Marie",
             "starts_at": starts_at.isoformat(),
             "capacity": capacity,
+            "duration_minutes": 180,
         },
         format="json",
     )

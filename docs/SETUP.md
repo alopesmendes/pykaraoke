@@ -41,6 +41,8 @@ already has a working local default:
 | `DJANGO_ALLOWED_HOSTS` | `localhost,127.0.0.1` | rarely, for local dev |
 | `DATABASE_URL` | blank → SQLite | you want Postgres, see step 5 |
 | `EMAIL_URL` | blank → console backend | you want mailpit, see step 5 |
+| `YOUTUBE_API_KEY` | blank → type song lengths by hand | you want the playlist to look lengths up on YouTube |
+| `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | blank → type song lengths by hand | you want the playlist to look lengths up on Spotify |
 
 `.env` is gitignored and `.claude/settings.json` denies Claude from ever reading it. Real
 secrets never need to pass through an AI session.

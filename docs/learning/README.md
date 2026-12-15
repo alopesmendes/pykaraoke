@@ -32,6 +32,7 @@ feature. Every feature gets one file here.
 | 11 | [Guided feature skill with levels and a final verify](11-guided-feature-skill.md) | 1 | done        |
 | 12 | [One CI pipeline with chained stages](12-ci-pipeline.md)    | 1         | done        |
 | 14 | [Karaoke participation: events, placement, roster](14-karaoke-participation.md) | 2 | done |
+| 15 | [Event playlist: time budget, duplicates, duets](15-event-playlist.md) | 3 | done |
 
 New entries are appended here by `/learning-checklist`.
 

@@ -6,15 +6,27 @@ import pytest
 
 from application.karaoke.interfaces import (
     BanRepository,
+    DuetRequestRepository,
     EventRepository,
     ParticipantRepository,
     ParticipationRepository,
     PasswordHasher,
+    SongMetadata,
+    SongMetadataGateway,
+    SongRepository,
     TokenIssuer,
     TokenPair,
 )
-from domain.karaoke.entities import Ban, Event, Participant, Participation
-from domain.karaoke.exceptions import AlreadyBanned, PseudoTaken
+from domain.karaoke.entities import (
+    Ban,
+    DuetRequest,
+    Event,
+    Participant,
+    Participation,
+    Song,
+    SongProvider,
+)
+from domain.karaoke.exceptions import AlreadyBanned, PseudoTaken, SongAlreadyAdded, SongLookupFailed
 
 
 class FakeParticipantRepository(ParticipantRepository):
@@ -189,3 +201,119 @@ class FakeBanRepository(BanRepository):
 @pytest.fixture
 def bans():
     return FakeBanRepository()
+
+
+class FakeSongRepository(SongRepository):
+    def __init__(self):
+        self.songs: dict[uuid.UUID, Song] = {}
+
+    def add(self, song: Song) -> None:
+        for other in self.songs.values():
+            if (
+                other.event_id == song.event_id
+                and other.provider is song.provider
+                and other.external_id == song.external_id
+            ):
+                raise SongAlreadyAdded(other.id)
+        self.songs[song.id] = song
+
+    def get(self, song_id: uuid.UUID) -> Song | None:
+        return self.songs.get(song_id)
+
+    def update(self, song: Song) -> None:
+        self.songs[song.id] = song
+
+    def delete(self, song_id: uuid.UUID) -> None:
+        self.songs.pop(song_id, None)
+
+    def find_by_external(self, event_id, provider, external_id):
+        for song in self.songs.values():
+            if (
+                song.event_id == event_id
+                and song.provider is provider
+                and song.external_id == external_id
+            ):
+                return song
+        return None
+
+    def _in_order(self, songs):
+        return sorted(songs, key=lambda s: (s.added_at, str(s.id)))
+
+    def list_for_owner(self, event_id, owner_id):
+        return self._in_order(
+            s for s in self.songs.values() if s.event_id == event_id and s.owner_id == owner_id
+        )
+
+    def list_for_event(self, event_id):
+        return self._in_order(s for s in self.songs.values() if s.event_id == event_id)
+
+    def list_for_participant(self, participant_id):
+        return self._in_order(s for s in self.songs.values() if s.owner_id == participant_id)
+
+    def list_page(self, event_id, *, limit, offset):
+        return self.list_for_event(event_id)[offset : offset + limit]
+
+    def count(self, event_id):
+        return len(self.list_for_event(event_id))
+
+    def delete_for_event(self, event_id):
+        self.songs = {k: v for k, v in self.songs.items() if v.event_id != event_id}
+
+
+class FakeDuetRequestRepository(DuetRequestRepository):
+    def __init__(self):
+        self.requests: dict[uuid.UUID, DuetRequest] = {}
+
+    def add(self, request: DuetRequest) -> None:
+        self.requests[request.id] = request
+
+    def get(self, request_id):
+        return self.requests.get(request_id)
+
+    def update(self, request: DuetRequest) -> None:
+        self.requests[request.id] = request
+
+    def list_for_songs(self, song_ids):
+        wanted = set(song_ids)
+        return [r for r in self.requests.values() if r.song_id in wanted]
+
+    def delete_for_songs(self, song_ids):
+        wanted = set(song_ids)
+        self.requests = {k: v for k, v in self.requests.items() if v.song_id not in wanted}
+
+    def delete_by_requester(self, requester_id, song_ids):
+        wanted = set(song_ids)
+        self.requests = {
+            k: v
+            for k, v in self.requests.items()
+            if not (v.requester_id == requester_id and v.song_id in wanted)
+        }
+
+
+class FakeSongMetadata(SongMetadataGateway):
+    """Knows the tracks it was given. Anything else fails, as an unconfigured service does."""
+
+    def __init__(self):
+        self.tracks: dict[tuple[SongProvider, str], SongMetadata] = {}
+        self.calls: list[tuple[SongProvider, str]] = []
+
+    def fetch(self, provider, external_id):
+        self.calls.append((provider, external_id))
+        if (provider, external_id) not in self.tracks:
+            raise SongLookupFailed(external_id)
+        return self.tracks[(provider, external_id)]
+
+
+@pytest.fixture
+def songs():
+    return FakeSongRepository()
+
+
+@pytest.fixture
+def duets():
+    return FakeDuetRequestRepository()
+
+
+@pytest.fixture
+def metadata():
+    return FakeSongMetadata()

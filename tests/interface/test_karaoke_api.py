@@ -69,6 +69,7 @@ def create_event(admin_client, *, starts_in=timedelta(days=10), deadline_in=None
         "place": "Chez Marie",
         "starts_at": (now + starts_in).isoformat(),
         "capacity": capacity,
+        "duration_minutes": 180,
     }
     if deadline_in is not None:
         payload["signup_deadline"] = (now + deadline_in).isoformat()
@@ -120,6 +121,7 @@ def test_event_with_zero_capacity_is_a_bad_request(admin):
             "place": "Chez Marie",
             "starts_at": (timezone.now() + timedelta(days=5)).isoformat(),
             "capacity": 0,
+            "duration_minutes": 180,
         },
         format="json",
     )

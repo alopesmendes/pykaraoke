@@ -31,7 +31,7 @@ pykaraoke/            # project package: configuration only, no features
   wsgi.py, asgi.py
 templates/            # project-wide shell: base.html (content block, toaster, modal)
 karaoke/              # the single app: all features live here
-  models.py           # KaraokeEvent, Participant, SongRequest, AccessLink
+  models.py           # KaraokeEvent, Participant, Song, DuetRequest, AccessLink
   managers.py         # custom QuerySets (reusable filters)
   forms.py            # input shape + field validation
   services.py         # business rules and state changes

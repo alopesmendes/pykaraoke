@@ -238,3 +238,10 @@ MAILERS = {
 SESSION_COOKIE_HTTPONLY = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
+
+
+# Song lengths. Empty means "not configured": the singer types the length by hand instead.
+# Keys come from the environment only, never from the repo. See .env.example.
+YOUTUBE_API_KEY = env("YOUTUBE_API_KEY", default="")
+SPOTIFY_CLIENT_ID = env("SPOTIFY_CLIENT_ID", default="")
+SPOTIFY_CLIENT_SECRET = env("SPOTIFY_CLIENT_SECRET", default="")

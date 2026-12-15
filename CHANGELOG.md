@@ -10,8 +10,22 @@ Entries are written for someone **using** the site, not for someone reading the 
 ## [Unreleased]
 
 ### Added
-- Karaoke nights: an admin creates an event with a date, a place, a number of seats and a sign-up
-  deadline. The deadline is the day before the event unless the admin sets another.
+- Karaoke nights: an admin creates an event with a date, a place, a number of seats, a length in
+  minutes and a sign-up deadline. The deadline is the day before the event unless the admin sets
+  another.
+- Playlist: each going participant adds songs from a YouTube or Spotify link. Its length is looked
+  up and taken off the night's time. Everyone going sees the whole playlist, a page at a time, and
+  only the singer who added a song can change or remove it.
+- Time share: the night's length is split evenly between the singers. Before the sign-up deadline
+  the split uses the number of seats; after it, the accepted, going participants. A singer may
+  add a song while under their share, even if it takes them over, and cannot add more once at or
+  over it. The budget shows the share, what is used and roughly how many songs fit.
+- A song already in the playlist is refused, and the refusal points to the existing song. Two links
+  to the same YouTube video count as the same song.
+- Duets: another singer can ask to sing a song together. The owner accepts or declines. The song's
+  time stays with its owner.
+- Leaving the night (not going, refused or banned) removes that person's songs and duet requests
+  for the events still to come.
 - Friends sign up to an event, bring guests, and change their own coming or not-coming and guest
   count. Guests take a seat but need no account.
 - Placement: before the deadline, sign-ups wait. At the deadline, people who missed out last time go
