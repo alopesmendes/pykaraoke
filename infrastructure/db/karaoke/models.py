@@ -26,11 +26,15 @@ class EventModel(models.Model):
     starts_at = models.DateTimeField(db_index=True)
     capacity = models.PositiveSmallIntegerField()
     signup_deadline = models.DateTimeField()
+    duration_minutes = models.PositiveSmallIntegerField(default=180)
 
     class Meta:
         ordering = ["starts_at"]
         constraints = [
             models.CheckConstraint(condition=models.Q(capacity__gte=1), name="event_capacity_min"),
+            models.CheckConstraint(
+                condition=models.Q(duration_minutes__gte=1), name="event_duration_min"
+            ),
         ]
 
     def __str__(self) -> str:
@@ -90,3 +94,53 @@ class BanModel(models.Model):
     def __str__(self) -> str:
         scope = "global" if self.event_id is None else "one event"
         return f"ban ({scope}) for {self.participant}"
+
+
+class SongModel(models.Model):
+    """A song in an event's playlist. The unique triple is the duplicate guard, in the database."""
+
+    PROVIDER_CHOICES = [("youtube", "YouTube"), ("spotify", "Spotify")]
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    event = models.ForeignKey(EventModel, on_delete=models.CASCADE, related_name="songs")
+    owner = models.ForeignKey(ParticipantModel, on_delete=models.CASCADE, related_name="songs")
+    provider = models.CharField(max_length=16, choices=PROVIDER_CHOICES)
+    external_id = models.CharField(max_length=64)
+    url = models.CharField(max_length=500)
+    title = models.CharField(max_length=300)
+    duration_seconds = models.PositiveIntegerField()
+    added_at = models.DateTimeField()
+
+    class Meta:
+        ordering = ["added_at", "id"]
+        indexes = [models.Index(fields=["event", "added_at"], name="song_event_added_idx")]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["event", "provider", "external_id"], name="unique_song_per_event"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.title} ({self.provider})"
+
+
+class DuetRequestModel(models.Model):
+    """Another singer asks to sing a song together. One request per singer per song."""
+
+    STATUS_CHOICES = [("pending", "pending"), ("accepted", "accepted"), ("declined", "declined")]
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    song = models.ForeignKey(SongModel, on_delete=models.CASCADE, related_name="duet_requests")
+    requester = models.ForeignKey(
+        ParticipantModel, on_delete=models.CASCADE, related_name="duet_requests"
+    )
+    status = models.CharField(max_length=16, choices=STATUS_CHOICES)
+    created_at = models.DateTimeField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["song", "requester"], name="unique_duet_per_song"),
+        ]
+
+    def __str__(self) -> str:
+        return f"duet for {self.song} by {self.requester}"

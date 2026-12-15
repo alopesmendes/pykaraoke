@@ -3,8 +3,8 @@
 *Every URL, what it accepts, what it returns, and who is allowed to reach it.*
 
 This is a JSON API built with Django REST Framework. Routes are reversed by name, never hardcoded.
-Status: **auth, events and participation implemented** (Milestone 2). The HTML overview and song
-requests are planned for Milestone 3 and are not described here.
+Status: **auth, events, participation and the playlist implemented** (Milestones 2 and 3). The HTML
+overview is planned for Milestone 3 and is not described here.
 
 ## Operational endpoints
 
@@ -99,7 +99,7 @@ whose deadline has passed. Schedule it with the platform's cron (not yet set up)
 | Name                     | Pattern                                                    | Methods | View                 | Body                                                                            | Success                                                  | Errors                                   |
 |--------------------------|------------------------------------------------------------|---------|----------------------|---------------------------------------------------------------------------------|----------------------------------------------------------|------------------------------------------|
 | `karaoke-admin-events`   | `/api/admin/events/`                                       | GET     | `AdminEventsView`    | none                                                                            | 200 list of every event, each with `is_closed`           | 404 non-admin, and 404 for a bad or expired token |
-| `karaoke-admin-events`   | `/api/admin/events/`                                       | POST    | `AdminEventsView`    | `title`, `place`, `starts_at`, `capacity`, optional `signup_deadline`           | 201 the event (no `is_closed`)                           | 400 invalid, 404 non-admin               |
+| `karaoke-admin-events`   | `/api/admin/events/`                                       | POST    | `AdminEventsView`    | `title`, `place`, `starts_at`, `capacity`, `duration_minutes`, optional `signup_deadline`           | 201 the event (no `is_closed`)                           | 400 invalid, 404 non-admin               |
 | `karaoke-admin-roster`   | `/api/admin/events/<event_id>/participations/`             | GET     | `AdminRosterView`    | none                                                                            | 200 `capacity`, `seats_taken`, `rows`                    | 404 unknown event, non-admin             |
 | `karaoke-admin-placement`| `/api/admin/events/<event_id>/participations/<participant_id>/` | PATCH | `AdminPlacementView` | `placement`: `accepted`, `waiting` or `refused`                                 | 200 the participation                                    | 400 unknown value, 404 unknown, non-admin |
 | `karaoke-admin-event`    | `/api/admin/events/<event_id>/`                            | DELETE  | `AdminEventView`     | none                                                                            | 204, the event and its participations and bans are removed | 404 unknown or non-admin, 409 already started |
@@ -122,7 +122,7 @@ whose deadline has passed. Schedule it with the platform's cron (not yet set up)
 | `karaoke-participation` | `/api/events/<event_id>/participation/` | GET      | `OwnParticipationView`   | none                          | 200 own participation, with `place` and `starts_at` of the event | 401, 404 unknown, closed, or not signed up |
 | `karaoke-participation` | `/api/events/<event_id>/participation/` | PATCH    | `OwnParticipationView`   | optional `intent`, `invites`  | 200 the participation                           | 400 negative invites or unknown intent, 401, 404, 409 over capacity |
 
-- An event's `id`, `title`, `place`, `starts_at`, `capacity` and `signup_deadline` are returned.
+- An event's `id`, `title`, `place`, `starts_at`, `capacity`, `duration_minutes` and `signup_deadline` are returned.
   The admin list adds `is_closed`.
 - Sign-up returns the placement straight away: `waiting` before the deadline, and `accepted` or
   `waiting` after it depending on the seats left.
@@ -135,7 +135,14 @@ whose deadline has passed. Schedule it with the platform's cron (not yet set up)
 | `place`           | `karaoke-admin-events` POST            | `CharField`            | ≤ 120 chars                                       | required                       |
 | `starts_at`       | `karaoke-admin-events` POST            | `DateTimeField`        | ISO 8601                                          | required                       |
 | `capacity`        | `karaoke-admin-events` POST            | `IntegerField`         | 1 to 32767                                        | required                       |
+| `duration_minutes`| `karaoke-admin-events` POST            | `IntegerField`         | 1 to 1440                                         | required                       |
 | `signup_deadline` | `karaoke-admin-events` POST            | `DateTimeField`        | must not be after `starts_at`                     | `starts_at` − 1 day            |
+| `url`             | `karaoke-playlist` POST                | `CharField`            | ≤ 500 chars; a YouTube or Spotify track link      | required                       |
+| `duration_seconds`| `karaoke-playlist` POST and PATCH      | `IntegerField`         | 10 to 1200 (checked in the domain), used only when the lookup fails | none. Required when the lookup fails |
+| `title`           | `karaoke-playlist` POST and PATCH      | `CharField`            | ≤ 200 chars                                       | the lookup's title, else the id |
+| `page`            | `karaoke-playlist` GET                 | `IntegerField`         | ≥ 1                                               | 1                              |
+| `page_size`       | `karaoke-playlist` GET                 | `IntegerField`         | 1 to 50                                           | 20                             |
+| `status`          | `karaoke-duet-request` PATCH           | `ChoiceField`          | `accepted`, `declined`                            | required                       |
 | `invites`         | `karaoke-participation` POST and PATCH | `IntegerField`         | 0 to 32767                                        | 0 on POST, unchanged on PATCH  |
 | `intent`          | `karaoke-participation` PATCH          | `ChoiceField`          | `going`, `not_going`                              | unchanged                      |
 | `placement`       | `karaoke-admin-placement` PATCH        | `ChoiceField`          | `accepted`, `waiting`, `refused`                  | required                       |
@@ -154,13 +161,53 @@ whose deadline has passed. Schedule it with the platform's cron (not yet set up)
 | Participant already banned in this scope     | 409    | This participant is already banned                |
 | No such ban to lift                          | 404    | Not found                                         |
 | Any other invalid input                      | 400    | Invalid request, or the serializer's field errors |
+| Not a YouTube or Spotify track link          | 400    | Use a YouTube or Spotify track link               |
+| Length outside 10 s to 20 min                | 400    | The length must be between 10 seconds and 20 minutes |
+| Lookup failed and no length given            | 400    | `detail` plus `"code": "duration_required"`       |
+| Song already in the playlist                 | 409    | `detail` plus `"song_id"` of the existing song    |
+| Singer at or over their time share          | 409    | Your time share is used up                        |
+| Not an accepted, going participant (adding)  | 403    | Only accepted, going participants can add songs or ask for duets |
+| Not the owner of the song                    | 403    | Only the singer who added this song can change it |
+| Not going (reading the playlist or budget)   | 404    | Not found                                         |
+| Song or duet request not in this event       | 404    | Not found                                         |
+| Asking for a duet on your own song           | 409    | You already sing this song                        |
+| Asking twice for the same duet               | 409    | You already asked to sing this song together      |
+| Duet answer not accepted or declined         | 400    | A duet is accepted or declined                    |
 
 The `detail` strings are English source text, translated through `gettext_lazy`.
+
+### Playlist
+
+Only going participants read the playlist and the budget, and only accepted, going participants add
+songs or ask for duets. A closed event answers 404 to everyone.
+
+| Name                     | Pattern                                                      | Methods | View                 | Body / query                                  | Success                                                                 |
+|--------------------------|--------------------------------------------------------------|---------|----------------------|-----------------------------------------------|-------------------------------------------------------------------------|
+| `karaoke-playlist`       | `/api/events/<event_id>/playlist/`                           | GET     | `PlaylistView`       | `page`, `page_size`                           | 200 `{count, page, page_size, results}`. Each song: `id`, `url`, `provider`, `title`, `duration_seconds`, `owner_pseudo`, `is_mine`, `added_at`, `co_singers` |
+| `karaoke-playlist`       | `/api/events/<event_id>/playlist/`                           | POST    | `PlaylistView`       | `url`, optional `duration_seconds`, `title`   | 201 the song (no owner fields)                                          |
+| `karaoke-playlist-budget`| `/api/events/<event_id>/playlist/budget/`                    | GET     | `PlaylistBudgetView` | none                                          | 200 `event_seconds`, `singers`, `share_seconds`, `approx_songs`, `used_seconds`, `remaining_share_seconds`, `event_remaining_seconds` |
+| `karaoke-playlist-song`  | `/api/events/<event_id>/playlist/<song_id>/`                 | PATCH   | `PlaylistSongView`   | optional `url`, `duration_seconds`, `title`   | 200 the song                                                            |
+| `karaoke-playlist-song`  | `/api/events/<event_id>/playlist/<song_id>/`                 | DELETE  | `PlaylistSongView`   | none                                          | 204                                                                     |
+| `karaoke-duet-requests`  | `/api/events/<event_id>/playlist/<song_id>/duet-requests/`   | POST    | `DuetRequestsView`   | none                                          | 201 `id`, `song_id`, `status: pending`                                  |
+| `karaoke-duet-request`   | `/api/events/<event_id>/playlist/duet-requests/<request_id>/`| PATCH   | `DuetRequestView`    | `status`: `accepted` or `declined`            | 200 `id`, `song_id`, `status`. Owner only (403 otherwise)               |
+
+- `page_size` is capped at 50. A page past the last one is empty, and `count` still gives the total.
+- The list has a fixed number of queries, whatever the page size.
+- Song lengths come from the YouTube Data API or the Spotify Web API when their keys are set
+  (`YOUTUBE_API_KEY`, `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`). Without them, or when a lookup
+  fails, the singer sends `duration_seconds` by hand. The server never fetches the link itself.
+- The time share is `duration_minutes` × 60 ÷ singers. Before `signup_deadline` the singers are
+  the event's `capacity`. After it they are the accepted, going participants, and the share moves
+  with them. Invites have no account, so they do not sing.
+- A duet adds no time to the co-singer, and a co-singer at their share can still ask.
+- Stopping going, being refused or being banned removes that person's songs and duet requests in
+  open events. Closed events keep their history.
+- Deleting an event removes its songs and duet requests too.
 
 ### Not built yet
 
 - Rate limiting on the write routes ([SECURITY.md](SECURITY.md) lists it as a Milestone 2 item).
-- The HTML overview, song requests and the confirmation modal (Milestone 3).
+- The HTML overview and the confirmation modal (Milestone 3).
 
 ## See also
 

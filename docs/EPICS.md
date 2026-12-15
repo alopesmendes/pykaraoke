@@ -96,11 +96,11 @@ The routes are a JSON API, not HTML pages (see [API.md](API.md)).*
 **Goal:** everyone sees who is coming; the admin can manage the night.
 **Done when:** both overview pages render in O(1) queries and cancellation promotes the waiting list.
 
-- [ ] `SongRequest` model + migration
+- [x] `Song` and `DuetRequest` models + migration `0005_playlist` (#40)
 - [ ] `karaoke:overview`. Participants, statuses, own row highlighted
 - [ ] `karaoke:update_status` and `karaoke:cancel` + confirmation modal
 - [ ] `services.cancel_participation()`. Promotes the oldest waiting participant, atomic
-- [ ] `karaoke:songs`. Song request formset, `MAX_SONGS_PER_PARTICIPANT`
+- [x] Playlist per event: add, change and remove own songs; time share from the event length; duplicates refused; duets; paginated (#40). Replaces the formset plan
 - [ ] `karaoke:admin_overview`. Staff-only, cancel anyone
 - [ ] `purge_expired_data` management command + scheduled run
 - [ ] `django_assert_num_queries` tests on both overviews

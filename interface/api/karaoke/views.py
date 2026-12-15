@@ -7,23 +7,35 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from domain.karaoke.entities import Intent, Placement
+from domain.karaoke.entities import DuetStatus, Intent, Placement
 from domain.karaoke.exceptions import (
     AlreadyBanned,
     AlreadySignedUp,
     BannedFromEvent,
     BanNotFound,
+    CannotDuetOwnSong,
+    DuetAlreadyRequested,
+    DuetRequestNotFound,
+    DurationRequired,
     EventClosed,
     EventNotFound,
     EventStarted,
     InvalidCredentials,
+    InvalidDuetAnswer,
     InvalidEvent,
     InvalidInvites,
     InvalidParticipantData,
+    InvalidSongDuration,
+    InvalidSongUrl,
     InviteOverflow,
     KaraokeError,
+    NotASinger,
+    NotSongOwner,
     ParticipationNotFound,
     PseudoTaken,
+    SongAlreadyAdded,
+    SongNotFound,
+    TimeShareReached,
 )
 from interface.api.karaoke.authentication import (
     AdminJWTAuthentication,
@@ -33,6 +45,9 @@ from interface.api.karaoke.permissions import IsAdminOr404, IsParticipant, parti
 from interface.api.karaoke.serializers import (
     AdminEventSerializer,
     BanScopeSerializer,
+    BudgetSerializer,
+    DuetAnswerSerializer,
+    DuetRequestSerializer,
     ErrorSerializer,
     EventCreateSerializer,
     EventSerializer,
@@ -41,10 +56,15 @@ from interface.api.karaoke.serializers import (
     ParticipationSerializer,
     ParticipationSignUpSerializer,
     PlacementOverrideSerializer,
+    PlaylistPageSerializer,
+    PlaylistQuerySerializer,
     RosterSerializer,
     SignInRequestSerializer,
     SignUpRequestSerializer,
     SignUpResponseSerializer,
+    SongCreateSerializer,
+    SongSummarySerializer,
+    SongUpdateSerializer,
     TokenPairSerializer,
 )
 from pykaraoke import composition
@@ -128,6 +148,28 @@ def _refusal(exc: KaraokeError) -> Response:
         BannedFromEvent: (status.HTTP_403_FORBIDDEN, _("You cannot sign up to this event")),
         AlreadyBanned: (status.HTTP_409_CONFLICT, _("This participant is already banned")),
         BanNotFound: (status.HTTP_404_NOT_FOUND, _("Not found")),
+        InvalidSongUrl: (status.HTTP_400_BAD_REQUEST, _("Use a YouTube or Spotify track link")),
+        InvalidSongDuration: (
+            status.HTTP_400_BAD_REQUEST,
+            _("The length must be between 10 seconds and 20 minutes"),
+        ),
+        SongNotFound: (status.HTTP_404_NOT_FOUND, _("Not found")),
+        NotSongOwner: (
+            status.HTTP_403_FORBIDDEN,
+            _("Only the singer who added this song can change it"),
+        ),
+        NotASinger: (
+            status.HTTP_403_FORBIDDEN,
+            _("Only accepted, going participants can add songs or ask for duets"),
+        ),
+        TimeShareReached: (status.HTTP_409_CONFLICT, _("Your time share is used up")),
+        DuetRequestNotFound: (status.HTTP_404_NOT_FOUND, _("Not found")),
+        DuetAlreadyRequested: (
+            status.HTTP_409_CONFLICT,
+            _("You already asked to sing this song together"),
+        ),
+        CannotDuetOwnSong: (status.HTTP_409_CONFLICT, _("You already sing this song")),
+        InvalidDuetAnswer: (status.HTTP_400_BAD_REQUEST, _("A duet is accepted or declined")),
     }.get(type(exc), (status.HTTP_400_BAD_REQUEST, _("Invalid request")))
     return Response({"detail": message}, status=status_code, headers=NO_STORE)
 
@@ -140,6 +182,7 @@ def _event_body(event, *, is_closed=None) -> dict:
         "starts_at": event.starts_at,
         "capacity": event.capacity,
         "signup_deadline": event.signup_deadline,
+        "duration_minutes": event.duration_minutes,
     }
     if is_closed is not None:
         body["is_closed"] = is_closed
@@ -346,6 +389,7 @@ class AdminPlacementView(APIView):
                 event_id=event_id,
                 participant_id=participant_id,
                 placement=Placement(serializer.validated_data["placement"]),
+                now=timezone.now(),
             )
         except KaraokeError as exc:
             return _refusal(exc)
@@ -444,3 +488,267 @@ class AdminBanView(APIView):
         except KaraokeError as exc:
             return _refusal(exc)
         return Response(status=status.HTTP_204_NO_CONTENT, headers=NO_STORE)
+
+
+# ---------------------------------------------------------------------------
+# Playlist, time budget and duets. Going participants read; the owner of a song changes it.
+# ---------------------------------------------------------------------------
+
+
+def _song_body(item, *, with_co_singers: bool = True) -> dict:
+    song = item.song
+    body = {
+        "id": song.id,
+        "url": song.url,
+        "provider": song.provider.value,
+        "title": song.title,
+        "duration_seconds": song.duration_seconds,
+        "owner_pseudo": item.owner_pseudo,
+        "is_mine": item.is_mine,
+        "added_at": song.added_at,
+    }
+    if with_co_singers:
+        body["co_singers"] = item.co_singers
+    return body
+
+
+def _song_summary(song) -> dict:
+    """A song as the caller just changed it. No owner fields: the caller is the owner."""
+    return {
+        "id": song.id,
+        "url": song.url,
+        "provider": song.provider.value,
+        "title": song.title,
+        "duration_seconds": song.duration_seconds,
+        "added_at": song.added_at,
+    }
+
+
+def _song_refusal(exc: KaraokeError) -> Response:
+    """Duplicates and missing lengths carry extra fields the singer's screen needs."""
+    if isinstance(exc, SongAlreadyAdded):
+        return Response(
+            {
+                "detail": _("This song is already in the playlist"),
+                "song_id": exc.song_id,
+            },
+            status=status.HTTP_409_CONFLICT,
+            headers=NO_STORE,
+        )
+    if isinstance(exc, DurationRequired):
+        return Response(
+            {
+                "detail": _("The song length could not be found. Type it in seconds."),
+                "code": "duration_required",
+            },
+            status=status.HTTP_400_BAD_REQUEST,
+            headers=NO_STORE,
+        )
+    return _refusal(exc)
+
+
+class PlaylistView(APIView):
+    """Everyone going reads the playlist, page by page. Going participants add songs."""
+
+    authentication_classes = [ParticipantJWTAuthentication]
+    permission_classes = [IsParticipant]
+
+    @extend_schema(
+        operation_id="karaoke_playlist_list",
+        parameters=[PlaylistQuerySerializer],
+        responses={200: PlaylistPageSerializer, 404: ErrorSerializer},
+    )
+    def get(self, request: Request, event_id) -> Response:
+        query = PlaylistQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        try:
+            page = composition.list_playlist(
+                event_id=event_id,
+                participant_id=participant_id_of(request),
+                now=timezone.now(),
+                page=query.validated_data["page"],
+                page_size=query.validated_data["page_size"],
+            )
+        except KaraokeError as exc:
+            return _refusal(exc)
+        body = {
+            "count": page.count,
+            "page": page.page,
+            "page_size": page.page_size,
+            "results": [_song_body(item) for item in page.items],
+        }
+        return Response(body, headers=NO_STORE)
+
+    @extend_schema(
+        operation_id="karaoke_playlist_add",
+        request=SongCreateSerializer,
+        responses={
+            201: SongSummarySerializer,
+            400: ErrorSerializer,
+            403: ErrorSerializer,
+            409: ErrorSerializer,
+        },
+    )
+    def post(self, request: Request, event_id) -> Response:
+        serializer = SongCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        try:
+            song = composition.add_song(
+                event_id=event_id,
+                owner_id=participant_id_of(request),
+                url=data["url"],
+                now=timezone.now(),
+                duration_seconds=data.get("duration_seconds"),
+                title=data.get("title"),
+            )
+        except KaraokeError as exc:
+            return _song_refusal(exc)
+        return Response(
+            _song_summary(song),
+            status=status.HTTP_201_CREATED,
+            headers=NO_STORE,
+        )
+
+
+class PlaylistBudgetView(APIView):
+    """The share each singer has, and how much of it the caller has used."""
+
+    authentication_classes = [ParticipantJWTAuthentication]
+    permission_classes = [IsParticipant]
+
+    @extend_schema(
+        operation_id="karaoke_playlist_budget",
+        responses={200: BudgetSerializer, 404: ErrorSerializer},
+    )
+    def get(self, request: Request, event_id) -> Response:
+        try:
+            budget = composition.get_budget(
+                event_id=event_id,
+                participant_id=participant_id_of(request),
+                now=timezone.now(),
+            )
+        except KaraokeError as exc:
+            return _refusal(exc)
+        body = {
+            "event_seconds": budget.event_seconds,
+            "singers": budget.singers,
+            "share_seconds": budget.share_seconds,
+            "approx_songs": budget.approx_songs,
+            "used_seconds": budget.used_seconds,
+            "remaining_share_seconds": budget.remaining_share_seconds,
+            "event_remaining_seconds": budget.event_remaining_seconds,
+        }
+        return Response(body, headers=NO_STORE)
+
+
+class PlaylistSongView(APIView):
+    """The owner of a song changes or removes it. Anyone else gets 403."""
+
+    authentication_classes = [ParticipantJWTAuthentication]
+    permission_classes = [IsParticipant]
+
+    @extend_schema(
+        operation_id="karaoke_playlist_song_update",
+        request=SongUpdateSerializer,
+        responses={
+            200: SongSummarySerializer,
+            403: ErrorSerializer,
+            404: ErrorSerializer,
+            409: ErrorSerializer,
+        },
+    )
+    def patch(self, request: Request, event_id, song_id) -> Response:
+        serializer = SongUpdateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        try:
+            song = composition.update_song(
+                event_id=event_id,
+                song_id=song_id,
+                owner_id=participant_id_of(request),
+                now=timezone.now(),
+                url=data.get("url"),
+                duration_seconds=data.get("duration_seconds"),
+                title=data.get("title"),
+            )
+        except KaraokeError as exc:
+            return _song_refusal(exc)
+        return Response(_song_summary(song), headers=NO_STORE)
+
+    @extend_schema(
+        operation_id="karaoke_playlist_song_delete",
+        responses={204: None, 403: ErrorSerializer, 404: ErrorSerializer},
+    )
+    def delete(self, request: Request, event_id, song_id) -> Response:
+        try:
+            composition.delete_song(
+                event_id=event_id,
+                song_id=song_id,
+                owner_id=participant_id_of(request),
+                now=timezone.now(),
+            )
+        except KaraokeError as exc:
+            return _song_refusal(exc)
+        return Response(status=status.HTTP_204_NO_CONTENT, headers=NO_STORE)
+
+
+class DuetRequestsView(APIView):
+    """Another singer asks to sing a song together. The owner answers on the next route."""
+
+    authentication_classes = [ParticipantJWTAuthentication]
+    permission_classes = [IsParticipant]
+
+    @extend_schema(
+        operation_id="karaoke_duet_request",
+        responses={
+            201: DuetRequestSerializer,
+            403: ErrorSerializer,
+            404: ErrorSerializer,
+            409: ErrorSerializer,
+        },
+    )
+    def post(self, request: Request, event_id, song_id) -> Response:
+        try:
+            duet = composition.request_duet(
+                event_id=event_id,
+                song_id=song_id,
+                requester_id=participant_id_of(request),
+                now=timezone.now(),
+            )
+        except KaraokeError as exc:
+            return _song_refusal(exc)
+        body = {
+            "id": duet.id,
+            "song_id": duet.song_id,
+            "status": duet.status.value,
+        }
+        return Response(body, status=status.HTTP_201_CREATED, headers=NO_STORE)
+
+
+class DuetRequestView(APIView):
+    """The owner of the song accepts or declines a duet request."""
+
+    authentication_classes = [ParticipantJWTAuthentication]
+    permission_classes = [IsParticipant]
+
+    @extend_schema(
+        operation_id="karaoke_duet_answer",
+        request=DuetAnswerSerializer,
+        responses={200: DuetRequestSerializer, 403: ErrorSerializer, 404: ErrorSerializer},
+    )
+    def patch(self, request: Request, event_id, request_id) -> Response:
+        serializer = DuetAnswerSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            duet = composition.answer_duet(
+                event_id=event_id,
+                request_id=request_id,
+                owner_id=participant_id_of(request),
+                status=DuetStatus(serializer.validated_data["status"]),
+                now=timezone.now(),
+            )
+        except KaraokeError as exc:
+            return _song_refusal(exc)
+        body = {"id": duet.id, "song_id": duet.song_id, "status": duet.status.value}
+        return Response(body, headers=NO_STORE)

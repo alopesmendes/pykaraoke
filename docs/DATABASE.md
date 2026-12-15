@@ -2,8 +2,8 @@
 
 *The data model, its invariants, and how long each row is kept.*
 
-Status: **events, participation and participants implemented** (Milestone 2). Song requests, the
-purge job and the access links of the first design are not built.
+Status: **events, participation, participants and the playlist implemented** (Milestones 2 and 3).
+The purge job and the access links of the first design are not built.
 
 ## Entity relationships
 
@@ -14,6 +14,10 @@ erDiagram
   PARTICIPANT ||--|| AUTH_USER : "signs in as"
   PARTICIPANT ||--o{ BAN : "is banned by"
   EVENT ||--o{ BAN : "scopes, when set"
+  EVENT ||--o{ SONG : "has a playlist of"
+  PARTICIPANT ||--o{ SONG : "adds"
+  SONG ||--o{ DUET_REQUEST : "is asked to sing with"
+  PARTICIPANT ||--o{ DUET_REQUEST : "asks"
 
   EVENT {
     uuid id PK
@@ -21,7 +25,22 @@ erDiagram
     string place
     datetime starts_at
     int capacity
+    int duration_minutes
     datetime signup_deadline
+  }
+  SONG {
+    uuid id PK
+    uuid event_id FK
+    uuid owner_id FK
+    string provider
+    string external_id
+    int duration_seconds
+  }
+  DUET_REQUEST {
+    uuid id PK
+    uuid song_id FK
+    uuid requester_id FK
+    string status
   }
   PARTICIPATION {
     uuid id PK
@@ -68,9 +87,11 @@ One karaoke night. Created by an admin through the API.
 | `starts_at`       | `DateTimeField`, indexed      | Ordering of the event list. An event is closed from here |
 | `capacity`        | `PositiveSmallIntegerField`   | Seats for participants and their invites                 |
 | `signup_deadline` | `DateTimeField`               | Placement runs here. Defaults to `starts_at` − 1 day     |
+| `duration_minutes`| `PositiveSmallIntegerField`   | Length of the night. The API requires it; old rows read 180 |
 
 Constraints:
 - `CheckConstraint` `event_capacity_min`: `capacity >= 1`
+- `CheckConstraint` `event_duration_min`: `duration_minutes >= 1`
 - `ordering = ["starts_at"]`
 
 Derived, not stored:
@@ -148,6 +169,43 @@ two conditional rules cover both shapes.
 Effect: a global ban also appears for every event (`is_banned_from` checks both). Deleting the
 event deletes its bans. Unban deletes the row, and placements already refused stay refused.
 
+## SongModel
+
+One song in an event's playlist, added by a participant.
+
+| Field              | Type                        | Notes                                                    |
+|--------------------|-----------------------------|----------------------------------------------------------|
+| `id`               | `UUIDField` (pk)            | Random                                                   |
+| `event`            | `ForeignKey` EventModel     | `CASCADE`, related name `songs`                          |
+| `owner`            | `ForeignKey` ParticipantModel | `CASCADE`, related name `songs`                        |
+| `provider`         | `CharField(16)`             | `youtube` or `spotify`                                   |
+| `external_id`      | `CharField(64)`             | The video or track id, parsed from the link              |
+| `url`              | `CharField(500)`            | The link as the owner sent it                            |
+| `title`            | `CharField(300)`            | From the lookup, or typed by the owner                   |
+| `duration_seconds` | `PositiveIntegerField`      | The length that counts against the owner's share         |
+| `added_at`         | `DateTimeField`             | Ordering of the playlist                                 |
+
+Constraints:
+- `UniqueConstraint` `unique_song_per_event` on `(event, provider, external_id)`. This is the
+  duplicate guard: two requests at the same moment cannot both add the same song.
+- `Index` `song_event_added_idx` on `(event, added_at)`, for the paginated list.
+- `ordering = ["added_at", "id"]`
+
+## DuetRequestModel
+
+A singer's request to sing a song with its owner.
+
+| Field          | Type                         | Notes                                              |
+|----------------|------------------------------|----------------------------------------------------|
+| `id`           | `UUIDField` (pk)             | Random                                             |
+| `song`         | `ForeignKey` SongModel       | `CASCADE`, related name `duet_requests`            |
+| `requester`    | `ForeignKey` ParticipantModel | `CASCADE`, related name `duet_requests`           |
+| `status`       | `CharField(16)`              | `pending`, `accepted` or `declined`                |
+| `created_at`   | `DateTimeField`              |                                                    |
+
+Constraints:
+- `UniqueConstraint` `unique_duet_per_song` on `(song, requester)`: one request per singer per song.
+
 ## Retention
 
 | Table or column                 | Kept until                                  | Removed by                  | Status            |
@@ -157,6 +215,8 @@ event deletes its bans. Unban deletes the row, and placements already refused st
 | `ParticipantModel.pseudo`       | kept, no longer personal once names are gone | n/a                        | kept              |
 | `ParticipationModel` rows       | kept                                        | none yet                    | purge planned     |
 | `BanModel` rows                 | until unbanned, or the event is deleted     | admin unban, event delete   | kept              |
+| `SongModel` rows                | until the owner stops going, or the event is deleted | withdrawal, event delete | kept |
+| `DuetRequestModel` rows         | until its song goes, or the event is deleted | withdrawal, event delete   | kept              |
 
 The purge is a management command run on a schedule. Adding a PII field without adding it to the
 purge is a security finding. See [SECURITY.md](SECURITY.md).
@@ -166,7 +226,8 @@ remove it for every night. The purge design has to decide this before it is buil
 
 ## Query expectations
 
-The admin roster reads three things, and no more, whatever the number of participants:
+The admin roster reads three things, and no more, whatever the number of participants (the
+playlist has the same kind of fixed query count, see [API.md](API.md)):
 
 | Read                              | Query                                       |
 |-----------------------------------|---------------------------------------------|

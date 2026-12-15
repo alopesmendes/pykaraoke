@@ -13,6 +13,32 @@ urlpatterns = [
         views.OwnParticipationView.as_view(),
         name="karaoke-participation",
     ),
+    # Playlist: going participants read it, the owner of a song changes it
+    path(
+        "api/events/<uuid:event_id>/playlist/",
+        views.PlaylistView.as_view(),
+        name="karaoke-playlist",
+    ),
+    path(
+        "api/events/<uuid:event_id>/playlist/budget/",
+        views.PlaylistBudgetView.as_view(),
+        name="karaoke-playlist-budget",
+    ),
+    path(
+        "api/events/<uuid:event_id>/playlist/<uuid:song_id>/",
+        views.PlaylistSongView.as_view(),
+        name="karaoke-playlist-song",
+    ),
+    path(
+        "api/events/<uuid:event_id>/playlist/<uuid:song_id>/duet-requests/",
+        views.DuetRequestsView.as_view(),
+        name="karaoke-duet-requests",
+    ),
+    path(
+        "api/events/<uuid:event_id>/playlist/duet-requests/<uuid:request_id>/",
+        views.DuetRequestView.as_view(),
+        name="karaoke-duet-request",
+    ),
     # Admin routes: 404 to everyone who is not staff
     path("api/admin/events/", views.AdminEventsView.as_view(), name="karaoke-admin-events"),
     path(

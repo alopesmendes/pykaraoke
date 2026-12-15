@@ -20,9 +20,13 @@ def default_signup_deadline(starts_at: datetime) -> datetime:
     return starts_at - timedelta(days=1)
 
 
-def check_event_schedule(*, capacity: int, starts_at: datetime, signup_deadline: datetime) -> None:
+def check_event_schedule(
+    *, capacity: int, starts_at: datetime, signup_deadline: datetime, duration_minutes: int
+) -> None:
     if capacity < 1:
         raise InvalidEvent("capacity must be at least 1")
+    if duration_minutes < 1:
+        raise InvalidEvent("duration must be at least 1 minute")
     if signup_deadline > starts_at:
         raise InvalidEvent("the sign-up deadline cannot be after the event starts")
 
