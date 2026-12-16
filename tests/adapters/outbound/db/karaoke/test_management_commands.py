@@ -1,0 +1,82 @@
+import uuid
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from django.contrib.auth import get_user_model
+from django.core.management import call_command
+from django.core.management.base import CommandError
+from django.utils import timezone
+
+from adapters.outbound.db.karaoke.models.participant_model import ParticipantModel
+from adapters.outbound.db.karaoke.repositories.django_event_repository import DjangoEventRepository
+from adapters.outbound.db.karaoke.repositories.django_participation_repository import (
+    DjangoParticipationRepository,
+)
+from domain.karaoke.entities.event_entity import Event
+from domain.karaoke.entities.participation_entity import Intent, Participation, Placement
+
+pytestmark = pytest.mark.django_db
+
+START = datetime(2027, 1, 10, 20, 0, tzinfo=UTC)
+
+
+def make_person(pseudo: str) -> uuid.UUID:
+    person_id = uuid.uuid4()
+    ParticipantModel.objects.create(
+        id=person_id, fullname="Marie Curie", pseudo=pseudo, created_at=START
+    )
+    get_user_model().objects.create(username=str(person_id), password="x")
+    return person_id
+
+
+def test_make_admin_sets_staff_on_the_matching_user():
+    who = make_person("marie")
+
+    call_command("make_admin", "marie")
+
+    assert get_user_model().objects.get(username=str(who)).is_staff is True
+
+
+def test_make_admin_matches_the_pseudo_case_insensitively():
+    who = make_person("marie")
+
+    call_command("make_admin", "MARIE")
+
+    assert get_user_model().objects.get(username=str(who)).is_staff is True
+
+
+def test_make_admin_refuses_an_unknown_pseudo():
+    with pytest.raises(CommandError):
+        call_command("make_admin", "nobody")
+
+
+def test_place_due_events_accepts_waiting_people_whose_deadline_has_passed():
+    # The command reads the real clock, so the times are relative to now.
+    now = timezone.now()
+    deadline = now - timedelta(hours=1)
+    event = Event(
+        id=uuid.uuid4(),
+        title="Karaoke",
+        place="Chez Marie",
+        starts_at=now + timedelta(days=2),
+        capacity=5,
+        signup_deadline=deadline,
+    )
+    DjangoEventRepository().add(event)
+    who = make_person("marie")
+    DjangoParticipationRepository().add(
+        Participation(
+            id=uuid.uuid4(),
+            event_id=event.id,
+            participant_id=who,
+            intent=Intent.GOING,
+            placement=Placement.WAITING,
+            invites=0,
+            signed_up_at=deadline - timedelta(days=1),
+        )
+    )
+
+    call_command("place_due_events")
+
+    placed = DjangoParticipationRepository().get(event.id, who)
+    assert placed.placement is Placement.ACCEPTED

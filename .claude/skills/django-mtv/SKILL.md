@@ -1,12 +1,13 @@
 ---
 name: django-mtv
-description: Django 6.1 MTV patterns and Python style for pykaraoke. Models, QuerySets, migrations, forms, views, templates, URL naming, N+1 queries, type hints, naming, exceptions and Ruff. Also decides where logic belongs (model, QuerySet, services.py, form, view) and when not to abstract. Use when creating or changing a model, writing a migration, building a form, adding a view or URL, editing a template, fixing an N+1, writing or reviewing a .py file, adding business logic, or asked "where should this go?".
+description: Django 6.1 MTV patterns and Python style for pykaraoke. Models, QuerySets, migrations, forms, views, templates, URL naming, N+1 queries, type hints, naming, exceptions and Ruff. Also decides where logic belongs (domain, use case, model, serializer, view) and how files and classes are named. Use when creating or changing a model, writing a migration, building a form, adding a view or URL, editing a template, fixing an N+1, writing or reviewing a .py file, adding business logic, or asked "where should this go?".
 ---
 
 # Django MTV and Python (pykaraoke)
 
-Django 6.1, PostgreSQL 15+. Project package `pykaraoke/` holds settings only; app code lives in
-the `karaoke/` app. See `docs/ARCHITECTURE.md` for the layout, `docs/DATABASE.md` for the models.
+Django 6.1, PostgreSQL 17. Hexagonal layout: `docs/ARCHITECTURE.md` has the folders and the naming
+table, `docs/DATABASE.md` the models. The code samples below show Django features; they are not
+copies of this project's models.
 
 Layer decisions, Python style and the Ruff rules are in `layers-and-python.md`, next to this file.
 Read it when deciding where code goes or how to write a function.
@@ -15,14 +16,14 @@ Read it when deciding where code goes or how to write a function.
 
 | The logic is... | It belongs in |
 |---|---|
-| A fact about one object | model method or property |
-| A reusable query | custom QuerySet method |
+| A rule about values | `domain/karaoke/rules/` |
+| A rule needing stored data, or a state change | a use case in `application/karaoke/use_cases/` |
+| A reusable query | a repository method |
 | A database invariant | `Meta.constraints` |
-| Shape of user input | form `clean_*` |
-| A rule spanning objects, or a state change with side effects | `services.py` |
-| HTTP: status, redirect, messages, session | view |
+| Shape of user input | serializer |
+| HTTP: status, error message | view |
 
-Fast test: could this rule be true in a CLI command with no browser? If yes, service or model.
+Fast test: could this rule be true in a CLI command with no browser? If yes, domain or use case.
 
 The code below is the pattern to follow. The models are **planned, not written** until Milestone 2:
 check `docs/DATABASE.md` before copying a field.
@@ -90,69 +91,15 @@ class ParticipantQuerySet(models.QuerySet):
 - `python manage.py makemigrations --check --dry-run` runs in CI: a model change without a
   migration fails the build.
 
-## Forms
+## API: serializers, views, URLs
 
-Validation lives in the form for input shape, in the service for business rules.
-
-```python
-class SignUpForm(forms.ModelForm):
-    class Meta:
-        model = Participant
-        fields = ["pseudo", "full_name"]
-
-    def clean_pseudo(self) -> str:
-        pseudo = self.cleaned_data["pseudo"].strip()
-        if len(pseudo) < 2:
-            raise forms.ValidationError(_("Pseudo must be at least 2 characters."))
-        return pseudo
-```
-
-- `clean_<field>` for one field, `clean()` for cross-field rules.
-- Never trust a hidden field for identity. The event comes from the URL, not the POST body.
-- Every user-facing string wrapped in `gettext_lazy as _` (FR is the default locale).
-
-## Views
-
-**Default to function-based views.** Reach for a CBV only when you get a real generic for free
-(`ListView`, `DetailView`) with no `get_context_data` gymnastics.
-
-```python
-@require_http_methods(["GET", "POST"])
-def sign_up(request: HttpRequest, token: str) -> HttpResponse:
-    event = get_object_or_404(KaraokeEvent, access_token=token)
-    form = SignUpForm(request.POST or None)
-
-    if request.method == "POST" and form.is_valid():
-        services.reserve_seat(event, **form.cleaned_data)
-        messages.success(request, _("Your seat is reserved."))
-        return redirect("karaoke:overview", token=token)
-
-    return render(request, "karaoke/sign_up.html", {"form": form, "event": event})
-```
-
-- Views orchestrate; they never contain business rules. See `layers-and-python.md`.
-- POST that changes state always redirects (POST/Redirect/GET). No re-render on success.
-- `django.contrib.messages` drives the toaster.
-
-## URLs
-
-`app_name = "karaoke"` in `karaoke/urls.py`; always reverse by name, never hardcode a path.
-
-| Name               | Pattern                                    |
-|--------------------|--------------------------------------------|
-| `karaoke:sign_up`  | `<str:token>/sign-up/`                     |
-| `karaoke:overview` | `<str:token>/`                             |
-| `karaoke:cancel`   | `<str:token>/cancel/<int:participant_id>/` |
-
-Routes are specified in `docs/API.md`. Update it in the same change.
-
-## Templates
-
-- `templates/base.html` holds `{% block content %}`, the toaster region, and the modal container.
-- Partials live in `templates/karaoke/partials/` and are named `_participant_row.html`.
-- Logic in templates is limited to `{% if %}` / `{% for %}`. Anything computed goes in the view
-  context or a model property.
-- `{% csrf_token %}` in every POST form. `{% translate %}` / `{% blocktranslate %}` for text.
+- A serializer checks the shape of input. Business rules stay in the domain or a use case.
+- A view parses with a serializer, calls one `composition` function with a command or query, maps
+  the result with `<resource>_mapper.py`, and turns domain exceptions into a status code.
+- Never trust the body for identity: the caller comes from the token, the event from the URL.
+- Every user-facing string is wrapped in `gettext_lazy as _` (FR is the default locale).
+- Route names are `karaoke-<thing>` in `adapters/inbound/api/karaoke/urls.py`. Routes are
+  specified in `docs/API.md`; update it in the same change.
 
 ## See also
 

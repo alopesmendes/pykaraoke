@@ -1,6 +1,9 @@
 // Admin: one participant's history, and bans (global, or for one event). A ban can be lifted the same way.
 import { api } from '../api.js';
-import { boot, refuseNonStaff, queryParam, adminErrorMessage, showMessage, formatDate, toast } from '../ui.js';
+import { boot } from '../ui/layout.js';
+import { refuseNonStaff, adminErrorMessage, showMessage, toast } from '../ui/feedback.js';
+import { queryParam } from '../ui/dom.js';
+import { formatDate } from '../ui/format.js';
 import { t } from '../i18n.js';
 
 const error = document.getElementById('error');

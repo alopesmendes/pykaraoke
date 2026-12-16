@@ -1,11 +1,11 @@
-// Tests for js/i18n.js, js/ui.js (pure helpers) and js/session.js. Run with: npm test (from frontend/).
+// Tests for js/i18n.js, js/ui/format.js and js/session.js. Run with: npm test (from frontend/).
 // DOM-only helpers (toast, dialog, nav) are checked in the browser, not here.
 
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 const i18n = await import('../js/i18n.js');
-const ui = await import('../js/ui.js');
+const ui = await import('../js/ui/format.js');
 const session = await import('../js/session.js');
 
 beforeEach(() => {

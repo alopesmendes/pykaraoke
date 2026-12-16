@@ -22,7 +22,7 @@ Access is one unguessable link per event. Participants sign in to the JSON API w
 sequenceDiagram
   participant U as Visitor
   participant D as Django
-  participant S as services.py
+  participant S as use case
   U->>D: GET /e/<token>/sign-up/
   D->>D: constant-time lookup of AccessLink
   alt token unknown or expired

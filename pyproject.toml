@@ -65,7 +65,7 @@ select = [
 "tests/**" = ["S101", "S105", "S106"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["pykaraoke", "karaoke"]
+known-first-party = ["pykaraoke"]
 
 # ---------------------------------------------------------------------------
 # pytest. Coverage flags live in the Makefile and CI, not here, so that

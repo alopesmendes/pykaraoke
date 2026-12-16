@@ -1,6 +1,9 @@
 // Every event the caller signed up to, closed ones included.
 import { api } from '../api.js';
-import { boot, errorMessage, showMessage, formatDate, placementChip } from '../ui.js';
+import { boot } from '../ui/layout.js';
+import { errorMessage, showMessage } from '../ui/feedback.js';
+import { formatDate } from '../ui/format.js';
+import { placementChip } from '../ui/dom.js';
 
 const error = document.getElementById('error');
 const empty = document.getElementById('empty');

@@ -1,13 +1,15 @@
 # 15: Event playlist with time budget
 
+> **Update (#47):** the code moved to ports and adapters. Paths and function names below are as they were then; see [18](18-hexagonal-layout.md) for where each thing lives now.
+
 *What to learn from the playlist. Milestone 3.*
 
 **Shipped:** each going participant adds YouTube or Spotify songs to an event's playlist. Lengths
 are looked up (or typed by hand) and split against an even time share. Duplicates are refused,
 duets need the owner's yes, and the list is paginated.
-**Files:** `domain/karaoke/playlist.py`, `application/karaoke/services.py` (Playlist section),
+**Files:** `domain/karaoke/playlist.py`, `application/karaoke/playlist.py`,
 `infrastructure/external/song_metadata.py`, `infrastructure/db/karaoke/models.py`,
-`infrastructure/db/karaoke/migrations/0005_playlist.py`, `interface/api/karaoke/views.py`,
+`infrastructure/db/karaoke/migrations/0005_playlist.py`, `interface/api/karaoke/views/playlist.py`,
 `pykaraoke/composition.py`
 
 ---
@@ -48,10 +50,10 @@ Do these in this repo, without Claude.
 - [ ] Remove `unique_song_per_event` from `SongModel.Meta` in a scratch branch, run
   `pytest tests/infrastructure/test_song_repository.py`, and read which test catches it. Then
   restore it.
-- [ ] Add a `print` inside `list_playlist` in `application/karaoke/services.py` and count the
+- [ ] Add a `print` inside `list_playlist` in `application/karaoke/playlist.py` and count the
   queries with `make dev` and Django's debug toolbar at two page sizes.
 - [ ] Run `python manage.py shell` and call `parse_song_url` on five links you pick yourself.
-- [ ] Trace `DurationRequired`: from `services._lookup` to `_refusal` in `views.py`, to the JSON
+- [ ] Trace `DurationRequired`: from `playlist._lookup` to `_song_refusal` in `views/playlist.py`, to the JSON
   body with `"code": "duration_required"`. Name each file it passes through.
 
 ## Quiz

@@ -62,7 +62,7 @@ INSTALLED_APPS = [
     "corsheaders",
     "drf_spectacular",
     "rest_framework_simplejwt.token_blacklist",
-    "infrastructure.db.karaoke",
+    "adapters.outbound.db.karaoke",
 ]
 
 JWT_SIGNING_KEY = env("JWT_SIGNING_KEY")

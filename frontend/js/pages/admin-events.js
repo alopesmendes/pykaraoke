@@ -1,6 +1,8 @@
 // Admin: list, create and delete events. Non-staff see "Page introuvable" and go to events.html.
 import { api } from '../api.js';
-import { boot, refuseNonStaff, adminErrorMessage, showMessage, formatDate, pageUrl } from '../ui.js';
+import { boot } from '../ui/layout.js';
+import { refuseNonStaff, adminErrorMessage, showMessage } from '../ui/feedback.js';
+import { formatDate } from '../ui/format.js';
 import { t } from '../i18n.js';
 
 const error = document.getElementById('error');

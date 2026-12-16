@@ -1,7 +1,9 @@
 // Sign-up. The checklist uses the same rules as the API (js/password.js); the server has the final say.
 import { api } from '../api.js';
 import { setTokens } from '../session.js';
-import { bootPublic, showMessage, errorMessage, pageUrl } from '../ui.js';
+import { bootPublic } from '../ui/layout.js';
+import { showMessage, errorMessage } from '../ui/feedback.js';
+import { pageUrl } from '../ui/dom.js';
 import { passwordRules } from '../password.js';
 import { t } from '../i18n.js';
 

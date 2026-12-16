@@ -1,0 +1,112 @@
+"""Event endpoints."""
+
+from django.utils import timezone
+from drf_spectacular.utils import extend_schema
+from rest_framework import status
+from rest_framework.request import Request
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from adapters.inbound.api.karaoke.authentication import (
+    AdminJWTAuthentication,
+    ParticipantJWTAuthentication,
+)
+from adapters.inbound.api.karaoke.mappers.event_mapper import (
+    to_admin_event_response,
+    to_event_response,
+)
+from adapters.inbound.api.karaoke.permissions import IsAdminOr404, IsParticipant
+from adapters.inbound.api.karaoke.serializers.common_serializers import ErrorSerializer
+from adapters.inbound.api.karaoke.serializers.event_serializers import (
+    AdminEventSerializer,
+    EventCreateSerializer,
+    EventSerializer,
+)
+from adapters.inbound.api.karaoke.views.common_views import NO_STORE, refusal
+from application.karaoke.use_cases.events.create_event_use_case import CreateEventCommand
+from application.karaoke.use_cases.events.delete_event_use_case import DeleteEventCommand
+from domain.karaoke.exceptions.base_exceptions import KaraokeError
+from pykaraoke import composition
+
+
+class AdminEventsView(APIView):
+    """Admin: list every event, closed ones flagged, or create one."""
+
+    authentication_classes = [AdminJWTAuthentication]
+    permission_classes = [IsAdminOr404]
+
+    @extend_schema(
+        operation_id="karaoke_admin_events_create",
+        request=EventCreateSerializer,
+        responses={201: AdminEventSerializer, 400: ErrorSerializer, 404: ErrorSerializer},
+    )
+    def post(self, request: Request) -> Response:
+        serializer = EventCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            event = composition.create_event(CreateEventCommand(**serializer.validated_data))
+        except KaraokeError as exc:
+            return refusal(exc)
+        return Response(
+            to_event_response(event).to_json(),
+            status=status.HTTP_201_CREATED,
+            headers=NO_STORE,
+        )
+
+    @extend_schema(
+        operation_id="karaoke_admin_events_list", responses={200: AdminEventSerializer(many=True)}
+    )
+    def get(self, _request: Request) -> Response:
+        rows = composition.list_all_events(now=timezone.now())
+        return Response(
+            [to_admin_event_response(row).to_json() for row in rows],
+            headers=NO_STORE,
+        )
+
+
+class ParticipantEventsView(APIView):
+    """Participant: upcoming events only."""
+
+    authentication_classes = [ParticipantJWTAuthentication]
+    permission_classes = [IsParticipant]
+
+    @extend_schema(operation_id="karaoke_events_list", responses={200: EventSerializer(many=True)})
+    def get(self, _request: Request) -> Response:
+        events = composition.list_open_events(now=timezone.now())
+        return Response([to_event_response(e).to_json() for e in events], headers=NO_STORE)
+
+
+class ParticipantEventView(APIView):
+    """Participant: one open event. A closed one answers 404."""
+
+    authentication_classes = [ParticipantJWTAuthentication]
+    permission_classes = [IsParticipant]
+
+    @extend_schema(
+        operation_id="karaoke_event_retrieve",
+        responses={200: EventSerializer, 404: ErrorSerializer},
+    )
+    def get(self, _request: Request, event_id) -> Response:
+        try:
+            event = composition.get_open_event(event_id=event_id, now=timezone.now())
+        except KaraokeError as exc:
+            return refusal(exc)
+        return Response(to_event_response(event).to_json(), headers=NO_STORE)
+
+
+class AdminEventView(APIView):
+    """Admin: delete an event before it starts. Its participations and bans go with it."""
+
+    authentication_classes = [AdminJWTAuthentication]
+    permission_classes = [IsAdminOr404]
+
+    @extend_schema(
+        operation_id="karaoke_admin_event_delete",
+        responses={204: None, 404: ErrorSerializer, 409: ErrorSerializer},
+    )
+    def delete(self, _request: Request, event_id) -> Response:
+        try:
+            composition.delete_event(DeleteEventCommand(event_id=event_id, now=timezone.now()))
+        except KaraokeError as exc:
+            return refusal(exc)
+        return Response(status=status.HTTP_204_NO_CONTENT, headers=NO_STORE)

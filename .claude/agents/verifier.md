@@ -33,8 +33,8 @@ Scope: the diff against `master` (`git diff master --stat`, then the changed fil
 
 Load the `django-mtv` skill first, including `layers-and-python.md`. Check, in priority order:
 
-1. **Layering.** Business logic in `karaoke/services.py`, never in a view, a template or a model
-   method that spans objects.
+1. **Layering.** Business logic in the domain or a use case, never in a view, a model or
+   `composition.py`. Import boundaries and file names as in `docs/ARCHITECTURE.md`.
 2. **Type hints** on every signature. No `Any`. `X | None`, not `Optional[X]`.
 3. **Early returns.** No function body nested more than two levels.
 4. **Errors.** Domain exceptions raised, not `None` or `False` returned as failure. No bare `except`.
@@ -42,8 +42,8 @@ Load the `django-mtv` skill first, including `layers-and-python.md`. Check, in p
 6. **Django.** `related_name` on every FK, `__str__` on every model, no `null=True` on text fields,
    constraints in `Meta`, `TextChoices` for statuses, no N+1 (`select_related` / `prefetch_related`).
 7. **`# noqa` without a reason comment.** Always a finding.
-8. **Over-abstraction.** A repository wrapper, a single-implementation interface, a `UseCase`
-   class, a DTO mirroring a model. This project is deliberately small.
+8. **Over-abstraction.** A base `UseCase` class, an abstract class for an inbound port, a DI
+   library, a port for something that is not outside the core. This project is deliberately small.
 9. **Strings.** User-facing text wrapped in `gettext_lazy` or `{% translate %}`.
 
 Do not re-report what Ruff already catches. That is CI's job.

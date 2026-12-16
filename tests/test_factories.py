@@ -6,25 +6,29 @@ that database access needs the `db` fixture (or the `django_db` mark).
 
 import pytest
 from django.contrib.auth import get_user_model
-from factories import UserFactory
+
+from tests.factories import UserFactory
 
 User = get_user_model()
 
 
-def test_user_factory_saves_a_row(db) -> None:
+@pytest.mark.django_db
+def test_user_factory_saves_a_row() -> None:
     UserFactory()
 
     assert User.objects.count() == 1
 
 
-def test_user_factory_overrides_win_over_defaults(db) -> None:
+@pytest.mark.django_db
+def test_user_factory_overrides_win_over_defaults() -> None:
     user = UserFactory(username="alice")
 
     assert user.username == "alice"
     assert user.email == "alice@example.test"
 
 
-def test_user_factory_gives_each_user_a_unique_username(db) -> None:
+@pytest.mark.django_db
+def test_user_factory_gives_each_user_a_unique_username() -> None:
     first, second = UserFactory(), UserFactory()
 
     assert first.username != second.username

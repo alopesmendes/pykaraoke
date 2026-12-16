@@ -1,9 +1,9 @@
 // One event: details, then sign up, change intent and guests, or cancel. Conflicts show inline.
 import { api, ApiError } from '../api.js';
-import {
-  boot, queryParam, errorMessage, showMessage, formatShortDateTime, formatCountdown, openDialog, toast,
-  placementChip, statusChip,
-} from '../ui.js';
+import { boot } from '../ui/layout.js';
+import { queryParam, placementChip, statusChip } from '../ui/dom.js';
+import { errorMessage, showMessage, openDialog, toast } from '../ui/feedback.js';
+import { formatShortDateTime, formatCountdown } from '../ui/format.js';
 import { t } from '../i18n.js';
 
 const error = document.getElementById('error');

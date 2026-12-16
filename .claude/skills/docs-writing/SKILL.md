@@ -43,7 +43,7 @@ Diagrams are mermaid fenced blocks. GitHub renders them natively, no images to k
 ```mermaid
 flowchart LR
   U[Visitor] --> V[View]
-  V --> S[services.py]
+  V --> S[use case]
   S --> M[(Postgres)]
 ```
 

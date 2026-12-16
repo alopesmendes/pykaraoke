@@ -2,6 +2,8 @@
 
 *What to learn from the empty layer files. Milestone 1.*
 
+> **Update (#47):** these files are gone. The code is now ports and adapters, laid out as in [ARCHITECTURE.md](../ARCHITECTURE.md). The paths below are as they were at this milestone.
+
 **Shipped:** `karaoke/services.py`, `karaoke/exceptions.py`, `karaoke/managers.py`, each with a
 one-line module docstring stating its job. No behaviour yet.
 **Files:** `karaoke/services.py`, `karaoke/exceptions.py`, `karaoke/managers.py`

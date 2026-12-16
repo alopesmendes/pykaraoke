@@ -6,49 +6,85 @@
 
 ```mermaid
 flowchart LR
-  B[Browser] -->|GET/POST| U[karaoke/urls.py]
-  U -->|dispatch| V[views.py]
-  V -->|validate input| F[forms.py]
-  V -->|apply rules| S[services.py]
-  S -->|read/write| M[models.py + QuerySets]
-  M -->|SQL| DB[(PostgreSQL)]
-  V -->|render| T[templates/]
-  T -->|HTML| B
+  B[Browser] -->|HTTP JSON| V[inbound adapter: view]
+  V -->|command or query| C[composition.py]
+  C -->|builds and runs| U[use case]
+  U -->|calls| P[port]
+  P -.implemented by.-> R[outbound adapter]
+  R --> DB[(PostgreSQL)]
 ```
 
-The arrows only point one way. `models.py` never imports a view; `services.py` never sees an
-`HttpRequest`.
+This is hexagonal architecture, also called ports and adapters. The **core** (`domain/` and
+`application/`) holds the rules and imports no framework. A **port** is an interface the core needs,
+such as "store a song". An **adapter** connects a port, or the core, to a real technology. **Inbound**
+adapters call the core (the HTTP API). **Outbound** adapters are called by it (the database, the
+song metadata service).
+
+A use case has no abstract class on its inbound side: the class itself is what callers use.
 
 ## Project layout
 
 ```
-pykaraoke/            # project package: configuration only, no features
-  settings/
-    base.py           # shared, environment-agnostic settings
-    dev.py            # DEBUG = True, security settings relaxed
-    prod.py           # DEBUG = False, every security setting on
-  urls.py             # includes karaoke.urls
-  wsgi.py, asgi.py
-templates/            # project-wide shell: base.html (content block, toaster, modal)
-karaoke/              # the single app: all features live here
-  models.py           # KaraokeEvent, Participant, Song, DuetRequest, AccessLink
-  managers.py         # custom QuerySets (reusable filters)
-  forms.py            # input shape + field validation
-  services.py         # business rules and state changes
-  exceptions.py       # KaraokeError and subclasses
-  views.py            # HTTP orchestration only
-  urls.py             # app_name = "karaoke"
-  templates/karaoke/  # pages + partials/
-  templatetags/
-  migrations/
-tests/                # mirrors the source tree
-docs/                 # this folder
-.claude/              # skills, agents, permissions: see AI-WORKFLOW.md
+pykaraoke/                 # settings, urls, composition.py (wiring and transactions)
+domain/karaoke/
+  entities/                # one entity per file
+  rules/                   # account_rules.py, event_rules.py, playlist_rules.py
+  exceptions/              # one file per resource
+application/karaoke/
+  ports/
+    repositories/          # one port per file
+    gateways/  security/
+  use_cases/
+    accounts/  events/  playlist/    # one use case per file, plus shared checks
+adapters/
+  inbound/api/
+    karaoke/               # urls, authentication, permissions
+      views/  serializers/  responses/  mappers/      # one file per resource
+    health/  ping/  docs/  guards.py
+  outbound/
+    db/karaoke/            # Django app: models/, repositories/, migrations/, management/
+    security/              # password hasher, token issuer
+    external/              # song metadata gateway
+tests/                     # domain/, application/, adapters/ mirror the source; fakes/
+frontend/                  # static pages, see FRONTEND.md
 ```
 
-**One app, not many.** The whole domain is four models and five pages. Splitting it into
-`events/`, `signups/`, `songs/` would add import ceremony and buy nothing. If the app ever grows
-past ~15 models or gains a second delivery channel, that is when to split.
+The Django app label is `karaoke`, whatever the folder path, so table names and migration history
+do not depend on where the app lives.
+
+**One app, not many.** The whole domain is a handful of models. Splitting it into several Django
+apps would add import ceremony and buy nothing.
+
+## Naming and placement
+
+**One thing per file, and the file name ends with what the thing is.**
+
+| Thing | File | Class or function |
+|---|---|---|
+| Entity | `<name>_entity.py` | `Song`. Its enums and constants live in the same file |
+| Rules | `rules/<subject>_rules.py` | plain functions |
+| Exceptions | `<resource>_exceptions.py` | `SongNotFound` |
+| Port | `<name>_repository.py`, `<name>_gateway.py` | `SongRepository`, `SongMetadataGateway` |
+| Use case | `<verb>_<noun>_use_case.py` | `AddSongUseCase.execute()` |
+| Its input, same file | | `AddSongCommand` changes state, `GetBudgetQuery` only reads |
+| Its output, same file | | named after the thing: `EventRoster`, `Budget` |
+| Adapter | `<technology>_<port file>.py` | `DjangoSongRepository`, `HttpSongMetadataGateway` |
+| ORM model | `<name>_model.py` | `SongModel` |
+| API files | `<resource>_views.py`, `_serializers.py`, `_responses.py`, `_mapper.py` | `SongResponse`, `to_song_response()` |
+| Test file | `test_<source file name>.py` | API tests are named for the flow: `test_bans_api.py` |
+| Test function | | `test_<what happens>[_when_<condition>]` |
+| Fake | `tests/fakes/<kind>/fake_<port file>.py` | `FakeSongRepository` |
+
+Names that Django fixes keep their name: `apps.py`, `urls.py`, `models/`, `migrations/`,
+`management/commands/`. Serializer class names are part of the public OpenAPI schema, so renaming
+one changes the schema.
+
+Sources agree on the direction of dependencies, not on folder or file names. These names are this
+project's choice, informed by
+[Hexagonal Architecture with Django](https://medium.com/@andremrufino/hexagonal-architecture-with-django-fundamentals-and-comparison-with-clean-architecture-38d74608d961),
+[chess-octane/hexagonal-python](https://github.com/chess-octane/hexagonal-python),
+[Cosmic Python's project structure](https://www.cosmicpython.com/book/appendix_project_structure)
+and [Google on descriptive test names](https://testing.googleblog.com/2014/10/testing-on-toilet-writing-descriptive.html).
 
 ## Why MTV and not a JSON API
 
@@ -60,28 +96,21 @@ five people use on a Friday night.
 Interactivity that needs it (the toaster, the cancel modal) is progressive enhancement on top of
 working HTML forms. A user with no JavaScript can still sign up and cancel.
 
-## The service layer
-
-`services.py` is the only deliberate abstraction. It exists so that:
-
-- views stay short enough to read in one screen,
-- business rules are testable without an HTTP client,
-- a rule that spans two models has one obvious home.
-
-What goes where:
+## What goes where
 
 | Logic | Home |
 |---|---|
-| A fact about one object | model method or property |
-| A reusable query | custom QuerySet method |
-| A database invariant | `Meta.constraints` |
-| Shape of user input | form `clean_*` |
-| A rule spanning objects, or a state change with side effects | `services.py` |
-| Status codes, redirects, messages, session | view |
-| Formatting | template or template tag |
+| A rule about values: seats, time share, song links | `domain/<context>/rules/` |
+| An invariant of one entity | the entity's `__post_init__` |
+| A rule that needs stored data, or a state change | a use case |
+| A check shared by several use cases | `event_checks.py`, `playlist_checks.py` |
+| A database invariant | `Meta.constraints` on the model |
+| Shape of user input | serializer |
+| Status codes and error messages | view |
+| Transaction boundary | `composition.py` |
 
-Deliberately **absent**: repository classes, use-case objects, DTOs, single-implementation
-interfaces, a `domain/` package. See `.claude/skills/django-mtv/layers-and-python.md` for why.
+Use cases exist so that business rules are testable without HTTP or a database: the application
+tests pass fake repositories to the same classes the site runs.
 
 ## Access model
 

@@ -70,7 +70,7 @@ level: <beginner|intermediate|advanced>
 
 ## 4. Each step: three parts, in dependency order
 
-Order: **domain, then application, then infrastructure, then interface, then templates.** Inside a
+Order: **domain, then application, then outbound adapters, then inbound adapters, then frontend.** Inside a
 step, the test that proves it comes before the code.
 
 Each step gives:
@@ -83,10 +83,11 @@ Each step gives:
 
 Rules that the code must follow:
 
-- Business logic in `services.py` (application), never in a view, serializer, template or model method.
-- Interface only parses input, calls one use case, renders the result. No ORM query there.
+- Business logic in the domain or a use case, never in a view, serializer, template or model method.
+- A view only parses input, calls one use case, renders the result. No ORM query there.
+- One thing per file, named as in `docs/ARCHITECTURE.md`, "Naming and placement".
 - User-facing strings through i18n (`gettext` / `gettext_lazy`).
-- A layer folder that does not exist yet (`domain/`, `application/`, `infrastructure/`) is created
+- A layer folder that does not exist yet (`domain/`, `application/`, `adapters/`) is created
   as part of the step that first needs it. Say so.
 
 ## 5. Verify (ends every walkthrough session)
@@ -112,19 +113,19 @@ For a large batch, also run the `verifier` agent for the convention review.
 
 | Layer | Must not import |
 |-------|-----------------|
-| `domain/` | `django`, `rest_framework`, `application`, `infrastructure`, `interface` |
-| `application/` | `django`, `rest_framework`, `infrastructure`, `interface` |
-| `infrastructure/` | `interface` |
-| `interface/` | `infrastructure` |
+| `domain/` | `django`, `rest_framework`, `application`, `adapters` |
+| `application/` | `django`, `rest_framework`, `adapters` |
+| `adapters/inbound/` | `adapters.outbound` |
+| `adapters/outbound/` | `adapters.inbound` |
 
 A layer folder that does not exist is reported as `not present yet, skipped`. It is not a failure.
 
 ```bash
 # A missing folder prints nothing (2>/dev/null): report it as "not present yet, skipped".
-grep -rnE "^\s*(from|import) (django|rest_framework|application|infrastructure|interface)\b" domain/ 2>/dev/null
-grep -rnE "^\s*(from|import) (django|rest_framework|infrastructure|interface)\b" application/ 2>/dev/null
-grep -rnE "^\s*(from|import) interface\b" infrastructure/ 2>/dev/null
-grep -rnE "^\s*(from|import) infrastructure\b" interface/ 2>/dev/null
+grep -rnE "^\s*(from|import) (django|rest_framework|application|adapters)\b" domain/ 2>/dev/null
+grep -rnE "^\s*(from|import) (django|rest_framework|adapters)\b" application/ 2>/dev/null
+grep -rnE "^\s*(from|import) adapters\.outbound\b" adapters/inbound/ 2>/dev/null
+grep -rnE "^\s*(from|import) adapters\.inbound\b" adapters/outbound/ 2>/dev/null
 ```
 
 Any match is a problem. Report the file and line.

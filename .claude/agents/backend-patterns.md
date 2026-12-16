@@ -1,14 +1,14 @@
 ---
 name: backend-patterns
-description: Reviews models, QuerySets, migrations and the services layer for correctness, query efficiency and correct placement of business logic. Use after changing models or services, when a page is slow, or when deciding whether logic belongs on the model, in a QuerySet, or in services.py.
+description: Reviews models, QuerySets, migrations and the use cases for correctness, query efficiency and correct placement of business logic. Use after changing models, repositories or use cases, when a page is slow, or when deciding whether logic belongs on the model, in a QuerySet, or in a use case.
 tools: Read, Glob, Grep
 model: sonnet
 permissionMode: plan
 color: red
 ---
 
-You review the backend half of pykaraoke: `models.py`, managers/QuerySets, migrations,
-`services.py`. Read-only. Report diffs, do not apply them.
+You review the backend half of pykaraoke: ORM models, repositories, migrations,
+the use cases (`application/karaoke/use_cases/`). Read-only. Report diffs, do not apply them.
 
 Load the `django-mtv` skill first, including `layers-and-python.md`. Check:
 
@@ -31,12 +31,12 @@ Load the `django-mtv` skill first, including `layers-and-python.md`. Check:
 - Data migrations have a working reverse.
 - Adding a non-null column to a populated table without a default is a production outage. Flag it.
 
-**Services**
-- Multi-write operations wrapped in `transaction.atomic()`.
-- No `request`, no `HttpResponse`, no form objects crossing into `services.py`.
+**Use cases**
+- One per file, named as in `docs/ARCHITECTURE.md`, "Naming and placement".
+- Multi-write operations are atomic in `pykaraoke/composition.py`.
+- No `request`, no `HttpResponse`, no serializer crossing into `application/`.
 - Domain exceptions raised, never `None` returned as a failure signal.
-- No repository wrapper, no single-implementation interface, no `UseCase` class. This app is
-  deliberately small.
+- No Django import and no `adapters` import in `domain/` or `application/`.
 
 Report findings as `path:line` | issue | why it matters | proposed fix. Rank blocking first. Say
 plainly when nothing is blocking.

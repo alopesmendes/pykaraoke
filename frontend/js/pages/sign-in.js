@@ -1,7 +1,9 @@
 // Sign-in. A wrong pseudo and a wrong password get the same message.
 import { api, ApiError } from '../api.js';
 import { setTokens } from '../session.js';
-import { bootPublic, showMessage, errorMessage, queryParam, pageUrl } from '../ui.js';
+import { bootPublic } from '../ui/layout.js';
+import { showMessage, errorMessage } from '../ui/feedback.js';
+import { queryParam, pageUrl } from '../ui/dom.js';
 import { t } from '../i18n.js';
 
 await bootPublic();

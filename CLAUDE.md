@@ -6,15 +6,15 @@ A learning project: **understanding the code matters as much as shipping it.**
 ## Stack
 
 Django 6.1 · Python 3.13+ · PostgreSQL 17 (SQLite locally is fine) · uv · Ruff · pytest-django ·
-Django REST Framework for the interface layer. Clean architecture, see [Architecture](#architecture).
+Django REST Framework for the HTTP API. Hexagonal architecture, see [Architecture](#architecture).
 
 ## Hard rules
 
 Permissions (git, `gh`, `.env`) live in `.claude/settings.json`; these rules cover the rest.
 
 1. **Config keys come from `.env.example`.** It is the only env file to learn from.
-2. **Business logic goes in the domain or in `application/<context>/services.py`**, never in a
-   view, a serializer, a template or an ORM model. See [Architecture](#architecture).
+2. **Business logic goes in the domain or in a use case**, never in a view, a serializer, a
+   template, an ORM model or `composition.py`. See [Architecture](#architecture).
 3. **Every behaviour change updates the doc that owns it**: see the table in the `docs-writing`
    skill. And `CHANGELOG.md` under `## [Unreleased]`.
 4. **Every feature ends with `/learning-checklist`.** Shipped-but-not-understood is not done.
@@ -37,27 +37,45 @@ Permissions (git, `gh`, `.env`) live in `.claude/settings.json`; these rules cov
 
 ## Architecture
 
-Clean architecture in four layers. Dependencies point inward: interface → application → domain.
-Infrastructure implements the interfaces that application declares.
+Hexagonal (ports and adapters). The core is `domain/` and `application/`; everything that talks to
+the outside world is in `adapters/`. Dependencies point inward.
 
-| Layer          | Path                                             | May import                                    | Holds                                                |
-|----------------|--------------------------------------------------|-----------------------------------------------|------------------------------------------------------|
-| Domain         | `domain/<context>/`                              | Python standard library only                  | entities, value objects, business rules, exceptions  |
-| Application    | `application/<context>/`                         | domain                                        | use cases in `services.py`, ports in `interfaces.py` |
-| Infrastructure | `infrastructure/db/`, `infrastructure/external/` | domain, application, Django, third-party SDKs | Django models, repositories, gateway clients         |
-| Interface      | `interface/api/<context>/`                       | application, Django, DRF                      | serializers, views, urls                             |
+| Part              | Path                                   | May import                              | Holds                             |
+|-------------------|----------------------------------------|-----------------------------------------|-----------------------------------|
+| Domain            | `domain/<context>/`                    | Python standard library only            | entities, rules, exceptions       |
+| Application       | `application/<context>/`               | domain                                  | use cases, outbound ports         |
+| Inbound adapters  | `adapters/inbound/api/`                | application, domain, Django, DRF        | views, serializers, urls          |
+| Outbound adapters | `adapters/outbound/{db,security,external}/` | application, domain, Django, SDKs  | models, repositories, gateways    |
+| Wiring            | `pykaraoke/composition.py`             | everything                              | builds use cases, transactions    |
 
-1. **Domain imports no Django and no DRF.** Entities are plain Python. The ORM never leaks into them.
-2. **Application depends on interfaces, not implementations.** Use cases receive repositories and
-   gateways as arguments, typed against `interfaces.py`. They never import from `infrastructure/`.
-3. **Infrastructure maps, it does not decide.** Repositories translate between Django models
-   (`infrastructure/db/<context>/models.py`) and domain entities.
-4. **Interface translates, it does not decide.** A view parses input with a serializer, calls one
-   use case, and renders the result. No business rule and no direct ORM query.
+1. **Domain and application import no Django and no DRF**, and nothing from `adapters/`.
+2. **A use case receives its ports in `__init__`** and does one thing in `execute`.
+3. **Outbound adapters map, they do not decide.** Repositories translate rows to entities.
+4. **Inbound adapters translate, they do not decide.** A view parses input, calls one function of
+   `composition`, and renders the result. No business rule and no ORM query.
 5. **The frontend decides no business rules.** A client may check input for UX, but the rule is
    enforced in domain or application, and the API returns the outcome.
-6. **Tests mirror the layers.** `tests/domain/` and `tests/application/` run without a database.
-   Import boundaries are checked in review until an automated check exists.
+6. **Tests mirror the source folders.** `tests/domain/` and `tests/application/` run without a
+   database. Import boundaries are checked in review until an automated check exists.
+
+## Naming and placement
+
+**One thing per file, and the file name ends with what the thing is.** Full table and reasons:
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#naming-and-placement).
+
+| Thing          | File                                          | Name inside                               |
+|----------------|-----------------------------------------------|-------------------------------------------|
+| Entity         | `domain/<context>/entities/song_entity.py`    | `Song`                                    |
+| Port           | `application/<context>/ports/repositories/song_repository.py` | `SongRepository`          |
+| Use case       | `application/<context>/use_cases/<feature>/add_song_use_case.py` | `AddSongUseCase`, `AddSongCommand` |
+| ORM model      | `adapters/outbound/db/<context>/models/song_model.py` | `SongModel`                       |
+| Adapter        | `.../repositories/django_song_repository.py`  | `DjangoSongRepository`                    |
+| API files      | `song_views.py`, `song_serializers.py`, `song_responses.py`, `song_mapper.py` | one file per resource |
+| Test           | `test_add_song_use_case.py`                   | `test_<what happens>[_when_<condition>]`  |
+| Fake           | `tests/fakes/repositories/fake_song_repository.py` | `FakeSongRepository`                 |
+
+Import from the module that defines a name. `__init__.py` files stay empty, except `models/`,
+where Django requires the re-export.
 
 ## Commands
 
@@ -111,32 +129,20 @@ make db-up       # docker compose: postgres + mailpit
 
 ## Layout
 
-Target layout, built from Milestone 1 on. One folder per `<context>` in every layer.
+One folder per `<context>` in domain, application and adapters.
 
 ```
-pykaraoke/
-    config/                  # Django settings, urls, wsgi/asgi
-    domain/                  # Business rules, no framework imports
-        <context>/
-            entities.py
-            exceptions.py
-    application/             # Use cases
-        <context>/
-            services.py
-            interfaces.py    # Abstract repositories and gateways
-    infrastructure/          # Implementations
-        db/
-            <context>/
-                models.py
-                repositories.py
-        external/            # Third-party gateways
-    interface/               # Django REST Framework
-        api/
-            <context>/
-                serializers.py
-                views.py
-                urls.py
-    tests/                   # mirrors the layers above
+pykaraoke/                   # repository root
+    pykaraoke/               # settings, urls, composition.py, wsgi/asgi
+    domain/<context>/        entities/  rules/  exceptions/
+    application/<context>/
+        ports/               repositories/  gateways/  security/
+        use_cases/<feature>/ one file per use case
+    adapters/
+        inbound/api/         <context>/{views,serializers,responses,mappers}/, urls.py
+        outbound/            db/<context>/{models,repositories}/, security/, external/
+    tests/                   domain/  application/  adapters/  fakes/
+    frontend/                static pages and ES modules
     docs/                    # the files in Docs
     manage.py
 .claude/     7 skills, 8 agents, 3 commands, permissions, format hook

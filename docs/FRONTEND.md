@@ -56,11 +56,17 @@ flowchart TD
   `server`, `network`) and the response body. A 401 on a request made with `auth: false` (sign-in,
   sign-up) is a wrong password, not an expired session, so it does not renew.
 - **`session.js`** keeps the token pair in `localStorage` under `pykaraoke.tokens`.
-- **`ui.js`** holds the shared pieces: `boot()`, the site header (brand, pill navigation, language
-  and theme buttons, account menu, and a drawer on phones) and footer, status chips, toasts (an
-  `aria-live` region), the native `<dialog>` helper that returns focus, the date helpers
-  (`formatDate`, `formatDay`, `formatTime`, `formatCountdown`, `formatSpan`), `formatDuration`
-  (`m:ss`), and the error mapping.
+- **`ui/`** holds the shared pieces, one module per job. Import a name from the module that
+  defines it; there is no index module.
+
+  | Module | Holds |
+  |---|---|
+  | `dom.js` | `pageUrl`, `queryParam`, `el`, `span`, `actionButton`, status chips |
+  | `layout.js` | `boot()`, `bootPublic()`, the site header (brand, pill navigation, language and theme buttons, account menu, drawer on phones) and footer |
+  | `theme.js` | light and dark |
+  | `format.js` | `formatDate`, `formatDay`, `formatTime`, `formatCountdown`, `formatSpan`, `formatDuration` (`m:ss`) |
+  | `feedback.js` | inline messages, error mapping, `refuseNonStaff`, toasts (an `aria-live` region), the native `<dialog>` helper that returns focus |
+
 - **`icons.js`** draws the outline icons as inline SVG, built with DOM calls. No icon font and no
   network request. Static pages mark a spot with `data-icon="name"`.
 - **Admin pages** call `refuseNonStaff()`. A non-staff visitor sees "Page introuvable", then goes
@@ -108,7 +114,7 @@ Re-run `node frontend/scripts/make-tokens.mjs` only when the seed or the scheme 
 
 | Check | Command | What it covers |
 |---|---|---|
-| Unit tests | `npm test` (in `frontend/`) | `api.js`: Bearer, renewal, sign-out, error mapping, no `fetch` in pages. `i18n.js`, `ui.js` helpers (dates, countdown), `session.js`, `password.js` (the five password rules), and that every page's stylesheets and scripts exist |
+| Unit tests | `npm test` (in `frontend/`) | `api.js`: Bearer, renewal, sign-out, error mapping, no `fetch` in pages. `i18n.js`, `ui/format.js` (dates, countdown), `session.js`, `password.js` (the five password rules), and that every page's stylesheets and scripts exist |
 | Keys | `npm run i18n` (in `frontend/`) | Keys used in code and pages exist in both locales |
 | Tokens | `node frontend/scripts/make-tokens.mjs` | Contrast of every text pair |
 | Gate | `make check` | Repository lint and tests (the frontend is not part of the Python tests) |

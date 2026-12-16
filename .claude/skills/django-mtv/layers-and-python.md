@@ -2,100 +2,51 @@
 
 *Where code belongs, and how to write it. Part of the `django-mtv` skill.*
 
-Clean architecture for a small MTV app first, then the Python conventions the Ruff config enforces.
-The core Django patterns are in `SKILL.md`.
+Where code goes first, then the Python conventions the Ruff config enforces. The core Django
+patterns are in `SKILL.md`. Folders and names are in `docs/ARCHITECTURE.md`, "Naming and placement".
 
-
-## Clean architecture, Django-sized (pykaraoke)
-
-This is a small MTV app for a private karaoke night. Full hexagonal architecture would cost more
-than it returns here. The rule is **one thin service layer, and nothing else**. The decision and
-its reasons are in `docs/ARCHITECTURE.md`. Current files: `karaoke/services.py`,
-`karaoke/exceptions.py`, `karaoke/managers.py`, all still stubs until Milestone 2.
-
-### The layers
+## Ports and adapters
 
 ```mermaid
 flowchart LR
-  T[Template] --> V[View]
-  V --> F[Form]
-  V --> S["services.py<br/>business rules"]
-  S --> M["Model + QuerySet<br/>data + invariants"]
-  M --> DB[(PostgreSQL)]
+  V[view] --> C[composition] --> U[use case]
+  U --> P[port]
+  A[adapter] -.implements.-> P
+  U --> D[domain]
 ```
 
-Dependencies point right. A model never imports a view. `services.py` never imports
-`HttpRequest`.
-
-### Where does it go?
-
-| The logic is... | It belongs in | Example |
-|---|---|---|
-| A fact about **one** object | model method or property | `event.is_open` |
-| A **reusable query** | custom QuerySet method | `Participant.objects.confirmed()` |
-| A **database invariant** | `Meta.constraints` | one pseudo per event |
-| **Shape** of user input | form `clean_*` | pseudo ≥ 2 chars |
-| A **rule spanning objects**, or a state change with side effects | `services.py` | `reserve_seat()` promotes from the waiting list and sends the confirmation |
-| **HTTP** concerns: status, redirect, messages, session | view | POST/Redirect/GET |
-| **Presentation** | template / template tag | date formatting |
-
-Fast test: *could this rule be true in a CLI command with no browser?* If yes → service or model.
-If no → view.
-
-### The service layer
+### A use case
 
 ```python
-# karaoke/services.py
-def reserve_seat(event: KaraokeEvent, pseudo: str, full_name: str) -> Participant:
-    """Reserve a seat, or join the waiting list when the event is full."""
-    if not event.is_open:
-        raise EventClosedError(event.pk)
+@dataclass(frozen=True)
+class UnbanParticipantCommand:
+    participant_id: uuid.UUID
+    event_id: uuid.UUID | None
 
-    status = Participant.Status.CONFIRMED if event.seats_left > 0 else Participant.Status.WAITING
-    participant = Participant.objects.create(
-        event=event, pseudo=pseudo, full_name=full_name, status=status
-    )
-    notifications.send_confirmation(participant)
-    return participant
+
+class UnbanParticipantUseCase:
+    def __init__(self, bans: BanRepository):
+        self._bans = bans
+
+    def execute(self, command: UnbanParticipantCommand) -> None:
+        if not self._bans.remove(command.participant_id, command.event_id):
+            raise BanNotFound(str(command.participant_id))
 ```
 
-Rules for `services.py`:
-- Takes and returns **domain objects**, never `request`, never `QueryDict`, never `form`.
-- Raises domain exceptions (`KaraokeError` subclasses, see the Errors section below). Never returns
-  `None` to mean failure.
-- Wraps multi-write operations in `transaction.atomic()`.
-- Is the **only** place the view calls for a state change.
+Rules:
+- Ports come in through `__init__`, one command or query goes into `execute`.
+- Takes and returns domain objects or its own small dataclasses, never `request` or a serializer.
+- Raises `KaraokeError` subclasses. Never returns `None` or `False` to mean failure.
+- Transactions are set in `composition.py`, so the use case imports no Django.
+- A use case does not call another use case. Shared steps are functions in `*_checks.py`.
 
-### When NOT to abstract
+### Keep it simple
 
-The strongest signal that this project is being over-engineered:
-
-- ❌ A `repositories.py` wrapping the ORM. Django's ORM **is** the repository.
-- ❌ A `UseCase` class with a single `execute()` method. That is a function with extra steps.
-- ❌ Interfaces / ABCs with exactly one implementation.
-- ❌ DTOs mirroring models field-for-field.
-- ❌ A `domain/` package separate from `models.py` in an app this size.
-
-Rule of three: extract on the **third** repetition, not the first. Two similar blocks are a
-coincidence; three are a pattern.
-
-### When a view gets long
-
-Diagnose before refactoring:
-
-1. Is it doing more than one HTTP thing? → split into two views/URLs.
-2. Is it computing something for the template? → model property or context helper.
-3. Is it applying a business rule? → move to `services.py`.
-4. Is it just a long form + render? → that is fine, leave it.
-
-### Migration path (documented, not built)
-
-If this app ever grows past ~15 models or gains a second delivery channel (an API, a bot), the
-next step is one package per bounded context (`events/`, `songs/`). Still Django apps, still
-this same service layer. Do not pre-build it.
+- No base `UseCase` class, no abstract class for inbound ports, no DI library.
+- A port exists for something outside the core: storage, network, hashing, tokens.
+- Rule of three for helpers: extract on the third repetition.
 
 ---
-
 
 ## Python standards (pykaraoke)
 
@@ -126,18 +77,18 @@ Read it top to bottom: guard clauses first, happy path last, one return type.
 
 | Thing    | Convention               | Example                |
 |----------|--------------------------|------------------------|
-| Module   | `snake_case`, singular   | `services.py`          |
+| Module   | `snake_case`, suffix     | `song_entity.py`       |
 | Class    | `PascalCase`             | `SongRequest`          |
 | Function | `snake_case`, verb first | `cancel_reservation`   |
 | Boolean  | `is_` / `has_` / `can_`  | `is_open`, `has_seat`  |
 | Constant | `UPPER_SNAKE`            | `MAX_SONGS_PER_PERSON` |
 | Private  | leading `_`              | `_build_token`         |
 
-Never abbreviate: `entities.py`, not `part`. Never `data`, `info`, `obj`, `tmp` as a name.
+Never abbreviate: `participation`, not `part`. Never `data`, `info`, `obj`, `tmp` as a name.
 
 ### Errors
 
-Domain failures get their own exception class in the app's `exceptions.py`:
+Domain failures get their own exception class in `domain/<context>/exceptions/`:
 
 ```python
 class KaraokeError(Exception):

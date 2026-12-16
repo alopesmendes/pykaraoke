@@ -12,28 +12,35 @@ subclassing. Plain functions and fixtures.
 
 ```
 tests/
-  conftest.py              # shared fixtures, pytest-env throwaway settings
-  factories.py             # factory-boy factories, one per model
-  test_smoke.py            # settings load, system checks pass
-  test_factories.py        # factories build valid instances
-  test_base_template.py    # base.html shell: toaster, modal, i18n
-  interface/               # operational endpoints: health, api docs
-  karaoke/                 # planned from Milestone 2: models, forms, services, views
+  conftest.py        # shared fixtures
+  factories.py       # factory-boy factories
+  fakes/             # fake_<port>.py under repositories/, gateways/, security/; builders/
+  domain/            # no database
+  application/       # no database: use cases run against fakes
+  adapters/          # inbound/api/ and outbound/db|security|external/
 ```
 
-Mirror the source tree. One test module per source module.
+The folders mirror the source. `test_<source file name>.py`, so `add_song_use_case.py` is tested
+by `test_add_song_use_case.py`. API tests cover a flow across views and are named for it
+(`test_bans_api.py`). Every test folder has an `__init__.py`.
 
 ## Naming
 
-`test_<unit>_<condition>_<expected>`:
+`test_<what happens>[_when_<condition>]`, readable as a sentence:
 
 ```python
-def test_reserve_seat_when_event_full_puts_participant_on_waiting_list(): ...
-def test_sign_up_form_rejects_pseudo_shorter_than_two_chars(): ...
-def test_overview_view_with_invalid_token_returns_404(): ...
+def test_sign_up_is_refused_when_the_event_is_closed(): ...
+def test_banning_the_same_scope_twice_is_refused(): ...
+def test_non_admin_gets_404_on_admin_routes(): ...
 ```
 
 The name is the spec. If you cannot name it this way, you do not know what you are testing.
+
+## Fakes
+
+A fake is a working in-memory implementation of a port, one class per file, and it subclasses the
+port. A new port method needs the fake and the real adapter. Prefer a fake to a mock. Shared setup
+functions go in `tests/fakes/builders/`, not copied between test files.
 
 ## Fixtures vs factories
 
@@ -69,13 +76,12 @@ def test_overview_does_not_n_plus_one(client, django_assert_num_queries, event):
 
 ## What to test, per layer
 
-| Layer    | Test                                                       | Skip                          |
-|----------|------------------------------------------------------------|-------------------------------|
-| Model    | constraints, custom QuerySet methods, computed properties  | plain field declarations      |
-| Form     | each `clean_*` rule, the error message text                | Django's own field validation |
-| Service  | every business rule and every raised domain exception      | ORM plumbing                  |
-| View     | status code, redirect target, template used, access gating | HTML markup details           |
-| Template | only via view tests asserting a string is present          | rendering internals           |
+| Layer            | Test                                             | Skip                          |
+|------------------|--------------------------------------------------|-------------------------------|
+| Domain           | every rule, every boundary                       | plain dataclass fields        |
+| Use case         | every refusal and every raised domain exception  | the adapters behind the ports |
+| Outbound adapter | mapping, constraints, query counts               | Django's own behaviour        |
+| API              | status code, body, access gating                 | rules already tested above    |
 
 Do not test Django. Test **your** rules.
 
@@ -83,7 +89,7 @@ Do not test Django. Test **your** rules.
 
 The floor is `fail_under = 70` in `[tool.coverage.report]` in `pyproject.toml`. CI runs
 `pytest --cov` in the TEST job of `ci.yml`; locally, `make cov`. Coverage is a floor, not a target. A green 70%
-with the service layer untested is a failing test suite. `htmlcov/` is gitignored; open it when a
+with the use cases untested is a failing test suite. `htmlcov/` is gitignored; open it when a
 number looks wrong.
 
 ## Speed
