@@ -5,6 +5,7 @@ from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
 from django.db.models.functions import Lower
 
+from adapters.outbound.db.karaoke.mappers.participant_mapper import to_participant_entity
 from adapters.outbound.db.karaoke.models.participant_model import ParticipantModel
 from application.karaoke.ports.repositories.participant_repository import ParticipantRepository
 from domain.karaoke.entities.participant_entity import Participant
@@ -43,27 +44,14 @@ class DjangoParticipantRepository(ParticipantRepository):
             return None
         user = get_user_model().objects.get(username=str(person.id))
         return (
-            Participant(
-                id=person.id,
-                fullname=person.fullname,
-                pseudo=person.pseudo,
-                created_at=person.created_at,
-            ),
+            to_participant_entity(person),
             user.password,
         )
 
     @classmethod
     def get_many(cls, participant_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, Participant]:
         people = ParticipantModel.objects.filter(id__in=list(participant_ids))
-        return {
-            person.id: Participant(
-                id=person.id,
-                fullname=person.fullname,
-                pseudo=person.pseudo,
-                created_at=person.created_at,
-            )
-            for person in people
-        }
+        return {person.id: to_participant_entity(person) for person in people}
 
     @classmethod
     def grant_staff(cls, pseudo: str) -> bool:

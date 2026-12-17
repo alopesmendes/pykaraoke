@@ -45,12 +45,12 @@ the outside world is in `adapters/`. Dependencies point inward.
 | Domain            | `domain/<context>/`                    | Python standard library only            | entities, rules, exceptions       |
 | Application       | `application/<context>/`               | domain                                  | use cases, outbound ports         |
 | Inbound adapters  | `adapters/inbound/api/`                | application, domain, Django, DRF        | views, serializers, urls          |
-| Outbound adapters | `adapters/outbound/{db,security,external}/` | application, domain, Django, SDKs  | models, repositories, gateways    |
+| Outbound adapters | `adapters/outbound/{db,security,external}/` | application, domain, Django, SDKs  | models, mappers, repositories     |
 | Wiring            | `pykaraoke/composition.py`             | everything                              | builds use cases, transactions    |
 
 1. **Domain and application import no Django and no DRF**, and nothing from `adapters/`.
 2. **A use case receives its ports in `__init__`** and does one thing in `execute`.
-3. **Outbound adapters map, they do not decide.** Repositories translate rows to entities.
+3. **Outbound adapters map, they do not decide.** Mappers translate rows to entities, repositories query.
 4. **Inbound adapters translate, they do not decide.** A view parses input, calls one function of
    `composition`, and renders the result. No business rule and no ORM query.
 5. **The frontend decides no business rules.** A client may check input for UX, but the rule is
@@ -70,6 +70,7 @@ the outside world is in `adapters/`. Dependencies point inward.
 | Use case       | `application/<context>/use_cases/<feature>/add_song_use_case.py` | `AddSongUseCase`, `AddSongCommand` |
 | ORM model      | `adapters/outbound/db/<context>/models/song_model.py` | `SongModel`                       |
 | Adapter        | `.../repositories/django_song_repository.py`  | `DjangoSongRepository`                    |
+| Row mapper     | `.../mappers/song_mapper.py`                  | `to_song_entity()`                        |
 | API files      | `song_views.py`, `song_serializers.py`, `song_responses.py`, `song_mapper.py` | one file per resource |
 | Test           | `test_add_song_use_case.py`                   | `test_<what happens>[_when_<condition>]`  |
 | Fake           | `tests/fakes/repositories/fake_song_repository.py` | `FakeSongRepository`                 |
@@ -140,7 +141,7 @@ pykaraoke/                   # repository root
         use_cases/<feature>/ one file per use case
     adapters/
         inbound/api/         <context>/{views,serializers,responses,mappers}/, urls.py
-        outbound/            db/<context>/{models,repositories}/, security/, external/
+        outbound/            db/<context>/{models,mappers,repositories}/, security/, external/
     tests/                   domain/  application/  adapters/  fakes/
     frontend/                static pages and ES modules
     docs/                    # the files in Docs

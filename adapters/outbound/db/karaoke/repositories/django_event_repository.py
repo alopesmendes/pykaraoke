@@ -1,21 +1,10 @@
 import uuid
 from collections.abc import Iterable
 
+from adapters.outbound.db.karaoke.mappers.event_mapper import to_event_entity
 from adapters.outbound.db.karaoke.models.event_model import EventModel
 from application.karaoke.ports.repositories.event_repository import EventRepository
 from domain.karaoke.entities.event_entity import Event
-
-
-def _event_to_entity(row: EventModel) -> Event:
-    return Event(
-        id=row.id,
-        title=row.title,
-        place=row.place,
-        starts_at=row.starts_at,
-        capacity=row.capacity,
-        signup_deadline=row.signup_deadline,
-        duration_minutes=row.duration_minutes,
-    )
 
 
 class DjangoEventRepository(EventRepository):
@@ -43,13 +32,13 @@ class DjangoEventRepository(EventRepository):
     @classmethod
     def get(cls, event_id: uuid.UUID) -> Event | None:
         row = EventModel.objects.filter(id=event_id).first()
-        return None if row is None else _event_to_entity(row)
+        return None if row is None else to_event_entity(row)
 
     @classmethod
     def list_all(cls) -> list[Event]:
-        return [_event_to_entity(row) for row in EventModel.objects.all()]
+        return [to_event_entity(row) for row in EventModel.objects.all()]
 
     @classmethod
     def get_many(cls, event_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, Event]:
         rows = EventModel.objects.filter(id__in=list(event_ids))
-        return {row.id: _event_to_entity(row) for row in rows}
+        return {row.id: to_event_entity(row) for row in rows}

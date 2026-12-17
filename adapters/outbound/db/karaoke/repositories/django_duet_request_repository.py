@@ -3,20 +3,11 @@ from collections.abc import Iterable
 
 from django.db import IntegrityError, transaction
 
+from adapters.outbound.db.karaoke.mappers.duet_request_mapper import to_duet_request_entity
 from adapters.outbound.db.karaoke.models.duet_request_model import DuetRequestModel
 from application.karaoke.ports.repositories.duet_request_repository import DuetRequestRepository
-from domain.karaoke.entities.duet_request_entity import DuetRequest, DuetStatus
+from domain.karaoke.entities.duet_request_entity import DuetRequest
 from domain.karaoke.exceptions.duet_request_exceptions import DuetAlreadyRequested
-
-
-def _duet_to_entity(row: DuetRequestModel) -> DuetRequest:
-    return DuetRequest(
-        id=row.id,
-        song_id=row.song_id,
-        requester_id=row.requester_id,
-        status=DuetStatus(row.status),
-        created_at=row.created_at,
-    )
 
 
 class DjangoDuetRequestRepository(DuetRequestRepository):
@@ -42,7 +33,7 @@ class DjangoDuetRequestRepository(DuetRequestRepository):
     @classmethod
     def get(cls, request_id: uuid.UUID) -> DuetRequest | None:
         row = DuetRequestModel.objects.filter(id=request_id).first()
-        return None if row is None else _duet_to_entity(row)
+        return None if row is None else to_duet_request_entity(row)
 
     @classmethod
     def update(cls, request: DuetRequest) -> None:
@@ -51,7 +42,7 @@ class DjangoDuetRequestRepository(DuetRequestRepository):
     @classmethod
     def list_for_songs(cls, song_ids: Iterable[uuid.UUID]) -> list[DuetRequest]:
         rows = DuetRequestModel.objects.filter(song_id__in=list(song_ids))
-        return [_duet_to_entity(row) for row in rows]
+        return [to_duet_request_entity(row) for row in rows]
 
     @classmethod
     def delete_for_songs(cls, song_ids: Iterable[uuid.UUID]) -> None:

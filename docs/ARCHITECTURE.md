@@ -42,7 +42,7 @@ adapters/
       views/  serializers/  responses/  mappers/      # one file per resource
     health/  ping/  docs/  guards.py
   outbound/
-    db/karaoke/            # Django app: models/, repositories/, migrations/, management/
+    db/karaoke/            # Django app: models/, mappers/, repositories/, ...
     security/              # password hasher, token issuer
     external/              # song metadata gateway
 tests/                     # domain/, application/, adapters/ mirror the source; fakes/
@@ -70,6 +70,7 @@ apps would add import ceremony and buy nothing.
 | Its output, same file | | named after the thing: `EventRoster`, `Budget` |
 | Adapter | `<technology>_<port file>.py` | `DjangoSongRepository`, `HttpSongMetadataGateway` |
 | ORM model | `<name>_model.py` | `SongModel` |
+| Row mapper | `db/<context>/mappers/<resource>_mapper.py` | `to_song_entity()` |
 | API files | `<resource>_views.py`, `_serializers.py`, `_responses.py`, `_mapper.py` | `SongResponse`, `to_song_response()` |
 | Test file | `test_<source file name>.py` | API tests are named for the flow: `test_bans_api.py` |
 | Test function | | `test_<what happens>[_when_<condition>]` |
