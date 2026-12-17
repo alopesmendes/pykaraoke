@@ -1,9 +1,8 @@
 """A singer asks to sing a song together."""
 
 import uuid
-from dataclasses import dataclass
-from datetime import datetime
 
+from application.karaoke.commands.playlist.request_duet_command import RequestDuetCommand
 from application.karaoke.ports.repositories.ban_repository import BanRepository
 from application.karaoke.ports.repositories.duet_request_repository import DuetRequestRepository
 from application.karaoke.ports.repositories.event_repository import EventRepository
@@ -15,14 +14,6 @@ from domain.karaoke.exceptions.duet_request_exceptions import (
     CannotDuetOwnSong,
     DuetAlreadyRequested,
 )
-
-
-@dataclass(frozen=True)
-class RequestDuetCommand:
-    event_id: uuid.UUID
-    song_id: uuid.UUID
-    requester_id: uuid.UUID
-    now: datetime
 
 
 class RequestDuetUseCase:

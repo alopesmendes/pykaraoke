@@ -2,10 +2,8 @@ import uuid
 
 import pytest
 
-from application.karaoke.use_cases.events.get_profile_use_case import (
-    GetProfileQuery,
-    GetProfileUseCase,
-)
+from application.karaoke.queries.events.get_profile_query import GetProfileQuery
+from application.karaoke.use_cases.events.get_profile_use_case import GetProfileUseCase
 from domain.karaoke.entities.participant_entity import Participant
 from domain.karaoke.exceptions.participant_exceptions import ParticipantNotFound
 from tests.fakes.builders.playlist_builders import START

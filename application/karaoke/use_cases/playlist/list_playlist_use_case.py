@@ -2,25 +2,16 @@
 
 import uuid
 from dataclasses import dataclass
-from datetime import datetime
 
 from application.karaoke.ports.repositories.duet_request_repository import DuetRequestRepository
 from application.karaoke.ports.repositories.event_repository import EventRepository
 from application.karaoke.ports.repositories.participant_repository import ParticipantRepository
 from application.karaoke.ports.repositories.participation_repository import ParticipationRepository
 from application.karaoke.ports.repositories.song_repository import SongRepository
+from application.karaoke.queries.playlist.list_playlist_query import ListPlaylistQuery
 from application.karaoke.use_cases.playlist.playlist_checks import require_reader
 from domain.karaoke.entities.duet_request_entity import DuetStatus
 from domain.karaoke.entities.song_entity import Song
-
-
-@dataclass(frozen=True)
-class ListPlaylistQuery:
-    event_id: uuid.UUID
-    participant_id: uuid.UUID
-    now: datetime
-    page: int = 1
-    page_size: int = 20
 
 
 @dataclass(frozen=True)

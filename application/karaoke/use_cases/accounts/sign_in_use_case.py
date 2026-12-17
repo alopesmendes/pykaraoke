@@ -1,18 +1,11 @@
 """Check a pseudo and a password, and issue tokens."""
 
-from dataclasses import dataclass
-
+from application.karaoke.commands.accounts.sign_in_command import SignInCommand
 from application.karaoke.ports.repositories.ban_repository import BanRepository
 from application.karaoke.ports.repositories.participant_repository import ParticipantRepository
 from application.karaoke.ports.security.password_hasher import PasswordHasher
 from application.karaoke.ports.security.token_issuer import TokenIssuer, TokenPair
 from domain.karaoke.exceptions.participant_exceptions import InvalidCredentials
-
-
-@dataclass(frozen=True)
-class SignInCommand:
-    pseudo: str
-    password: str
 
 
 class SignInUseCase:

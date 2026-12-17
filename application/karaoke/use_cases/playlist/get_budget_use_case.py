@@ -1,21 +1,13 @@
 """A going participant reads their time budget."""
 
-import uuid
 from dataclasses import dataclass
-from datetime import datetime
 
 from application.karaoke.ports.repositories.event_repository import EventRepository
 from application.karaoke.ports.repositories.participation_repository import ParticipationRepository
 from application.karaoke.ports.repositories.song_repository import SongRepository
+from application.karaoke.queries.playlist.get_budget_query import GetBudgetQuery
 from application.karaoke.use_cases.playlist.playlist_checks import require_reader, singers_of
 from domain.karaoke.rules.playlist_rules import approx_songs, time_share_seconds, used_seconds
-
-
-@dataclass(frozen=True)
-class GetBudgetQuery:
-    event_id: uuid.UUID
-    participant_id: uuid.UUID
-    now: datetime
 
 
 @dataclass(frozen=True)

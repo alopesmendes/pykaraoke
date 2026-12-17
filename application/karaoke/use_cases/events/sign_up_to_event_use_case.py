@@ -1,9 +1,8 @@
 """A participant signs up to an event."""
 
 import uuid
-from dataclasses import dataclass
-from datetime import datetime
 
+from application.karaoke.commands.events.sign_up_to_event_command import SignUpToEventCommand
 from application.karaoke.ports.repositories.ban_repository import BanRepository
 from application.karaoke.ports.repositories.event_repository import EventRepository
 from application.karaoke.ports.repositories.participation_repository import ParticipationRepository
@@ -13,14 +12,6 @@ from domain.karaoke.entities.participation_entity import Intent, Participation, 
 from domain.karaoke.exceptions.ban_exceptions import BannedFromEvent
 from domain.karaoke.exceptions.participation_exceptions import AlreadySignedUp
 from domain.karaoke.rules.event_rules import check_invites_non_negative, has_room, seats_taken
-
-
-@dataclass(frozen=True)
-class SignUpToEventCommand:
-    event_id: uuid.UUID
-    participant_id: uuid.UUID
-    invites: int
-    now: datetime
 
 
 class SignUpToEventUseCase:

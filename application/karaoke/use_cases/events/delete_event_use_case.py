@@ -1,9 +1,6 @@
 """Admin deletes an event that has not started."""
 
-import uuid
-from dataclasses import dataclass
-from datetime import datetime
-
+from application.karaoke.commands.events.delete_event_command import DeleteEventCommand
 from application.karaoke.ports.repositories.ban_repository import BanRepository
 from application.karaoke.ports.repositories.duet_request_repository import DuetRequestRepository
 from application.karaoke.ports.repositories.event_repository import EventRepository
@@ -13,12 +10,6 @@ from application.karaoke.use_cases.events.event_checks import require_event
 from application.karaoke.use_cases.playlist.song_withdrawal import remove_playlist
 from domain.karaoke.exceptions.event_exceptions import EventStarted
 from domain.karaoke.rules.event_rules import is_closed
-
-
-@dataclass(frozen=True)
-class DeleteEventCommand:
-    event_id: uuid.UUID
-    now: datetime
 
 
 class DeleteEventUseCase:

@@ -25,11 +25,11 @@ from adapters.inbound.api.karaoke.serializers.song_serializers import (
     SongUpdateSerializer,
 )
 from adapters.inbound.api.karaoke.views.common_views import NO_STORE, refusal
-from application.karaoke.use_cases.playlist.add_song_use_case import AddSongCommand
-from application.karaoke.use_cases.playlist.delete_song_use_case import DeleteSongCommand
-from application.karaoke.use_cases.playlist.get_budget_use_case import GetBudgetQuery
-from application.karaoke.use_cases.playlist.list_playlist_use_case import ListPlaylistQuery
-from application.karaoke.use_cases.playlist.update_song_use_case import UpdateSongCommand
+from application.karaoke.commands.playlist.add_song_command import AddSongCommand
+from application.karaoke.commands.playlist.delete_song_command import DeleteSongCommand
+from application.karaoke.commands.playlist.update_song_command import UpdateSongCommand
+from application.karaoke.queries.playlist.get_budget_query import GetBudgetQuery
+from application.karaoke.queries.playlist.list_playlist_query import ListPlaylistQuery
 from domain.karaoke.exceptions.base_exceptions import KaraokeError
 from domain.karaoke.exceptions.song_exceptions import DurationRequired, SongAlreadyAdded
 from pykaraoke import composition

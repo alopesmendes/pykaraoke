@@ -1,7 +1,7 @@
 import pytest
 
+from application.karaoke.queries.events.get_own_participation_query import GetOwnParticipationQuery
 from application.karaoke.use_cases.events.get_own_participation_use_case import (
-    GetOwnParticipationQuery,
     GetOwnParticipationUseCase,
 )
 from domain.karaoke.exceptions.event_exceptions import EventClosed

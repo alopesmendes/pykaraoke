@@ -2,14 +2,10 @@ import uuid
 
 import pytest
 
-from application.karaoke.use_cases.playlist.answer_duet_use_case import (
-    AnswerDuetCommand,
-    AnswerDuetUseCase,
-)
-from application.karaoke.use_cases.playlist.request_duet_use_case import (
-    RequestDuetCommand,
-    RequestDuetUseCase,
-)
+from application.karaoke.commands.playlist.answer_duet_command import AnswerDuetCommand
+from application.karaoke.commands.playlist.request_duet_command import RequestDuetCommand
+from application.karaoke.use_cases.playlist.answer_duet_use_case import AnswerDuetUseCase
+from application.karaoke.use_cases.playlist.request_duet_use_case import RequestDuetUseCase
 from domain.karaoke.entities.duet_request_entity import DuetStatus
 from domain.karaoke.exceptions.duet_request_exceptions import DuetRequestNotFound
 from domain.karaoke.exceptions.song_exceptions import NotSongOwner

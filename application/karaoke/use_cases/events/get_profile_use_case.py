@@ -1,18 +1,10 @@
 """Who the caller is."""
 
-import uuid
 from dataclasses import dataclass
 
 from application.karaoke.ports.repositories.participant_repository import ParticipantRepository
+from application.karaoke.queries.events.get_profile_query import GetProfileQuery
 from domain.karaoke.exceptions.participant_exceptions import ParticipantNotFound
-
-
-@dataclass(frozen=True)
-class GetProfileQuery:
-    """`is_staff` comes from the signed-in user, not from the database."""
-
-    participant_id: uuid.UUID
-    is_staff: bool
 
 
 @dataclass(frozen=True)

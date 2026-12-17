@@ -3,8 +3,9 @@
 import uuid
 from datetime import UTC, datetime, timedelta
 
+from application.karaoke.commands.playlist.add_song_command import AddSongCommand
 from application.karaoke.ports.gateways.song_metadata_gateway import SongMetadata
-from application.karaoke.use_cases.playlist.add_song_use_case import AddSongCommand, AddSongUseCase
+from application.karaoke.use_cases.playlist.add_song_use_case import AddSongUseCase
 from domain.karaoke.entities.event_entity import Event
 from domain.karaoke.entities.participant_entity import Participant
 from domain.karaoke.entities.participation_entity import Intent, Participation, Placement

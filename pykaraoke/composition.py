@@ -20,113 +20,84 @@ from adapters.outbound.db.karaoke.repositories.django_song_repository import Dja
 from adapters.outbound.external.http_song_metadata_gateway import HttpSongMetadataGateway
 from adapters.outbound.security.django_password_hasher import DjangoPasswordHasher
 from adapters.outbound.security.simple_jwt_token_issuer import SimpleJwtTokenIssuer
+from application.karaoke.commands.accounts.sign_in_command import SignInCommand
+from application.karaoke.commands.accounts.sign_up_command import SignUpCommand
+from application.karaoke.commands.events.ban_participant_command import BanParticipantCommand
+from application.karaoke.commands.events.create_event_command import CreateEventCommand
+from application.karaoke.commands.events.delete_event_command import DeleteEventCommand
+from application.karaoke.commands.events.override_placement_command import OverridePlacementCommand
+from application.karaoke.commands.events.place_due_events_command import PlaceDueEventsCommand
+from application.karaoke.commands.events.sign_up_to_event_command import SignUpToEventCommand
+from application.karaoke.commands.events.unban_participant_command import UnbanParticipantCommand
+from application.karaoke.commands.events.update_participation_command import (
+    UpdateParticipationCommand,
+)
+from application.karaoke.commands.playlist.add_song_command import AddSongCommand
+from application.karaoke.commands.playlist.answer_duet_command import AnswerDuetCommand
+from application.karaoke.commands.playlist.delete_song_command import DeleteSongCommand
+from application.karaoke.commands.playlist.request_duet_command import RequestDuetCommand
+from application.karaoke.commands.playlist.update_song_command import UpdateSongCommand
 from application.karaoke.ports.security.token_issuer import TokenPair
-from application.karaoke.use_cases.accounts.sign_in_use_case import SignInCommand, SignInUseCase
-from application.karaoke.use_cases.accounts.sign_up_use_case import (
-    SignUpCommand,
-    SignUpResult,
-    SignUpUseCase,
+from application.karaoke.queries.events.check_global_ban_query import CheckGlobalBanQuery
+from application.karaoke.queries.events.get_open_event_query import GetOpenEventQuery
+from application.karaoke.queries.events.get_own_participation_query import GetOwnParticipationQuery
+from application.karaoke.queries.events.get_participant_history_query import (
+    GetParticipantHistoryQuery,
 )
-from application.karaoke.use_cases.events.ban_participant_use_case import (
-    BanParticipantCommand,
-    BanParticipantUseCase,
-)
-from application.karaoke.use_cases.events.check_global_ban_use_case import (
-    CheckGlobalBanQuery,
-    CheckGlobalBanUseCase,
-)
-from application.karaoke.use_cases.events.create_event_use_case import (
-    CreateEventCommand,
-    CreateEventUseCase,
-)
-from application.karaoke.use_cases.events.delete_event_use_case import (
-    DeleteEventCommand,
-    DeleteEventUseCase,
-)
-from application.karaoke.use_cases.events.get_open_event_use_case import (
-    GetOpenEventQuery,
-    GetOpenEventUseCase,
-)
+from application.karaoke.queries.events.get_profile_query import GetProfileQuery
+from application.karaoke.queries.events.list_all_events_query import ListAllEventsQuery
+from application.karaoke.queries.events.list_event_roster_query import ListEventRosterQuery
+from application.karaoke.queries.events.list_open_events_query import ListOpenEventsQuery
+from application.karaoke.queries.playlist.get_budget_query import GetBudgetQuery
+from application.karaoke.queries.playlist.list_duet_inbox_query import ListDuetInboxQuery
+from application.karaoke.queries.playlist.list_playlist_query import ListPlaylistQuery
+from application.karaoke.use_cases.accounts.sign_in_use_case import SignInUseCase
+from application.karaoke.use_cases.accounts.sign_up_use_case import SignUpResult, SignUpUseCase
+from application.karaoke.use_cases.events.ban_participant_use_case import BanParticipantUseCase
+from application.karaoke.use_cases.events.check_global_ban_use_case import CheckGlobalBanUseCase
+from application.karaoke.use_cases.events.create_event_use_case import CreateEventUseCase
+from application.karaoke.use_cases.events.delete_event_use_case import DeleteEventUseCase
+from application.karaoke.use_cases.events.get_open_event_use_case import GetOpenEventUseCase
 from application.karaoke.use_cases.events.get_own_participation_use_case import (
-    GetOwnParticipationQuery,
     GetOwnParticipationUseCase,
 )
 from application.karaoke.use_cases.events.get_participant_history_use_case import (
-    GetParticipantHistoryQuery,
     GetParticipantHistoryUseCase,
     HistoryEntry,
 )
-from application.karaoke.use_cases.events.get_profile_use_case import (
-    GetProfileQuery,
-    GetProfileUseCase,
-    Profile,
-)
+from application.karaoke.use_cases.events.get_profile_use_case import GetProfileUseCase, Profile
 from application.karaoke.use_cases.events.list_all_events_use_case import (
     AdminEventRow,
-    ListAllEventsQuery,
     ListAllEventsUseCase,
 )
 from application.karaoke.use_cases.events.list_event_roster_use_case import (
     EventRoster,
-    ListEventRosterQuery,
     ListEventRosterUseCase,
 )
-from application.karaoke.use_cases.events.list_open_events_use_case import (
-    ListOpenEventsQuery,
-    ListOpenEventsUseCase,
-)
+from application.karaoke.use_cases.events.list_open_events_use_case import ListOpenEventsUseCase
 from application.karaoke.use_cases.events.override_placement_use_case import (
-    OverridePlacementCommand,
     OverridePlacementUseCase,
 )
-from application.karaoke.use_cases.events.place_due_events_use_case import (
-    PlaceDueEventsCommand,
-    PlaceDueEventsUseCase,
-)
-from application.karaoke.use_cases.events.sign_up_to_event_use_case import (
-    SignUpToEventCommand,
-    SignUpToEventUseCase,
-)
-from application.karaoke.use_cases.events.unban_participant_use_case import (
-    UnbanParticipantCommand,
-    UnbanParticipantUseCase,
-)
+from application.karaoke.use_cases.events.place_due_events_use_case import PlaceDueEventsUseCase
+from application.karaoke.use_cases.events.sign_up_to_event_use_case import SignUpToEventUseCase
+from application.karaoke.use_cases.events.unban_participant_use_case import UnbanParticipantUseCase
 from application.karaoke.use_cases.events.update_participation_use_case import (
-    UpdateParticipationCommand,
     UpdateParticipationUseCase,
 )
-from application.karaoke.use_cases.playlist.add_song_use_case import AddSongCommand, AddSongUseCase
-from application.karaoke.use_cases.playlist.answer_duet_use_case import (
-    AnswerDuetCommand,
-    AnswerDuetUseCase,
-)
-from application.karaoke.use_cases.playlist.delete_song_use_case import (
-    DeleteSongCommand,
-    DeleteSongUseCase,
-)
-from application.karaoke.use_cases.playlist.get_budget_use_case import (
-    Budget,
-    GetBudgetQuery,
-    GetBudgetUseCase,
-)
+from application.karaoke.use_cases.playlist.add_song_use_case import AddSongUseCase
+from application.karaoke.use_cases.playlist.answer_duet_use_case import AnswerDuetUseCase
+from application.karaoke.use_cases.playlist.delete_song_use_case import DeleteSongUseCase
+from application.karaoke.use_cases.playlist.get_budget_use_case import Budget, GetBudgetUseCase
 from application.karaoke.use_cases.playlist.list_duet_inbox_use_case import (
     DuetInboxItem,
-    ListDuetInboxQuery,
     ListDuetInboxUseCase,
 )
 from application.karaoke.use_cases.playlist.list_playlist_use_case import (
-    ListPlaylistQuery,
     ListPlaylistUseCase,
     PlaylistPage,
 )
-from application.karaoke.use_cases.playlist.request_duet_use_case import (
-    RequestDuetCommand,
-    RequestDuetUseCase,
-)
-from application.karaoke.use_cases.playlist.update_song_use_case import (
-    UpdateSongCommand,
-    UpdateSongUseCase,
-)
+from application.karaoke.use_cases.playlist.request_duet_use_case import RequestDuetUseCase
+from application.karaoke.use_cases.playlist.update_song_use_case import UpdateSongUseCase
 from domain.karaoke.entities.ban_entity import Ban
 from domain.karaoke.entities.duet_request_entity import DuetRequest
 from domain.karaoke.entities.event_entity import Event

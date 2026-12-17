@@ -1,9 +1,8 @@
 """A singer changes one of their songs."""
 
-import uuid
-from dataclasses import dataclass, replace
-from datetime import datetime
+from dataclasses import replace
 
+from application.karaoke.commands.playlist.update_song_command import UpdateSongCommand
 from application.karaoke.ports.gateways.song_metadata_gateway import SongMetadataGateway
 from application.karaoke.ports.repositories.ban_repository import BanRepository
 from application.karaoke.ports.repositories.event_repository import EventRepository
@@ -23,17 +22,6 @@ from domain.karaoke.rules.playlist_rules import (
     parse_song_url,
     used_seconds,
 )
-
-
-@dataclass(frozen=True)
-class UpdateSongCommand:
-    event_id: uuid.UUID
-    song_id: uuid.UUID
-    owner_id: uuid.UUID
-    now: datetime
-    url: str | None = None
-    duration_seconds: int | None = None
-    title: str | None = None
 
 
 class UpdateSongUseCase:

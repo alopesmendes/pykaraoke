@@ -1,9 +1,8 @@
 """Admin bans a participant."""
 
-import uuid
-from dataclasses import dataclass, replace
-from datetime import datetime
+from dataclasses import replace
 
+from application.karaoke.commands.events.ban_participant_command import BanParticipantCommand
 from application.karaoke.ports.repositories.ban_repository import BanRepository
 from application.karaoke.ports.repositories.duet_request_repository import DuetRequestRepository
 from application.karaoke.ports.repositories.event_repository import EventRepository
@@ -16,13 +15,6 @@ from domain.karaoke.entities.ban_entity import Ban
 from domain.karaoke.entities.event_entity import Event
 from domain.karaoke.entities.participation_entity import Intent, Placement
 from domain.karaoke.rules.event_rules import is_closed
-
-
-@dataclass(frozen=True)
-class BanParticipantCommand:
-    participant_id: uuid.UUID
-    event_id: uuid.UUID | None
-    now: datetime
 
 
 class BanParticipantUseCase:

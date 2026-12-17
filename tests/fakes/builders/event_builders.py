@@ -3,10 +3,8 @@
 import uuid
 from datetime import timedelta
 
-from application.karaoke.use_cases.events.sign_up_to_event_use_case import (
-    SignUpToEventCommand,
-    SignUpToEventUseCase,
-)
+from application.karaoke.commands.events.sign_up_to_event_command import SignUpToEventCommand
+from application.karaoke.use_cases.events.sign_up_to_event_use_case import SignUpToEventUseCase
 from domain.karaoke.entities.event_entity import Event
 from domain.karaoke.entities.participation_entity import Intent, Participation
 from tests.fakes.builders.playlist_builders import START

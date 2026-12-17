@@ -3,10 +3,8 @@ from datetime import timedelta
 
 import pytest
 
-from application.karaoke.use_cases.playlist.request_duet_use_case import (
-    RequestDuetCommand,
-    RequestDuetUseCase,
-)
+from application.karaoke.commands.playlist.request_duet_command import RequestDuetCommand
+from application.karaoke.use_cases.playlist.request_duet_use_case import RequestDuetUseCase
 from application.karaoke.use_cases.playlist.song_withdrawal import (
     remove_playlist,
     withdraw_if_not_singing,

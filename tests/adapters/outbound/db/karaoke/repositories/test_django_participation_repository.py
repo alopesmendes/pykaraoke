@@ -11,10 +11,8 @@ from adapters.outbound.db.karaoke.repositories.django_participant_repository imp
 from adapters.outbound.db.karaoke.repositories.django_participation_repository import (
     DjangoParticipationRepository,
 )
-from application.karaoke.use_cases.events.list_event_roster_use_case import (
-    ListEventRosterQuery,
-    ListEventRosterUseCase,
-)
+from application.karaoke.queries.events.list_event_roster_query import ListEventRosterQuery
+from application.karaoke.use_cases.events.list_event_roster_use_case import ListEventRosterUseCase
 from domain.karaoke.entities.event_entity import Event
 from domain.karaoke.entities.participation_entity import Intent, Participation, Placement
 from domain.karaoke.exceptions.participation_exceptions import AlreadySignedUp

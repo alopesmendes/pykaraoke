@@ -4,10 +4,8 @@ from datetime import timedelta
 
 import pytest
 
-from application.karaoke.use_cases.playlist.list_duet_inbox_use_case import (
-    ListDuetInboxQuery,
-    ListDuetInboxUseCase,
-)
+from application.karaoke.queries.playlist.list_duet_inbox_query import ListDuetInboxQuery
+from application.karaoke.use_cases.playlist.list_duet_inbox_use_case import ListDuetInboxUseCase
 from domain.karaoke.entities.duet_request_entity import DuetStatus
 from domain.karaoke.entities.event_entity import Event
 from domain.karaoke.exceptions.song_exceptions import NotSongOwner

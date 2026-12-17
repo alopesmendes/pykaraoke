@@ -1,9 +1,7 @@
 import uuid
 
-from application.karaoke.use_cases.events.list_event_roster_use_case import (
-    ListEventRosterQuery,
-    ListEventRosterUseCase,
-)
+from application.karaoke.queries.events.list_event_roster_query import ListEventRosterQuery
+from application.karaoke.use_cases.events.list_event_roster_use_case import ListEventRosterUseCase
 from domain.karaoke.entities.participant_entity import Participant
 from tests.fakes.builders.event_builders import add_big_event, join_event
 from tests.fakes.builders.playlist_builders import AFTER_DEADLINE, BEFORE_DEADLINE, START

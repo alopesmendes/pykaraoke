@@ -2,18 +2,13 @@
 
 import uuid
 from dataclasses import dataclass
-from datetime import datetime
 
 from application.karaoke.ports.repositories.event_repository import EventRepository
 from application.karaoke.ports.repositories.participation_repository import ParticipationRepository
+from application.karaoke.queries.events.list_all_events_query import ListAllEventsQuery
 from domain.karaoke.entities.event_entity import Event
 from domain.karaoke.entities.participation_entity import Participation
 from domain.karaoke.rules.event_rules import is_closed, seats_taken
-
-
-@dataclass(frozen=True)
-class ListAllEventsQuery:
-    now: datetime
 
 
 @dataclass(frozen=True)

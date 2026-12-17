@@ -28,16 +28,12 @@ from adapters.inbound.api.karaoke.serializers.participation_serializers import (
     RosterSerializer,
 )
 from adapters.inbound.api.karaoke.views.common_views import NO_STORE, refusal
-from application.karaoke.use_cases.events.get_own_participation_use_case import (
-    GetOwnParticipationQuery,
-)
-from application.karaoke.use_cases.events.override_placement_use_case import (
-    OverridePlacementCommand,
-)
-from application.karaoke.use_cases.events.sign_up_to_event_use_case import SignUpToEventCommand
-from application.karaoke.use_cases.events.update_participation_use_case import (
+from application.karaoke.commands.events.override_placement_command import OverridePlacementCommand
+from application.karaoke.commands.events.sign_up_to_event_command import SignUpToEventCommand
+from application.karaoke.commands.events.update_participation_command import (
     UpdateParticipationCommand,
 )
+from application.karaoke.queries.events.get_own_participation_query import GetOwnParticipationQuery
 from domain.karaoke.entities.participation_entity import Intent, Placement
 from domain.karaoke.exceptions.base_exceptions import KaraokeError
 from pykaraoke import composition

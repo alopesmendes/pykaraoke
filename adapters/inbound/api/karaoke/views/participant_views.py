@@ -20,7 +20,7 @@ from adapters.inbound.api.karaoke.serializers.participant_serializers import (
     ProfileSerializer,
 )
 from adapters.inbound.api.karaoke.views.common_views import NO_STORE, refusal
-from application.karaoke.use_cases.events.get_profile_use_case import GetProfileQuery
+from application.karaoke.queries.events.get_profile_query import GetProfileQuery
 from domain.karaoke.exceptions.base_exceptions import KaraokeError
 from pykaraoke import composition
 

@@ -18,12 +18,14 @@ flowchart LR
 ### A use case
 
 ```python
+# commands/events/unban_participant_command.py
 @dataclass(frozen=True)
 class UnbanParticipantCommand:
     participant_id: uuid.UUID
     event_id: uuid.UUID | None
 
 
+# use_cases/events/unban_participant_use_case.py
 class UnbanParticipantUseCase:
     def __init__(self, bans: BanRepository):
         self._bans = bans
@@ -35,6 +37,7 @@ class UnbanParticipantUseCase:
 
 Rules:
 - Ports come in through `__init__`, one command or query goes into `execute`.
+- Its command or query has its own file. Output dataclasses stay with the use case.
 - Takes and returns domain objects or its own small dataclasses, never `request` or a serializer.
 - Raises `KaraokeError` subclasses. Never returns `None` or `False` to mean failure.
 - Transactions are set in `composition.py`, so the use case imports no Django.

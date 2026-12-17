@@ -1,9 +1,7 @@
 import pytest
 
-from application.karaoke.use_cases.playlist.update_song_use_case import (
-    UpdateSongCommand,
-    UpdateSongUseCase,
-)
+from application.karaoke.commands.playlist.update_song_command import UpdateSongCommand
+from application.karaoke.use_cases.playlist.update_song_use_case import UpdateSongUseCase
 from domain.karaoke.entities.song_entity import SongProvider
 from domain.karaoke.exceptions.song_exceptions import NotSongOwner, SongAlreadyAdded
 from tests.fakes.builders.playlist_builders import (

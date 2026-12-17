@@ -23,8 +23,8 @@ from adapters.inbound.api.karaoke.serializers.event_serializers import (
     EventSerializer,
 )
 from adapters.inbound.api.karaoke.views.common_views import NO_STORE, refusal
-from application.karaoke.use_cases.events.create_event_use_case import CreateEventCommand
-from application.karaoke.use_cases.events.delete_event_use_case import DeleteEventCommand
+from application.karaoke.commands.events.create_event_command import CreateEventCommand
+from application.karaoke.commands.events.delete_event_command import DeleteEventCommand
 from domain.karaoke.exceptions.base_exceptions import KaraokeError
 from pykaraoke import composition
 

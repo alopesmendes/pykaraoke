@@ -1,14 +1,7 @@
 """Used on every participant request, so a token issued before a ban stops working."""
 
-import uuid
-from dataclasses import dataclass
-
 from application.karaoke.ports.repositories.ban_repository import BanRepository
-
-
-@dataclass(frozen=True)
-class CheckGlobalBanQuery:
-    participant_id: uuid.UUID
+from application.karaoke.queries.events.check_global_ban_query import CheckGlobalBanQuery
 
 
 class CheckGlobalBanUseCase:

@@ -2,14 +2,10 @@ import uuid
 
 import pytest
 
-from application.karaoke.use_cases.events.ban_participant_use_case import (
-    BanParticipantCommand,
-    BanParticipantUseCase,
-)
-from application.karaoke.use_cases.events.unban_participant_use_case import (
-    UnbanParticipantCommand,
-    UnbanParticipantUseCase,
-)
+from application.karaoke.commands.events.ban_participant_command import BanParticipantCommand
+from application.karaoke.commands.events.unban_participant_command import UnbanParticipantCommand
+from application.karaoke.use_cases.events.ban_participant_use_case import BanParticipantUseCase
+from application.karaoke.use_cases.events.unban_participant_use_case import UnbanParticipantUseCase
 from domain.karaoke.entities.participation_entity import Placement
 from domain.karaoke.exceptions.ban_exceptions import BanNotFound
 from tests.fakes.builders.event_builders import add_big_event, join_event

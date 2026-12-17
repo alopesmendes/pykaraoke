@@ -2,14 +2,10 @@ from datetime import timedelta
 
 import pytest
 
-from application.karaoke.use_cases.playlist.delete_song_use_case import (
-    DeleteSongCommand,
-    DeleteSongUseCase,
-)
-from application.karaoke.use_cases.playlist.request_duet_use_case import (
-    RequestDuetCommand,
-    RequestDuetUseCase,
-)
+from application.karaoke.commands.playlist.delete_song_command import DeleteSongCommand
+from application.karaoke.commands.playlist.request_duet_command import RequestDuetCommand
+from application.karaoke.use_cases.playlist.delete_song_use_case import DeleteSongUseCase
+from application.karaoke.use_cases.playlist.request_duet_use_case import RequestDuetUseCase
 from domain.karaoke.exceptions.song_exceptions import NotSongOwner, SongNotFound
 from tests.fakes.builders.playlist_builders import (
     BEFORE_DEADLINE,

@@ -1,5 +1,5 @@
+from application.karaoke.commands.events.override_placement_command import OverridePlacementCommand
 from application.karaoke.use_cases.events.override_placement_use_case import (
-    OverridePlacementCommand,
     OverridePlacementUseCase,
 )
 from domain.karaoke.entities.participation_entity import Placement

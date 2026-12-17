@@ -1,7 +1,7 @@
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from application.karaoke.use_cases.events.place_due_events_use_case import PlaceDueEventsCommand
+from application.karaoke.commands.events.place_due_events_command import PlaceDueEventsCommand
 from pykaraoke import composition
 
 

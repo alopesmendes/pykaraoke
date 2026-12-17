@@ -1,17 +1,10 @@
 """Placement at the sign-up deadline."""
 
-from dataclasses import dataclass
-from datetime import datetime
-
+from application.karaoke.commands.events.place_due_events_command import PlaceDueEventsCommand
 from application.karaoke.ports.repositories.event_repository import EventRepository
 from application.karaoke.ports.repositories.participation_repository import ParticipationRepository
 from application.karaoke.use_cases.events.event_checks import place_waiting
 from domain.karaoke.rules.event_rules import is_closed
-
-
-@dataclass(frozen=True)
-class PlaceDueEventsCommand:
-    now: datetime
 
 
 class PlaceDueEventsUseCase:

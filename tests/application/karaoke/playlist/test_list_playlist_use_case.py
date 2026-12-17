@@ -2,18 +2,12 @@ from datetime import timedelta
 
 import pytest
 
-from application.karaoke.use_cases.playlist.answer_duet_use_case import (
-    AnswerDuetCommand,
-    AnswerDuetUseCase,
-)
-from application.karaoke.use_cases.playlist.list_playlist_use_case import (
-    ListPlaylistQuery,
-    ListPlaylistUseCase,
-)
-from application.karaoke.use_cases.playlist.request_duet_use_case import (
-    RequestDuetCommand,
-    RequestDuetUseCase,
-)
+from application.karaoke.commands.playlist.answer_duet_command import AnswerDuetCommand
+from application.karaoke.commands.playlist.request_duet_command import RequestDuetCommand
+from application.karaoke.queries.playlist.list_playlist_query import ListPlaylistQuery
+from application.karaoke.use_cases.playlist.answer_duet_use_case import AnswerDuetUseCase
+from application.karaoke.use_cases.playlist.list_playlist_use_case import ListPlaylistUseCase
+from application.karaoke.use_cases.playlist.request_duet_use_case import RequestDuetUseCase
 from domain.karaoke.entities.duet_request_entity import DuetStatus
 from domain.karaoke.entities.participation_entity import Intent, Placement
 from domain.karaoke.exceptions.participation_exceptions import ParticipationNotFound

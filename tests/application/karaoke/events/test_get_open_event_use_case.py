@@ -1,9 +1,7 @@
 import pytest
 
-from application.karaoke.use_cases.events.get_open_event_use_case import (
-    GetOpenEventQuery,
-    GetOpenEventUseCase,
-)
+from application.karaoke.queries.events.get_open_event_query import GetOpenEventQuery
+from application.karaoke.use_cases.events.get_open_event_use_case import GetOpenEventUseCase
 from domain.karaoke.exceptions.event_exceptions import EventClosed
 from tests.fakes.builders.event_builders import add_big_event
 from tests.fakes.builders.playlist_builders import AFTER_START

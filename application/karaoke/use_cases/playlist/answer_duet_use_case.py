@@ -1,9 +1,8 @@
 """An owner accepts or declines a duet request."""
 
-import uuid
-from dataclasses import dataclass, replace
-from datetime import datetime
+from dataclasses import replace
 
+from application.karaoke.commands.playlist.answer_duet_command import AnswerDuetCommand
 from application.karaoke.ports.repositories.duet_request_repository import DuetRequestRepository
 from application.karaoke.ports.repositories.event_repository import EventRepository
 from application.karaoke.ports.repositories.song_repository import SongRepository
@@ -11,15 +10,6 @@ from application.karaoke.use_cases.events.event_checks import require_open_event
 from domain.karaoke.entities.duet_request_entity import DuetRequest, DuetStatus
 from domain.karaoke.exceptions.duet_request_exceptions import DuetRequestNotFound, InvalidDuetAnswer
 from domain.karaoke.exceptions.song_exceptions import NotSongOwner
-
-
-@dataclass(frozen=True)
-class AnswerDuetCommand:
-    event_id: uuid.UUID
-    request_id: uuid.UUID
-    owner_id: uuid.UUID
-    status: DuetStatus
-    now: datetime
 
 
 class AnswerDuetUseCase:

@@ -1,12 +1,12 @@
 import uuid
 from datetime import timedelta
 
-from application.karaoke.use_cases.events.place_due_events_use_case import (
-    PlaceDueEventsCommand,
-    PlaceDueEventsUseCase,
-)
-from application.karaoke.use_cases.events.update_participation_use_case import (
+from application.karaoke.commands.events.place_due_events_command import PlaceDueEventsCommand
+from application.karaoke.commands.events.update_participation_command import (
     UpdateParticipationCommand,
+)
+from application.karaoke.use_cases.events.place_due_events_use_case import PlaceDueEventsUseCase
+from application.karaoke.use_cases.events.update_participation_use_case import (
     UpdateParticipationUseCase,
 )
 from domain.karaoke.entities.participation_entity import Intent, Placement

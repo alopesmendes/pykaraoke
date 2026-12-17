@@ -2,11 +2,10 @@ import uuid
 
 import pytest
 
-from application.karaoke.use_cases.accounts.sign_up_use_case import SignUpCommand, SignUpUseCase
-from application.karaoke.use_cases.events.sign_up_to_event_use_case import (
-    SignUpToEventCommand,
-    SignUpToEventUseCase,
-)
+from application.karaoke.commands.accounts.sign_up_command import SignUpCommand
+from application.karaoke.commands.events.sign_up_to_event_command import SignUpToEventCommand
+from application.karaoke.use_cases.accounts.sign_up_use_case import SignUpUseCase
+from application.karaoke.use_cases.events.sign_up_to_event_use_case import SignUpToEventUseCase
 from domain.karaoke.entities.participation_entity import Intent, Placement
 from domain.karaoke.exceptions.event_exceptions import EventClosed, EventNotFound
 from domain.karaoke.exceptions.participant_exceptions import InvalidParticipantData, PseudoTaken

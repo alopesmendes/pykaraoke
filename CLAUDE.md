@@ -43,7 +43,7 @@ the outside world is in `adapters/`. Dependencies point inward.
 | Part              | Path                                   | May import                              | Holds                             |
 |-------------------|----------------------------------------|-----------------------------------------|-----------------------------------|
 | Domain            | `domain/<context>/`                    | Python standard library only            | entities, rules, exceptions       |
-| Application       | `application/<context>/`               | domain                                  | use cases, outbound ports         |
+| Application       | `application/<context>/`               | domain                                  | use cases, their inputs, ports    |
 | Inbound adapters  | `adapters/inbound/api/`                | application, domain, Django, DRF        | views, serializers, urls          |
 | Outbound adapters | `adapters/outbound/{db,security,external}/` | application, domain, Django, SDKs  | models, mappers, repositories     |
 | Wiring            | `pykaraoke/composition.py`             | everything                              | builds use cases, transactions    |
@@ -67,7 +67,8 @@ the outside world is in `adapters/`. Dependencies point inward.
 |----------------|-----------------------------------------------|-------------------------------------------|
 | Entity         | `domain/<context>/entities/song_entity.py`    | `Song`                                    |
 | Port           | `application/<context>/ports/repositories/song_repository.py` | `SongRepository`          |
-| Use case       | `application/<context>/use_cases/<feature>/add_song_use_case.py` | `AddSongUseCase`, `AddSongCommand` |
+| Use case       | `application/<context>/use_cases/<feature>/add_song_use_case.py` | `AddSongUseCase`                          |
+| Input          | `application/<context>/commands/<feature>/add_song_command.py`, or `queries/` | `AddSongCommand`, `GetBudgetQuery` |
 | ORM model      | `adapters/outbound/db/<context>/models/song_model.py` | `SongModel`                       |
 | Adapter        | `.../repositories/django_song_repository.py`  | `DjangoSongRepository`                    |
 | Row mapper     | `.../mappers/song_mapper.py`                  | `to_song_entity()`                        |
@@ -139,6 +140,7 @@ pykaraoke/                   # repository root
     application/<context>/
         ports/               repositories/  gateways/  security/
         use_cases/<feature>/ one file per use case
+        commands/<feature>/  queries/<feature>/   one file per input
     adapters/
         inbound/api/         <context>/{views,serializers,responses,mappers}/, urls.py
         outbound/            db/<context>/{models,mappers,repositories}/, security/, external/

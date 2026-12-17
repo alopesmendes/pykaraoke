@@ -7,15 +7,11 @@ from datetime import datetime
 from application.karaoke.ports.repositories.event_repository import EventRepository
 from application.karaoke.ports.repositories.participant_repository import ParticipantRepository
 from application.karaoke.ports.repositories.participation_repository import ParticipationRepository
+from application.karaoke.queries.events.list_event_roster_query import ListEventRosterQuery
 from application.karaoke.use_cases.events.event_checks import require_event
 from domain.karaoke.entities.event_entity import Event
 from domain.karaoke.entities.participation_entity import Intent, Placement
 from domain.karaoke.rules.event_rules import seats_taken
-
-
-@dataclass(frozen=True)
-class ListEventRosterQuery:
-    event_id: uuid.UUID
 
 
 @dataclass(frozen=True)

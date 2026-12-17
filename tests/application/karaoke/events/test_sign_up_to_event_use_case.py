@@ -3,18 +3,12 @@ from datetime import timedelta
 
 import pytest
 
-from application.karaoke.use_cases.events.ban_participant_use_case import (
-    BanParticipantCommand,
-    BanParticipantUseCase,
-)
-from application.karaoke.use_cases.events.sign_up_to_event_use_case import (
-    SignUpToEventCommand,
-    SignUpToEventUseCase,
-)
-from application.karaoke.use_cases.events.unban_participant_use_case import (
-    UnbanParticipantCommand,
-    UnbanParticipantUseCase,
-)
+from application.karaoke.commands.events.ban_participant_command import BanParticipantCommand
+from application.karaoke.commands.events.sign_up_to_event_command import SignUpToEventCommand
+from application.karaoke.commands.events.unban_participant_command import UnbanParticipantCommand
+from application.karaoke.use_cases.events.ban_participant_use_case import BanParticipantUseCase
+from application.karaoke.use_cases.events.sign_up_to_event_use_case import SignUpToEventUseCase
+from application.karaoke.use_cases.events.unban_participant_use_case import UnbanParticipantUseCase
 from domain.karaoke.exceptions.ban_exceptions import BannedFromEvent
 from domain.karaoke.exceptions.participation_exceptions import AlreadySignedUp, InvalidInvites
 from tests.fakes.builders.event_builders import add_big_event, join_event

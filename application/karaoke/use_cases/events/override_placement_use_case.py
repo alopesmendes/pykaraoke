@@ -1,25 +1,16 @@
 """Admin moves a participant to another placement."""
 
-import uuid
-from dataclasses import dataclass, replace
-from datetime import datetime
+from dataclasses import replace
 
+from application.karaoke.commands.events.override_placement_command import OverridePlacementCommand
 from application.karaoke.ports.repositories.duet_request_repository import DuetRequestRepository
 from application.karaoke.ports.repositories.event_repository import EventRepository
 from application.karaoke.ports.repositories.participation_repository import ParticipationRepository
 from application.karaoke.ports.repositories.song_repository import SongRepository
 from application.karaoke.use_cases.events.event_checks import require_event
 from application.karaoke.use_cases.playlist.song_withdrawal import withdraw_if_not_singing
-from domain.karaoke.entities.participation_entity import Participation, Placement
+from domain.karaoke.entities.participation_entity import Participation
 from domain.karaoke.exceptions.participation_exceptions import ParticipationNotFound
-
-
-@dataclass(frozen=True)
-class OverridePlacementCommand:
-    event_id: uuid.UUID
-    participant_id: uuid.UUID
-    placement: Placement
-    now: datetime
 
 
 class OverridePlacementUseCase:

@@ -1,9 +1,7 @@
 import pytest
 
-from application.karaoke.use_cases.playlist.request_duet_use_case import (
-    RequestDuetCommand,
-    RequestDuetUseCase,
-)
+from application.karaoke.commands.playlist.request_duet_command import RequestDuetCommand
+from application.karaoke.use_cases.playlist.request_duet_use_case import RequestDuetUseCase
 from domain.karaoke.entities.duet_request_entity import DuetStatus
 from domain.karaoke.entities.participation_entity import Placement
 from domain.karaoke.entities.song_entity import SongProvider

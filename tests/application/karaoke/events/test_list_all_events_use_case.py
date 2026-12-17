@@ -1,9 +1,7 @@
 from datetime import timedelta
 
-from application.karaoke.use_cases.events.list_all_events_use_case import (
-    ListAllEventsQuery,
-    ListAllEventsUseCase,
-)
+from application.karaoke.queries.events.list_all_events_query import ListAllEventsQuery
+from application.karaoke.use_cases.events.list_all_events_use_case import ListAllEventsUseCase
 from tests.fakes.builders.event_builders import add_big_event, join_event
 from tests.fakes.builders.playlist_builders import AFTER_DEADLINE, BEFORE_DEADLINE, START
 

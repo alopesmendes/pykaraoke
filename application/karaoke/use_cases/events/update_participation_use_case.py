@@ -1,9 +1,10 @@
 """A participant changes their intent or invites."""
 
-import uuid
-from dataclasses import dataclass, replace
-from datetime import datetime
+from dataclasses import replace
 
+from application.karaoke.commands.events.update_participation_command import (
+    UpdateParticipationCommand,
+)
 from application.karaoke.ports.repositories.ban_repository import BanRepository
 from application.karaoke.ports.repositories.duet_request_repository import DuetRequestRepository
 from application.karaoke.ports.repositories.event_repository import EventRepository
@@ -19,15 +20,6 @@ from domain.karaoke.rules.event_rules import (
     check_invites_non_negative,
     seats_taken,
 )
-
-
-@dataclass(frozen=True)
-class UpdateParticipationCommand:
-    event_id: uuid.UUID
-    participant_id: uuid.UUID
-    now: datetime
-    intent: Intent | None = None
-    invites: int | None = None
 
 
 class UpdateParticipationUseCase:

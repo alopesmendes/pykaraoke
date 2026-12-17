@@ -1,23 +1,15 @@
 """An owner reads the duet requests on their songs."""
 
-import uuid
 from dataclasses import dataclass
-from datetime import datetime
 
 from application.karaoke.ports.repositories.duet_request_repository import DuetRequestRepository
 from application.karaoke.ports.repositories.event_repository import EventRepository
 from application.karaoke.ports.repositories.participant_repository import ParticipantRepository
 from application.karaoke.ports.repositories.song_repository import SongRepository
+from application.karaoke.queries.playlist.list_duet_inbox_query import ListDuetInboxQuery
 from application.karaoke.use_cases.events.event_checks import require_open_event
 from domain.karaoke.entities.duet_request_entity import DuetRequest, DuetStatus
 from domain.karaoke.exceptions.song_exceptions import NotSongOwner
-
-
-@dataclass(frozen=True)
-class ListDuetInboxQuery:
-    event_id: uuid.UUID
-    owner_id: uuid.UUID
-    now: datetime
 
 
 @dataclass(frozen=True)

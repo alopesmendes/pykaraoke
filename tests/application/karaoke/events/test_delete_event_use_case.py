@@ -2,14 +2,10 @@ import uuid
 
 import pytest
 
-from application.karaoke.use_cases.events.ban_participant_use_case import (
-    BanParticipantCommand,
-    BanParticipantUseCase,
-)
-from application.karaoke.use_cases.events.delete_event_use_case import (
-    DeleteEventCommand,
-    DeleteEventUseCase,
-)
+from application.karaoke.commands.events.ban_participant_command import BanParticipantCommand
+from application.karaoke.commands.events.delete_event_command import DeleteEventCommand
+from application.karaoke.use_cases.events.ban_participant_use_case import BanParticipantUseCase
+from application.karaoke.use_cases.events.delete_event_use_case import DeleteEventUseCase
 from domain.karaoke.exceptions.event_exceptions import EventStarted
 from tests.fakes.builders.event_builders import add_big_event, join_event
 from tests.fakes.builders.playlist_builders import AFTER_START, BEFORE_DEADLINE

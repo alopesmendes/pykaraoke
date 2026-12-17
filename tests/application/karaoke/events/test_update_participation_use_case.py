@@ -2,12 +2,12 @@ import uuid
 
 import pytest
 
-from application.karaoke.use_cases.events.ban_participant_use_case import (
-    BanParticipantCommand,
-    BanParticipantUseCase,
-)
-from application.karaoke.use_cases.events.update_participation_use_case import (
+from application.karaoke.commands.events.ban_participant_command import BanParticipantCommand
+from application.karaoke.commands.events.update_participation_command import (
     UpdateParticipationCommand,
+)
+from application.karaoke.use_cases.events.ban_participant_use_case import BanParticipantUseCase
+from application.karaoke.use_cases.events.update_participation_use_case import (
     UpdateParticipationUseCase,
 )
 from domain.karaoke.entities.participation_entity import Intent, Participation, Placement

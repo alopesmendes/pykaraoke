@@ -21,9 +21,9 @@ from adapters.inbound.api.karaoke.serializers.duet_serializers import (
 )
 from adapters.inbound.api.karaoke.views.common_views import NO_STORE, refusal
 from adapters.inbound.api.karaoke.views.song_views import _song_refusal
-from application.karaoke.use_cases.playlist.answer_duet_use_case import AnswerDuetCommand
-from application.karaoke.use_cases.playlist.list_duet_inbox_use_case import ListDuetInboxQuery
-from application.karaoke.use_cases.playlist.request_duet_use_case import RequestDuetCommand
+from application.karaoke.commands.playlist.answer_duet_command import AnswerDuetCommand
+from application.karaoke.commands.playlist.request_duet_command import RequestDuetCommand
+from application.karaoke.queries.playlist.list_duet_inbox_query import ListDuetInboxQuery
 from domain.karaoke.entities.duet_request_entity import DuetStatus
 from domain.karaoke.exceptions.base_exceptions import KaraokeError
 from pykaraoke import composition

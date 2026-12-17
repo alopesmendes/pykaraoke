@@ -2,10 +2,8 @@ from datetime import timedelta
 
 import pytest
 
-from application.karaoke.use_cases.events.create_event_use_case import (
-    CreateEventCommand,
-    CreateEventUseCase,
-)
+from application.karaoke.commands.events.create_event_command import CreateEventCommand
+from application.karaoke.use_cases.events.create_event_use_case import CreateEventUseCase
 from domain.karaoke.exceptions.event_exceptions import InvalidEvent
 from tests.fakes.builders.playlist_builders import START
 

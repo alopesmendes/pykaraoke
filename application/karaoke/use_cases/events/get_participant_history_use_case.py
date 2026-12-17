@@ -6,12 +6,10 @@ from datetime import datetime
 
 from application.karaoke.ports.repositories.event_repository import EventRepository
 from application.karaoke.ports.repositories.participation_repository import ParticipationRepository
+from application.karaoke.queries.events.get_participant_history_query import (
+    GetParticipantHistoryQuery,
+)
 from domain.karaoke.entities.participation_entity import Intent, Placement
-
-
-@dataclass(frozen=True)
-class GetParticipantHistoryQuery:
-    participant_id: uuid.UUID
 
 
 @dataclass(frozen=True)

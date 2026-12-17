@@ -1,16 +1,9 @@
 """A participant lists the events that are not over."""
 
-from dataclasses import dataclass
-from datetime import datetime
-
 from application.karaoke.ports.repositories.event_repository import EventRepository
+from application.karaoke.queries.events.list_open_events_query import ListOpenEventsQuery
 from domain.karaoke.entities.event_entity import Event
 from domain.karaoke.rules.event_rules import is_closed
-
-
-@dataclass(frozen=True)
-class ListOpenEventsQuery:
-    now: datetime
 
 
 class ListOpenEventsUseCase:

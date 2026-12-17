@@ -1,22 +1,11 @@
 """A singer removes one of their songs."""
 
-import uuid
-from dataclasses import dataclass
-from datetime import datetime
-
+from application.karaoke.commands.playlist.delete_song_command import DeleteSongCommand
 from application.karaoke.ports.repositories.duet_request_repository import DuetRequestRepository
 from application.karaoke.ports.repositories.event_repository import EventRepository
 from application.karaoke.ports.repositories.song_repository import SongRepository
 from application.karaoke.use_cases.events.event_checks import require_open_event
 from application.karaoke.use_cases.playlist.playlist_checks import own_song
-
-
-@dataclass(frozen=True)
-class DeleteSongCommand:
-    event_id: uuid.UUID
-    song_id: uuid.UUID
-    owner_id: uuid.UUID
-    now: datetime
 
 
 class DeleteSongUseCase:

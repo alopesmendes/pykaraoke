@@ -1,11 +1,11 @@
 import pytest
 
-from application.karaoke.use_cases.accounts.sign_in_use_case import SignInCommand, SignInUseCase
-from application.karaoke.use_cases.accounts.sign_up_use_case import SignUpCommand, SignUpUseCase
-from application.karaoke.use_cases.events.ban_participant_use_case import (
-    BanParticipantCommand,
-    BanParticipantUseCase,
-)
+from application.karaoke.commands.accounts.sign_in_command import SignInCommand
+from application.karaoke.commands.accounts.sign_up_command import SignUpCommand
+from application.karaoke.commands.events.ban_participant_command import BanParticipantCommand
+from application.karaoke.use_cases.accounts.sign_in_use_case import SignInUseCase
+from application.karaoke.use_cases.accounts.sign_up_use_case import SignUpUseCase
+from application.karaoke.use_cases.events.ban_participant_use_case import BanParticipantUseCase
 from domain.karaoke.exceptions.participant_exceptions import InvalidCredentials
 from tests.fakes.builders.account_builders import PASSWORD
 from tests.fakes.builders.playlist_builders import BEFORE_DEADLINE

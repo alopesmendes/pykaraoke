@@ -1,16 +1,8 @@
 """Admin lifts a ban."""
 
-import uuid
-from dataclasses import dataclass
-
+from application.karaoke.commands.events.unban_participant_command import UnbanParticipantCommand
 from application.karaoke.ports.repositories.ban_repository import BanRepository
 from domain.karaoke.exceptions.ban_exceptions import BanNotFound
-
-
-@dataclass(frozen=True)
-class UnbanParticipantCommand:
-    participant_id: uuid.UUID
-    event_id: uuid.UUID | None
 
 
 class UnbanParticipantUseCase:

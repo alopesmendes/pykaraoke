@@ -3,14 +3,10 @@ from datetime import timedelta
 
 import pytest
 
-from application.karaoke.use_cases.events.ban_participant_use_case import (
-    BanParticipantCommand,
-    BanParticipantUseCase,
-)
-from application.karaoke.use_cases.events.check_global_ban_use_case import (
-    CheckGlobalBanQuery,
-    CheckGlobalBanUseCase,
-)
+from application.karaoke.commands.events.ban_participant_command import BanParticipantCommand
+from application.karaoke.queries.events.check_global_ban_query import CheckGlobalBanQuery
+from application.karaoke.use_cases.events.ban_participant_use_case import BanParticipantUseCase
+from application.karaoke.use_cases.events.check_global_ban_use_case import CheckGlobalBanUseCase
 from domain.karaoke.entities.participation_entity import Intent, Placement
 from domain.karaoke.exceptions.ban_exceptions import AlreadyBanned
 from tests.fakes.builders.event_builders import add_big_event, join_event

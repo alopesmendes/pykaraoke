@@ -1,22 +1,11 @@
 """Admin creates an event."""
 
 import uuid
-from dataclasses import dataclass
-from datetime import datetime
 
+from application.karaoke.commands.events.create_event_command import CreateEventCommand
 from application.karaoke.ports.repositories.event_repository import EventRepository
-from domain.karaoke.entities.event_entity import DEFAULT_DURATION_MINUTES, Event
+from domain.karaoke.entities.event_entity import Event
 from domain.karaoke.rules.event_rules import check_event_schedule, default_signup_deadline
-
-
-@dataclass(frozen=True)
-class CreateEventCommand:
-    title: str
-    place: str
-    starts_at: datetime
-    capacity: int
-    duration_minutes: int = DEFAULT_DURATION_MINUTES
-    signup_deadline: datetime | None = None
 
 
 class CreateEventUseCase:

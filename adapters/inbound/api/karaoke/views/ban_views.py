@@ -13,8 +13,8 @@ from adapters.inbound.api.karaoke.responses.ban_responses import BanResponse
 from adapters.inbound.api.karaoke.serializers.ban_serializers import BanScopeSerializer
 from adapters.inbound.api.karaoke.serializers.common_serializers import ErrorSerializer
 from adapters.inbound.api.karaoke.views.common_views import NO_STORE, refusal
-from application.karaoke.use_cases.events.ban_participant_use_case import BanParticipantCommand
-from application.karaoke.use_cases.events.unban_participant_use_case import UnbanParticipantCommand
+from application.karaoke.commands.events.ban_participant_command import BanParticipantCommand
+from application.karaoke.commands.events.unban_participant_command import UnbanParticipantCommand
 from domain.karaoke.exceptions.base_exceptions import KaraokeError
 from pykaraoke import composition
 

@@ -20,8 +20,8 @@ from adapters.inbound.api.karaoke.serializers.account_serializers import (
 )
 from adapters.inbound.api.karaoke.serializers.common_serializers import ErrorSerializer
 from adapters.inbound.api.karaoke.views.common_views import NO_STORE
-from application.karaoke.use_cases.accounts.sign_in_use_case import SignInCommand
-from application.karaoke.use_cases.accounts.sign_up_use_case import SignUpCommand
+from application.karaoke.commands.accounts.sign_in_command import SignInCommand
+from application.karaoke.commands.accounts.sign_up_command import SignUpCommand
 from domain.karaoke.exceptions.participant_exceptions import (
     InvalidCredentials,
     InvalidParticipantData,

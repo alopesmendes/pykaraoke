@@ -1,9 +1,8 @@
 """A singer adds a song to the playlist."""
 
 import uuid
-from dataclasses import dataclass
-from datetime import datetime
 
+from application.karaoke.commands.playlist.add_song_command import AddSongCommand
 from application.karaoke.ports.gateways.song_metadata_gateway import SongMetadataGateway
 from application.karaoke.ports.repositories.ban_repository import BanRepository
 from application.karaoke.ports.repositories.event_repository import EventRepository
@@ -17,16 +16,6 @@ from application.karaoke.use_cases.playlist.playlist_checks import (
 from domain.karaoke.entities.song_entity import Song, SongProvider
 from domain.karaoke.exceptions.song_exceptions import SongAlreadyAdded
 from domain.karaoke.rules.playlist_rules import check_share_open, parse_song_url, used_seconds
-
-
-@dataclass(frozen=True)
-class AddSongCommand:
-    event_id: uuid.UUID
-    owner_id: uuid.UUID
-    url: str
-    now: datetime
-    duration_seconds: int | None = None
-    title: str | None = None
 
 
 class AddSongUseCase:

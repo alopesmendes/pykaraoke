@@ -36,6 +36,7 @@ application/karaoke/
     gateways/  security/
   use_cases/
     accounts/  events/  playlist/    # one use case per file, plus shared checks
+  commands/  queries/                # one input per file, same feature folders
 adapters/
   inbound/api/
     karaoke/               # urls, authentication, permissions
@@ -66,7 +67,7 @@ apps would add import ceremony and buy nothing.
 | Exceptions | `<resource>_exceptions.py` | `SongNotFound` |
 | Port | `<name>_repository.py`, `<name>_gateway.py` | `SongRepository`, `SongMetadataGateway` |
 | Use case | `<verb>_<noun>_use_case.py` | `AddSongUseCase.execute()` |
-| Its input, same file | | `AddSongCommand` changes state, `GetBudgetQuery` only reads |
+| Its input | `commands/<feature>/<verb>_<noun>_command.py`, `queries/<feature>/..._query.py` | `AddSongCommand` changes state, `GetBudgetQuery` only reads |
 | Its output, same file | | named after the thing: `EventRoster`, `Budget` |
 | Adapter | `<technology>_<port file>.py` | `DjangoSongRepository`, `HttpSongMetadataGateway` |
 | ORM model | `<name>_model.py` | `SongModel` |
