@@ -246,7 +246,8 @@ def test_duet_inbox_is_404_for_a_closed_event(admin, marie, ana) -> None:
     sign_up_to(ana[0], event["id"])
     song = add_song(marie[0], event["id"], url=YOUTUBE).json()
     ask_duet(ana[0], event["id"], song["id"])
-    EventModel.objects.filter(id=event["id"]).update(starts_at=timezone.now() - timedelta(days=2))
+    started = timezone.now() - timedelta(days=2)
+    EventModel.objects.filter(id=event["id"]).update(starts_at=started, signup_deadline=started)
 
     response = marie[0].get(reverse("karaoke-duet-inbox", args=[event["id"]]))
 

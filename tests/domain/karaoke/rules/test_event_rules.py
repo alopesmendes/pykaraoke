@@ -5,7 +5,7 @@ import pytest
 
 from domain.karaoke.entities.event_entity import Event
 from domain.karaoke.entities.participation_entity import Intent, Participation, Placement
-from domain.karaoke.exceptions.participation_exceptions import InvalidInvites, InviteOverflow
+from domain.karaoke.exceptions.participation_exceptions import InviteOverflow
 from domain.karaoke.rules.event_rules import (
     check_invites_fit,
     is_closed,
@@ -101,11 +101,6 @@ def test_invite_change_over_capacity_is_refused():
     event = make_event(capacity=5)
     with pytest.raises(InviteOverflow):
         check_invites_fit(event, others_seats=2, new_invites=3)
-
-
-def test_negative_invites_are_refused():
-    with pytest.raises(InvalidInvites):
-        check_invites_fit(make_event(), others_seats=0, new_invites=-1)
 
 
 # priority: a participant who had a place last time goes after one who did not

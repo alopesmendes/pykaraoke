@@ -25,7 +25,6 @@ from domain.karaoke.exceptions.ban_exceptions import BannedFromEvent
 from domain.karaoke.exceptions.participation_exceptions import ParticipationNotFound
 from domain.karaoke.rules.event_rules import (
     check_invites_fit,
-    check_invites_non_negative,
     seats_taken,
 )
 
@@ -60,7 +59,7 @@ class UpdateParticipationUseCase:
 
         intent = current.intent if command.intent is None else command.intent
         invites = current.invites if command.invites is None else command.invites
-        check_invites_non_negative(invites)
+        changed = replace(current, intent=intent, invites=invites)
         if intent is Intent.GOING and current.placement is Placement.ACCEPTED:
             others = [
                 p
@@ -69,7 +68,7 @@ class UpdateParticipationUseCase:
             ]
             check_invites_fit(event, others_seats=seats_taken(others), new_invites=invites)
 
-        self._participations.update(replace(current, intent=intent, invites=invites))
+        self._participations.update(changed)
         if command.now >= event.signup_deadline:
             self._place_waiting.execute(PlaceWaitingCommand(event=event))
         updated = self._participations.get(event_id, participant_id)

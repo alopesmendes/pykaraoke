@@ -214,7 +214,7 @@ def test_share_before_the_deadline_uses_capacity(
     events, participations, bans, songs, metadata, participants
 ):
     # Before the deadline, 3 is the number of singers even with 1 accepted.
-    event = add_event(events, capacity=3, duration_minutes=60, deadline=AFTER_START)
+    event = add_event(events, capacity=3, duration_minutes=60, deadline=START)
     who = singer(participations, event, participants, "marie")
     add(
         events,

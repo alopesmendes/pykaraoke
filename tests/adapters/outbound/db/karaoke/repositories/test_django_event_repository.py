@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from django.db import IntegrityError, transaction
 
+from adapters.outbound.db.karaoke.models.event_model import EventModel
 from adapters.outbound.db.karaoke.repositories.django_event_repository import DjangoEventRepository
 from domain.karaoke.entities.event_entity import Event
 
@@ -58,4 +59,6 @@ def test_get_many_returns_only_the_requested_events():
 
 def test_database_refuses_a_capacity_below_one():
     with pytest.raises(IntegrityError), transaction.atomic():
-        DjangoEventRepository().add(make_event(capacity=0))
+        EventModel.objects.create(
+            title="Karaoke", place="Bar", starts_at=START, capacity=0, signup_deadline=START
+        )

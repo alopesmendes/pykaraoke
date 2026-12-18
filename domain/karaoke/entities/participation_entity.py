@@ -3,6 +3,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
 
+from domain.karaoke.exceptions.participation_exceptions import InvalidInvites
+
 
 class Intent(StrEnum):
     """Set by the participant: are they coming?"""
@@ -28,3 +30,7 @@ class Participation:
     placement: Placement
     invites: int
     signed_up_at: datetime
+
+    def __post_init__(self) -> None:
+        if self.invites < 0:
+            raise InvalidInvites("invites cannot be negative")

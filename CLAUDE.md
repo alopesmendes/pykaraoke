@@ -49,13 +49,15 @@ the outside world is in `adapters/`. Dependencies point inward.
 | Wiring            | `pykaraoke/composition.py`             | everything                              | builds use cases, transactions    |
 
 1. **Domain and application import no Django and no DRF**, and nothing from `adapters/`.
-2. **A use case receives its ports in `__init__`** and does one thing in `execute`.
-3. **Outbound adapters map, they do not decide.** Mappers translate rows to entities, repositories query.
-4. **Inbound adapters translate, they do not decide.** A view parses input, calls one function of
+2. **An entity checks its own invariants in `__post_init__`**: what is always true of it, from its
+   own fields only. Rules that need the clock, other records or raw input go in `rules/` or a use case.
+3. **A use case receives its ports in `__init__`** and does one thing in `execute`.
+4. **Outbound adapters map, they do not decide.** Mappers translate rows to entities, repositories query.
+5. **Inbound adapters translate, they do not decide.** A view parses input, calls one function of
    `composition`, and renders the result. No business rule and no ORM query.
-5. **The frontend decides no business rules.** A client may check input for UX, but the rule is
+6. **The frontend decides no business rules.** A client may check input for UX, but the rule is
    enforced in domain or application, and the API returns the outcome.
-6. **Tests mirror the source folders.** `tests/domain/` and `tests/application/` run without a
+7. **Tests mirror the source folders.** `tests/domain/` and `tests/application/` run without a
    database. Import boundaries are checked in review until an automated check exists.
 
 ## Naming and placement

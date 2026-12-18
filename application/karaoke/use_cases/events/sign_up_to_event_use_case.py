@@ -12,7 +12,7 @@ from domain.karaoke.entities.event_entity import Event
 from domain.karaoke.entities.participation_entity import Intent, Participation, Placement
 from domain.karaoke.exceptions.ban_exceptions import BannedFromEvent
 from domain.karaoke.exceptions.participation_exceptions import AlreadySignedUp
-from domain.karaoke.rules.event_rules import check_invites_non_negative, has_room, seats_taken
+from domain.karaoke.rules.event_rules import has_room, seats_taken
 
 
 class SignUpToEventUseCase:
@@ -35,7 +35,6 @@ class SignUpToEventUseCase:
             raise BannedFromEvent(str(event_id))
         if self._participations.get(event_id, command.participant_id) is not None:
             raise AlreadySignedUp(str(event_id))
-        check_invites_non_negative(command.invites)
 
         participation = Participation(
             id=uuid.uuid4(),

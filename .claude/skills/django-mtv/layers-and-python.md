@@ -43,6 +43,11 @@ Rules:
 - Transactions are set in `composition.py`, so the use case imports no Django.
 - A shared step is its own use case with one `execute`, built by the use cases that need it.
 
+### Entity invariants
+
+What is always true of one object goes in its `__post_init__`; see "Where a rule goes" in
+`docs/ARCHITECTURE.md`. Do not repeat the check in a use case.
+
 ### Keep it simple
 
 - No base `UseCase` class, no abstract class for inbound ports, no DI library.

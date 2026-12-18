@@ -5,8 +5,7 @@ from datetime import datetime, timedelta
 
 from domain.karaoke.entities.event_entity import Event
 from domain.karaoke.entities.participation_entity import Intent, Participation, Placement
-from domain.karaoke.exceptions.event_exceptions import InvalidEvent
-from domain.karaoke.exceptions.participation_exceptions import InvalidInvites, InviteOverflow
+from domain.karaoke.exceptions.participation_exceptions import InviteOverflow
 
 TIER_FIRST_TIME = 0  # first time, or last signed-up event ended waiting or refused
 
@@ -24,17 +23,6 @@ def default_signup_deadline(starts_at: datetime) -> datetime:
     return starts_at - timedelta(days=1)
 
 
-def check_event_schedule(
-    *, capacity: int, starts_at: datetime, signup_deadline: datetime, duration_minutes: int
-) -> None:
-    if capacity < 1:
-        raise InvalidEvent("capacity must be at least 1")
-    if duration_minutes < 1:
-        raise InvalidEvent("duration must be at least 1 minute")
-    if signup_deadline > starts_at:
-        raise InvalidEvent("the sign-up deadline cannot be after the event starts")
-
-
 def seats_taken(participations: Iterable[Participation]) -> int:
     """Seats used: each accepted, going participant plus their invites. Invites have no account."""
     return sum(
@@ -49,14 +37,8 @@ def has_room(event: Event, *, others_seats: int, new_invites: int) -> bool:
     return 1 + new_invites <= event.capacity - others_seats
 
 
-def check_invites_non_negative(invites: int) -> None:
-    if invites < 0:
-        raise InvalidInvites("invites cannot be negative")
-
-
 def check_invites_fit(event: Event, *, others_seats: int, new_invites: int) -> None:
     """Refuse an invite count that does not fit. The old count is replaced, not added."""
-    check_invites_non_negative(new_invites)
     if not has_room(event, others_seats=others_seats, new_invites=new_invites):
         raise InviteOverflow("not enough places left for these invites")
 

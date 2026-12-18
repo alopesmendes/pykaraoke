@@ -56,6 +56,21 @@ do not depend on where the app lives.
 **One app, not many.** The whole domain is a handful of models. Splitting it into several Django
 apps would add import ceremony and buy nothing.
 
+## Where a rule goes
+
+| The rule | Goes in | Example |
+|---|---|---|
+| Is always true of one object, from its own fields | the entity's `__post_init__` | capacity is at least 1 |
+| Applies to one action, or needs the clock or input | `rules/`, called by a use case | password strength, manual song length |
+| Needs other records | a use case | the invites fit in the seats left |
+
+`__post_init__` also runs when a mapper loads a row and on `dataclasses.replace`. So an invariant
+must hold for all stored data: tightening one needs a data migration first. A limit on new input
+only, such as the 6-hour maximum, therefore stays out of the entity.
+
+Informed by [Microsoft's domain validation guide](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/domain-model-layer-validations)
+and [Always-Valid Domain Model](https://enterprisecraftsmanship.com/posts/always-valid-domain-model/).
+
 ## Naming and placement
 
 **One thing per file, and the file name ends with what the thing is.**
