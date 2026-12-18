@@ -178,8 +178,8 @@ One song in an event's playlist, added by a participant.
 | `id`               | `UUIDField` (pk)            | Random                                                   |
 | `event`            | `ForeignKey` EventModel     | `CASCADE`, related name `songs`                          |
 | `owner`            | `ForeignKey` ParticipantModel | `CASCADE`, related name `songs`                        |
-| `provider`         | `CharField(16)`             | `youtube` or `spotify`                                   |
-| `external_id`      | `CharField(64)`             | The video or track id, parsed from the link              |
+| `provider`         | `CharField(16)`             | Always `youtube`; Spotify songs were deleted in migration 0006 |
+| `external_id`      | `CharField(64)`             | The video id, parsed from the link                       |
 | `url`              | `CharField(500)`            | The link as the owner sent it                            |
 | `title`            | `CharField(300)`            | From the lookup, or typed by the owner                   |
 | `duration_seconds` | `PositiveIntegerField`      | The length that counts against the owner's share         |

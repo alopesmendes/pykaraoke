@@ -115,13 +115,6 @@ def test_the_same_video_may_be_in_two_events():
     make_song(make_event(), owner)  # no error
 
 
-def test_the_same_id_on_two_providers_is_two_songs():
-    event = make_event()
-    owner = make_person("marie")
-    make_song(event, owner, external_id="4uLU6hMCjMI75M1A2tKUQC", provider=SongProvider.SPOTIFY)
-    make_song(event, owner, external_id="4uLU6hMCjMI75M1A2tKUQC", provider=SongProvider.YOUTUBE)
-
-
 def test_list_page_returns_one_page_in_the_order_added():
     event = make_event()
     owner = make_person("marie")

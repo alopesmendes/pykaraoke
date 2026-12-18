@@ -24,7 +24,7 @@ Entries are written for someone **using** the site, not for someone reading the 
 - Karaoke nights: an admin creates an event with a date, a place, a number of seats, a length in
   minutes and a sign-up deadline. The deadline is the day before the event unless the admin sets
   another.
-- Playlist: each going participant adds songs from a YouTube or Spotify link. Its length is looked
+- Playlist: each going participant adds songs from a YouTube link. Its length is looked
   up and taken off the night's time. Everyone going sees the whole playlist, a page at a time, and
   only the singer who added a song can change or remove it.
 - Time share: the night's length is split evenly between the singers. Before the sign-up deadline
@@ -103,6 +103,10 @@ Entries are written for someone **using** the site, not for someone reading the 
   Production is deployed by hand, after a reviewer approves, and tagged `vX.Y.Z`.
 
 ### Removed
+- Spotify links in the playlist: only YouTube links are accepted now, and a Spotify link is
+  refused like any other unsupported link. Songs already added from Spotify, and the duet requests
+  on them, are deleted for good. The `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` settings are
+  no longer read.
 - The workflow that built a container image and pushed it to GitHub's registry. The hosting
   platform builds the image from the repository on each deploy.
 

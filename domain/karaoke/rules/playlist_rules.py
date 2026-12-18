@@ -28,36 +28,17 @@ AVERAGE_SONG_SECONDS = 210
 _YOUTUBE_ID = re.compile(r"^[A-Za-z0-9_-]{11}$")
 
 
-_SPOTIFY_URI = re.compile(r"^spotify:track:([A-Za-z0-9]{22})$")
-
-
-_SPOTIFY_PATH = re.compile(r"^/(?:intl-[a-z]{2}/)?track/([A-Za-z0-9]{22})$")
-
-
 _YOUTUBE_HOSTS = {"youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com"}
 
 
-_SPOTIFY_HOSTS = {"open.spotify.com"}
-
-
 def parse_song_url(url: str) -> tuple[SongProvider, str]:
-    """Return the provider and the track id from a YouTube or Spotify track link."""
+    """Return the provider and the video id from a YouTube link."""
     text = url.strip()
-    spotify_uri = _SPOTIFY_URI.match(text)
-    if spotify_uri:
-        return SongProvider.SPOTIFY, spotify_uri.group(1)
-
     try:
         parts = urlparse(text)
     except ValueError as exc:  # e.g. an unclosed IPv6 bracket
         raise InvalidSongUrl(url) from exc
     host = parts.hostname or ""
-    if host in _SPOTIFY_HOSTS:
-        match = _SPOTIFY_PATH.match(parts.path)
-        if match:
-            return SongProvider.SPOTIFY, match.group(1)
-        raise InvalidSongUrl(url)
-
     if host == "youtu.be":
         video = parts.path.lstrip("/")
     elif host in _YOUTUBE_HOSTS and parts.path.startswith("/shorts/"):

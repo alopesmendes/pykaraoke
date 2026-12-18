@@ -40,8 +40,8 @@ function songRow(song) {
   for (const pseudo of singers) title.append(el('span', 'tag', icon('person'), span(`+ @${pseudo}`)));
   const meta = el('p', 'song-row__meta', `@${song.owner_pseudo} · ${formatDuration(song.duration_seconds)}`);
 
-  const tile = el('span', 'song-row__tile', icon(song.provider === 'spotify' ? 'bars' : 'play'));
-  tile.title = song.provider === 'spotify' ? 'Spotify' : 'YouTube';
+  const tile = el('span', 'song-row__tile', icon('play'));
+  tile.title = 'YouTube';
   const main = el('div', 'song-row__main', tile, el('div', 'song-row__text', title, meta));
 
   const actions = el('div', 'song-row__actions');

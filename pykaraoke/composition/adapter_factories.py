@@ -1,7 +1,5 @@
 """The only place that picks a real adapter. One function per port, named after the port."""
 
-import functools
-
 from django.conf import settings
 
 from adapters.outbound.db.karaoke.repositories.ban_repository_impl import BanRepositoryImpl
@@ -62,11 +60,5 @@ def token_issuer() -> TokenIssuer:
     return TokenIssuerImpl()
 
 
-# Cached, unlike the others: the instance keeps the Spotify token until it expires.
-@functools.cache
 def song_metadata_gateway() -> SongMetadataGateway:
-    return SongMetadataGatewayImpl(
-        youtube_api_key=settings.YOUTUBE_API_KEY,
-        spotify_client_id=settings.SPOTIFY_CLIENT_ID,
-        spotify_client_secret=settings.SPOTIFY_CLIENT_SECRET,
-    )
+    return SongMetadataGatewayImpl(youtube_api_key=settings.YOUTUBE_API_KEY)

@@ -12,8 +12,8 @@ from domain.karaoke.exceptions.duet_request_exceptions import (
 from domain.karaoke.exceptions.song_exceptions import NotASinger
 from tests.fakes.builders.playlist_builders import (
     BEFORE_DEADLINE,
-    SPOTIFY_ID,
-    SPOTIFY_URL,
+    OTHER_YOUTUBE_ID,
+    OTHER_YOUTUBE_URL,
     add,
     add_event,
     add_person,
@@ -29,8 +29,8 @@ def test_a_singer_at_their_share_can_still_ask_for_a_duet(
     event = add_event(events, capacity=2, duration_minutes=60)  # share: 1800 seconds each
     marie = singer(participations, event, participants, "marie")
     ana = singer(participations, event, participants, "ana")
-    known_track(metadata, SongProvider.SPOTIFY, SPOTIFY_ID, 1800)
-    add(events, participations, bans, songs, metadata, event, ana, SPOTIFY_URL)
+    known_track(metadata, SongProvider.YOUTUBE, OTHER_YOUTUBE_ID, 1800)
+    add(events, participations, bans, songs, metadata, event, ana, OTHER_YOUTUBE_URL)
     song = add(
         events,
         participations,
@@ -64,7 +64,7 @@ def test_owner_cannot_duet_their_own_song(
         metadata,
         event,
         marie,
-        SPOTIFY_URL,
+        OTHER_YOUTUBE_URL,
         duration_seconds=180,
     )
     with pytest.raises(CannotDuetOwnSong):
@@ -88,7 +88,7 @@ def test_asking_twice_for_the_same_duet_is_refused(
         metadata,
         event,
         marie,
-        SPOTIFY_URL,
+        OTHER_YOUTUBE_URL,
         duration_seconds=180,
     )
     RequestDuetUseCase(events, participations, bans, songs, duets).execute(
@@ -119,7 +119,7 @@ def test_a_not_singing_person_cannot_ask_for_a_duet(
         metadata,
         event,
         marie,
-        SPOTIFY_URL,
+        OTHER_YOUTUBE_URL,
         duration_seconds=180,
     )
     with pytest.raises(NotASinger):

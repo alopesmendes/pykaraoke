@@ -161,8 +161,7 @@ wiring functions with a command or query.
 
 - **No DI library.** Plain functions can be followed by clicking through, and Django has no
   container of its own.
-- **Built per call, not at import.** Nothing is wired before a test can replace it. The one
-  exception is the song metadata gateway, cached because it keeps the Spotify token.
+- **Built per call, not at import.** Nothing is wired before a test can replace it.
 - **Views do not build use cases.** They would have to import outbound adapters, and each caller
   would repeat the wiring and the transaction.
 

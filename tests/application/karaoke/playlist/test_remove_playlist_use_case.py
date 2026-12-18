@@ -6,7 +6,7 @@ from application.karaoke.use_cases.playlist.remove_playlist_use_case import Remo
 from application.karaoke.use_cases.playlist.request_duet_use_case import RequestDuetUseCase
 from tests.fakes.builders.playlist_builders import (
     BEFORE_DEADLINE,
-    SPOTIFY_URL,
+    OTHER_YOUTUBE_URL,
     START,
     add,
     add_event,
@@ -28,7 +28,7 @@ def test_remove_playlist_clears_its_songs_and_duet_requests(
         metadata,
         event,
         marie,
-        SPOTIFY_URL,
+        OTHER_YOUTUBE_URL,
         duration_seconds=180,
     )
     RequestDuetUseCase(events, participations, bans, songs, duets).execute(

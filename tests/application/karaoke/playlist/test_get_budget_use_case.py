@@ -12,7 +12,7 @@ from domain.karaoke.exceptions.participation_exceptions import ParticipationNotF
 from tests.fakes.builders.playlist_builders import (
     AFTER_DEADLINE,
     BEFORE_DEADLINE,
-    SPOTIFY_URL,
+    OTHER_YOUTUBE_URL,
     add,
     add_event,
     add_person,
@@ -35,7 +35,7 @@ def test_budget_shows_the_share_and_what_is_left(
         metadata,
         event,
         marie,
-        SPOTIFY_URL,
+        OTHER_YOUTUBE_URL,
         duration_seconds=600,
     )
 
@@ -94,7 +94,7 @@ def test_duet_accepted_by_the_owner_adds_no_time_to_the_co_singer(
         metadata,
         event,
         marie,
-        SPOTIFY_URL,
+        OTHER_YOUTUBE_URL,
         duration_seconds=600,
     )
     request = RequestDuetUseCase(events, participations, bans, songs, duets).execute(

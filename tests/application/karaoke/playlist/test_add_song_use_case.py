@@ -19,8 +19,8 @@ from domain.karaoke.exceptions.song_exceptions import (
 from tests.fakes.builders.playlist_builders import (
     AFTER_START,
     BEFORE_DEADLINE,
-    SPOTIFY_ID,
-    SPOTIFY_URL,
+    OTHER_YOUTUBE_ID,
+    OTHER_YOUTUBE_URL,
     START,
     YOUTUBE_ID,
     YOUTUBE_URL,
@@ -140,7 +140,7 @@ def test_manual_length_is_used_when_the_lookup_fails(
         metadata,
         event,
         who,
-        SPOTIFY_URL,
+        OTHER_YOUTUBE_URL,
         duration_seconds=180,
         title="Typed by hand",
     )
@@ -153,7 +153,7 @@ def test_no_lookup_and_no_length_is_refused_with_duration_required(
 ):
     who = singer(participations, event, participants, "marie")
     with pytest.raises(DurationRequired):
-        add(events, participations, bans, songs, metadata, event, who, SPOTIFY_URL)
+        add(events, participations, bans, songs, metadata, event, who, OTHER_YOUTUBE_URL)
 
 
 def test_manual_length_outside_the_bounds_is_refused(
@@ -169,7 +169,7 @@ def test_manual_length_outside_the_bounds_is_refused(
             metadata,
             event,
             who,
-            SPOTIFY_URL,
+            OTHER_YOUTUBE_URL,
             duration_seconds=5,
         )
 
@@ -180,8 +180,8 @@ def test_soft_limit_lets_the_crossing_song_in_then_refuses_the_next(
     # 180 minutes for 3 singers gives each a 3600-second share.
     event = add_event(events, capacity=3, duration_minutes=180)
     who = singer(participations, event, participants, "marie")
-    known_track(metadata, SongProvider.SPOTIFY, SPOTIFY_ID, 3000)
-    add(events, participations, bans, songs, metadata, event, who, SPOTIFY_URL)
+    known_track(metadata, SongProvider.YOUTUBE, OTHER_YOUTUBE_ID, 3000)
+    add(events, participations, bans, songs, metadata, event, who, OTHER_YOUTUBE_URL)
     # 3000 is below the share, so this 1000-second song goes over it, and that is allowed.
     add(
         events,
@@ -224,7 +224,7 @@ def test_share_before_the_deadline_uses_capacity(
         metadata,
         event,
         who,
-        SPOTIFY_URL,
+        OTHER_YOUTUBE_URL,
         duration_seconds=1200,
         now=BEFORE_DEADLINE,
     )

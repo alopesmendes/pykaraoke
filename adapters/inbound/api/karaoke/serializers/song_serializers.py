@@ -33,7 +33,7 @@ class SongSummarySerializer(serializers.Serializer):
 
     id = serializers.UUIDField()
     url = serializers.CharField()
-    provider = serializers.ChoiceField(choices=["youtube", "spotify"])
+    provider = serializers.ChoiceField(choices=["youtube"])
     title = serializers.CharField()
     duration_seconds = serializers.IntegerField()
     added_at = serializers.DateTimeField()

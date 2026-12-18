@@ -145,7 +145,6 @@ run on a schedule by the platform's cron. It will be idempotent and log counts, 
 The playlist looks up each song's length, and only that:
 
 - YouTube Data API v3, `googleapis.com`, with the video id from the link.
-- Spotify, `accounts.spotify.com` for a client-credentials token and `api.spotify.com` for the track.
 
 The server never fetches the link a singer sends, so a link cannot make it call another address.
 Each call has a 5-second timeout. A failure means the singer types the length by hand. Calls
@@ -155,8 +154,8 @@ send no personal data: no pseudo, no name, no participant id.
 
 - `.env` is gitignored; `.env.example` holds placeholders only and is committed.
 - Real values live in GitHub secrets and Render env vars, never in the repo.
-- `YOUTUBE_API_KEY`, `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` are read from the environment
-  only. Empty means the lookup is off. They are never logged, and the lookup error carries the
+- `YOUTUBE_API_KEY` is read from the environment
+  only. Empty means the lookup is off. It is never logged, and the lookup error carries the
   song's id, not the key.
 - `.claude/settings.json` denies `Read(./.env)` and `Read(./.env.*)`, so Claude never sees them.
 - `detect-private-key` runs in pre-commit; `bandit` runs in the ANALYSIS/SECURITY job and `pip-audit` in its own job, both in `ci.yml`.

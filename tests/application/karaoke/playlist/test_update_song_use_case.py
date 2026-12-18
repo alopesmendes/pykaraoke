@@ -6,7 +6,7 @@ from domain.karaoke.entities.song_entity import SongProvider
 from domain.karaoke.exceptions.song_exceptions import NotSongOwner, SongAlreadyAdded
 from tests.fakes.builders.playlist_builders import (
     BEFORE_DEADLINE,
-    SPOTIFY_URL,
+    OTHER_YOUTUBE_URL,
     YOUTUBE_ID,
     YOUTUBE_URL,
     add,
@@ -20,7 +20,15 @@ def test_owner_can_change_the_title_and_length_of_their_song(
 ):
     who = singer(participations, event, participants, "marie")
     song = add(
-        events, participations, bans, songs, metadata, event, who, SPOTIFY_URL, duration_seconds=180
+        events,
+        participations,
+        bans,
+        songs,
+        metadata,
+        event,
+        who,
+        OTHER_YOUTUBE_URL,
+        duration_seconds=180,
     )
 
     updated = UpdateSongUseCase(events, participations, bans, songs, metadata).execute(
@@ -51,7 +59,7 @@ def test_another_singer_cannot_change_a_song(
         metadata,
         event,
         marie,
-        SPOTIFY_URL,
+        OTHER_YOUTUBE_URL,
         duration_seconds=180,
     )
 
@@ -81,7 +89,7 @@ def test_changing_the_link_to_a_song_already_there_is_refused(
         metadata,
         event,
         marie,
-        SPOTIFY_URL,
+        OTHER_YOUTUBE_URL,
         duration_seconds=90,
     )
 

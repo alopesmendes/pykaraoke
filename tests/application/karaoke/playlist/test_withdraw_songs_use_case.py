@@ -5,7 +5,7 @@ from application.karaoke.use_cases.playlist.withdraw_songs_use_case import Withd
 from tests.fakes.builders.playlist_builders import (
     AFTER_START,
     BEFORE_DEADLINE,
-    SPOTIFY_URL,
+    OTHER_YOUTUBE_URL,
     START,
     add,
     add_event,
@@ -26,7 +26,7 @@ def test_going_not_going_removes_the_songs_and_duets_of_that_person(
         metadata,
         event,
         marie,
-        SPOTIFY_URL,
+        OTHER_YOUTUBE_URL,
         duration_seconds=180,
     )
     RequestDuetUseCase(events, participations, bans, songs, duets).execute(
@@ -56,7 +56,7 @@ def test_withdraw_does_not_touch_closed_events(
         metadata,
         past,
         marie,
-        SPOTIFY_URL,
+        OTHER_YOUTUBE_URL,
         duration_seconds=180,
         now=BEFORE_DEADLINE,
     )
@@ -82,7 +82,7 @@ def test_leaving_removes_the_duet_requests_the_leaver_made_on_other_songs(
         metadata,
         event,
         marie,
-        SPOTIFY_URL,
+        OTHER_YOUTUBE_URL,
         duration_seconds=180,
     )
     request = RequestDuetUseCase(events, participations, bans, songs, duets).execute(
