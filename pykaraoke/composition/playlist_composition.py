@@ -10,18 +10,15 @@ from application.karaoke.commands.playlist.update_song_command import UpdateSong
 from application.karaoke.queries.playlist.get_budget_query import GetBudgetQuery
 from application.karaoke.queries.playlist.list_duet_inbox_query import ListDuetInboxQuery
 from application.karaoke.queries.playlist.list_playlist_query import ListPlaylistQuery
+from application.karaoke.results.playlist.budget_result import Budget
+from application.karaoke.results.playlist.duet_inbox_item_result import DuetInboxItem
+from application.karaoke.results.playlist.playlist_page_result import PlaylistPage
 from application.karaoke.use_cases.playlist.add_song_use_case import AddSongUseCase
 from application.karaoke.use_cases.playlist.answer_duet_use_case import AnswerDuetUseCase
 from application.karaoke.use_cases.playlist.delete_song_use_case import DeleteSongUseCase
-from application.karaoke.use_cases.playlist.get_budget_use_case import Budget, GetBudgetUseCase
-from application.karaoke.use_cases.playlist.list_duet_inbox_use_case import (
-    DuetInboxItem,
-    ListDuetInboxUseCase,
-)
-from application.karaoke.use_cases.playlist.list_playlist_use_case import (
-    ListPlaylistUseCase,
-    PlaylistPage,
-)
+from application.karaoke.use_cases.playlist.get_budget_use_case import GetBudgetUseCase
+from application.karaoke.use_cases.playlist.list_duet_inbox_use_case import ListDuetInboxUseCase
+from application.karaoke.use_cases.playlist.list_playlist_use_case import ListPlaylistUseCase
 from application.karaoke.use_cases.playlist.request_duet_use_case import RequestDuetUseCase
 from application.karaoke.use_cases.playlist.update_song_use_case import UpdateSongUseCase
 from domain.karaoke.entities.duet_request_entity import DuetRequest

@@ -1,20 +1,14 @@
 """Create a participant and sign them in."""
 
 import uuid
-from dataclasses import dataclass
 
 from application.karaoke.commands.accounts.sign_up_command import SignUpCommand
 from application.karaoke.ports.repositories.participant_repository import ParticipantRepository
 from application.karaoke.ports.security.password_hasher import PasswordHasher
-from application.karaoke.ports.security.token_issuer import TokenIssuer, TokenPair
+from application.karaoke.ports.security.token_issuer import TokenIssuer
+from application.karaoke.results.accounts.sign_up_result import SignUpResult
 from domain.karaoke.entities.participant_entity import Participant
 from domain.karaoke.rules.account_rules import check_password_length, check_password_strength
-
-
-@dataclass(frozen=True)
-class SignUpResult:
-    participant: Participant
-    tokens: TokenPair
 
 
 class SignUpUseCase:

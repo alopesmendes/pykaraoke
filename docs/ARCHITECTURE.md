@@ -40,7 +40,7 @@ application/karaoke/
     gateways/  security/
   use_cases/
     accounts/  events/  playlist/    # one use case per file, plus shared checks
-  commands/  queries/                # one input per file, same feature folders
+  commands/  queries/  results/      # one input or output per file, same feature folders
 adapters/
   inbound/
     api/karaoke/           # urls, authentication, permissions
@@ -90,7 +90,7 @@ and [Always-Valid Domain Model](https://enterprisecraftsmanship.com/posts/always
 | Port | `<name>_repository.py`, `<name>_gateway.py` | `SongRepository`, `SongMetadataGateway` |
 | Use case | `<verb>_<noun>_use_case.py` | `AddSongUseCase.execute()` |
 | Its input | `commands/<feature>/<verb>_<noun>_command.py`, `queries/<feature>/..._query.py` | `AddSongCommand` changes state, `GetBudgetQuery` only reads |
-| Its output, same file | | named after the thing: `EventRoster`, `Budget` |
+| Its output | `results/<feature>/<name>_result.py` | named after the thing: `EventRoster`, `Budget`. A use case that returns only an entity or a port type has none |
 | Adapter (implements a port) | `<port file>_impl.py`; the folder says which technology (`db/`, `security/`, `external/`) | `SongRepositoryImpl`, `SongMetadataGatewayImpl` |
 | ORM model | `<name>_model.py` | `SongModel` |
 | Row mapper | `db/<context>/mappers/<resource>_mapper.py` | `to_song_entity()` |

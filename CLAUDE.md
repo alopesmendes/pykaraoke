@@ -71,6 +71,7 @@ the outside world is in `adapters/`. Dependencies point inward.
 | Port           | `application/<context>/ports/repositories/song_repository.py` | `SongRepository`          |
 | Use case       | `application/<context>/use_cases/<feature>/add_song_use_case.py` | `AddSongUseCase`                          |
 | Input          | `application/<context>/commands/<feature>/add_song_command.py`, or `queries/` | `AddSongCommand`, `GetBudgetQuery` |
+| Result         | `application/<context>/results/<feature>/budget_result.py` | `Budget`                                  |
 | ORM model      | `adapters/outbound/db/<context>/models/song_model.py` | `SongModel`                       |
 | Adapter        | `.../repositories/song_repository_impl.py`  | `SongRepositoryImpl`                    |
 | Row mapper     | `.../mappers/song_mapper.py`                  | `to_song_entity()`                        |
@@ -144,6 +145,7 @@ pykaraoke/                   # repository root
         ports/               repositories/  gateways/  security/
         use_cases/<feature>/ one file per use case
         commands/<feature>/  queries/<feature>/   one file per input
+        results/<feature>/   one file per output a use case builds (`budget_result.py`)
     adapters/
         inbound/api/         <context>/{views,serializers,responses,mappers}/, urls.py
         inbound/cli/         management/commands/ (a Django app, so Django finds them)

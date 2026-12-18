@@ -1,17 +1,9 @@
 """Who the caller is."""
 
-from dataclasses import dataclass
-
 from application.karaoke.ports.repositories.participant_repository import ParticipantRepository
 from application.karaoke.queries.events.get_profile_query import GetProfileQuery
+from application.karaoke.results.events.profile_result import Profile
 from domain.karaoke.exceptions.participant_exceptions import ParticipantNotFound
-
-
-@dataclass(frozen=True)
-class Profile:
-    pseudo: str
-    fullname: str
-    is_staff: bool
 
 
 class GetProfileUseCase:

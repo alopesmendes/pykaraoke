@@ -1,27 +1,15 @@
 """A going participant reads their time budget."""
 
-from dataclasses import dataclass
-
 from application.karaoke.ports.repositories.event_repository import EventRepository
 from application.karaoke.ports.repositories.participation_repository import ParticipationRepository
 from application.karaoke.ports.repositories.song_repository import SongRepository
 from application.karaoke.queries.playlist.count_singers_query import CountSingersQuery
 from application.karaoke.queries.playlist.get_budget_query import GetBudgetQuery
 from application.karaoke.queries.playlist.require_reader_query import RequireReaderQuery
+from application.karaoke.results.playlist.budget_result import Budget
 from application.karaoke.use_cases.playlist.count_singers_use_case import CountSingersUseCase
 from application.karaoke.use_cases.playlist.require_reader_use_case import RequireReaderUseCase
 from domain.karaoke.rules.playlist_rules import approx_songs, time_share_seconds, used_seconds
-
-
-@dataclass(frozen=True)
-class Budget:
-    event_seconds: int
-    singers: int
-    share_seconds: int
-    approx_songs: int
-    used_seconds: int
-    remaining_share_seconds: int
-    event_remaining_seconds: int
 
 
 class GetBudgetUseCase:

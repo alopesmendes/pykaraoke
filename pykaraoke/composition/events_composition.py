@@ -22,6 +22,10 @@ from application.karaoke.queries.events.get_profile_query import GetProfileQuery
 from application.karaoke.queries.events.list_all_events_query import ListAllEventsQuery
 from application.karaoke.queries.events.list_event_roster_query import ListEventRosterQuery
 from application.karaoke.queries.events.list_open_events_query import ListOpenEventsQuery
+from application.karaoke.results.events.admin_event_row_result import AdminEventRow
+from application.karaoke.results.events.event_roster_result import EventRoster
+from application.karaoke.results.events.history_entry_result import HistoryEntry
+from application.karaoke.results.events.profile_result import Profile
 from application.karaoke.use_cases.events.ban_participant_use_case import BanParticipantUseCase
 from application.karaoke.use_cases.events.check_global_ban_use_case import CheckGlobalBanUseCase
 from application.karaoke.use_cases.events.create_event_use_case import CreateEventUseCase
@@ -32,17 +36,10 @@ from application.karaoke.use_cases.events.get_own_participation_use_case import 
 )
 from application.karaoke.use_cases.events.get_participant_history_use_case import (
     GetParticipantHistoryUseCase,
-    HistoryEntry,
 )
-from application.karaoke.use_cases.events.get_profile_use_case import GetProfileUseCase, Profile
-from application.karaoke.use_cases.events.list_all_events_use_case import (
-    AdminEventRow,
-    ListAllEventsUseCase,
-)
-from application.karaoke.use_cases.events.list_event_roster_use_case import (
-    EventRoster,
-    ListEventRosterUseCase,
-)
+from application.karaoke.use_cases.events.get_profile_use_case import GetProfileUseCase
+from application.karaoke.use_cases.events.list_all_events_use_case import ListAllEventsUseCase
+from application.karaoke.use_cases.events.list_event_roster_use_case import ListEventRosterUseCase
 from application.karaoke.use_cases.events.list_open_events_use_case import ListOpenEventsUseCase
 from application.karaoke.use_cases.events.override_placement_use_case import (
     OverridePlacementUseCase,

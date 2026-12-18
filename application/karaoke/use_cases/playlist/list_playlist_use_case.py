@@ -1,7 +1,6 @@
 """A going participant reads one page of the playlist."""
 
 import uuid
-from dataclasses import dataclass
 
 from application.karaoke.ports.repositories.duet_request_repository import DuetRequestRepository
 from application.karaoke.ports.repositories.event_repository import EventRepository
@@ -10,25 +9,10 @@ from application.karaoke.ports.repositories.participation_repository import Part
 from application.karaoke.ports.repositories.song_repository import SongRepository
 from application.karaoke.queries.playlist.list_playlist_query import ListPlaylistQuery
 from application.karaoke.queries.playlist.require_reader_query import RequireReaderQuery
+from application.karaoke.results.playlist.playlist_item_result import PlaylistItem
+from application.karaoke.results.playlist.playlist_page_result import PlaylistPage
 from application.karaoke.use_cases.playlist.require_reader_use_case import RequireReaderUseCase
 from domain.karaoke.entities.duet_request_entity import DuetStatus
-from domain.karaoke.entities.song_entity import Song
-
-
-@dataclass(frozen=True)
-class PlaylistItem:
-    song: Song
-    owner_pseudo: str
-    co_singers: list[str]
-    is_mine: bool
-
-
-@dataclass(frozen=True)
-class PlaylistPage:
-    count: int
-    page: int
-    page_size: int
-    items: list[PlaylistItem]
 
 
 class ListPlaylistUseCase:
