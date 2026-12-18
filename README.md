@@ -6,7 +6,7 @@
 |---------------------------------------------------------------------------------------- | -------: | -------: | ------: | --------: |
 | adapters/inbound/api/karaoke/permissions.py                                             |       23 |        2 |     91% |     28-29 |
 | adapters/inbound/api/karaoke/views/ban\_views.py                                        |       38 |        2 |     95% |     45-46 |
-| adapters/inbound/api/karaoke/views/event\_views.py                                      |       62 |        3 |     95% | 51-52, 99 |
+| adapters/inbound/api/karaoke/views/event\_views.py                                      |       62 |        3 |     95% |53-54, 101 |
 | adapters/inbound/api/karaoke/views/participant\_views.py                                |       31 |        2 |     94% |     48-49 |
 | adapters/inbound/api/karaoke/views/participation\_views.py                              |       85 |        4 |     95% |155-156, 183-184 |
 | adapters/inbound/api/karaoke/views/song\_views.py                                       |       79 |        2 |     97% |   142-143 |
@@ -22,11 +22,11 @@
 | adapters/outbound/external/song\_metadata\_gateway\_impl.py                             |       42 |        4 |     90% | 31, 37-39 |
 | application/karaoke/use\_cases/events/ban\_participant\_use\_case.py                    |       54 |        1 |     98% |        77 |
 | application/karaoke/use\_cases/events/override\_placement\_use\_case.py                 |       26 |        1 |     96% |        40 |
-| application/karaoke/use\_cases/events/update\_participation\_use\_case.py               |       48 |        1 |     98% |        76 |
+| application/karaoke/use\_cases/events/update\_participation\_use\_case.py               |       50 |        1 |     98% |        79 |
 | application/karaoke/use\_cases/playlist/answer\_duet\_use\_case.py                      |       30 |        2 |     93% |    27, 33 |
 | application/karaoke/use\_cases/playlist/update\_song\_use\_case.py                      |       55 |        3 |     95% | 58-61, 96 |
 | application/karaoke/use\_cases/playlist/withdraw\_songs\_if\_not\_singing\_use\_case.py |       18 |        1 |     94% |        29 |
-| **TOTAL**                                                                               | **2770** |   **38** | **99%** |           |
+| **TOTAL**                                                                               | **2799** |   **38** | **99%** |           |
 
 210 files skipped due to complete coverage.
 
