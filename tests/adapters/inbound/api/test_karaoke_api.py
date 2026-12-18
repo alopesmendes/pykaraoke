@@ -1,9 +1,11 @@
 import uuid
 from datetime import timedelta
+from zoneinfo import ZoneInfo
 
 import pytest
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from rest_framework.test import APIClient
 
 from adapters.outbound.db.karaoke.repositories.event_repository_impl import EventRepositoryImpl
@@ -145,6 +147,86 @@ def test_event_longer_than_six_hours_is_a_bad_request(admin):
     )
 
     assert response.status_code == 400
+
+
+def test_event_at_exactly_six_hours_is_created(admin):
+    client, _ = admin
+
+    response = client.post(
+        reverse("karaoke-admin-events"),
+        {"duration_minutes": 360},
+        format="json",
+    )
+
+    assert response.status_code == 201
+    assert response.json()["duration_minutes"] == 360
+
+
+def test_admin_creates_an_event_with_an_empty_body_and_gets_every_default(admin):
+    client, _ = admin
+
+    response = client.post(reverse("karaoke-admin-events"), {}, format="json")
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body["title"] == "Karaoke"
+    assert body["place"] == "https://maps.app.goo.gl/fWY4x1zcAJsrZrFH6"
+    assert body["capacity"] == 12
+    assert body["duration_minutes"] == 180
+    starts_at = parse_datetime(body["starts_at"]).astimezone(ZoneInfo("Europe/Paris"))
+    assert (starts_at.weekday(), starts_at.hour, starts_at.minute) == (5, 18, 0)
+    assert starts_at > timezone.now()
+
+
+def test_admin_creates_an_event_with_only_a_deadline(admin):
+    client, _ = admin
+    deadline = timezone.now() + timedelta(days=1)
+
+    response = client.post(
+        reverse("karaoke-admin-events"), {"signup_deadline": deadline.isoformat()}, format="json"
+    )
+
+    assert response.status_code == 201
+    assert parse_datetime(response.json()["signup_deadline"]) == deadline
+
+
+def test_the_deadline_still_defaults_to_the_day_before_the_start(admin):
+    client, _ = admin
+
+    body = client.post(reverse("karaoke-admin-events"), {}, format="json").json()
+
+    assert parse_datetime(body["signup_deadline"]) == parse_datetime(body["starts_at"]) - timedelta(
+        days=1
+    )
+
+
+def test_sent_values_replace_the_defaults(admin):
+    client, _ = admin
+
+    body = create_event(client, capacity=7)
+
+    assert (body["title"], body["place"], body["capacity"]) == ("Karaoke du soir", "Chez Marie", 7)
+    assert body["duration_minutes"] == 180
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [{"capacity": 0}, {"capacity": 21}, {"duration_minutes": 0}, {"duration_minutes": 361}],
+)
+def test_invalid_sent_values_are_refused_not_defaulted(admin, payload):
+    client, _ = admin
+
+    response = client.post(reverse("karaoke-admin-events"), payload, format="json")
+
+    assert response.status_code == 400
+
+
+def test_event_capacity_accepts_exactly_twenty(admin):
+    client, _ = admin
+
+    response = client.post(reverse("karaoke-admin-events"), {"capacity": 20}, format="json")
+
+    assert response.status_code == 201
 
 
 def test_non_admin_gets_404_on_admin_routes(marie):
@@ -313,6 +395,18 @@ def test_negative_invites_are_a_bad_request(admin, marie):
     client.post(url, {"invites": 0}, format="json")
 
     assert client.patch(url, {"invites": -1}, format="json").status_code == 400
+
+
+def test_four_invites_are_a_bad_request_at_sign_up_and_on_change(admin, marie):
+    admin_client, _ = admin
+    client, _ = marie
+    event = create_event(admin_client)
+    url = reverse("karaoke-participation", args=[event["id"]])
+
+    assert client.post(url, {"invites": 4}, format="json").status_code == 400
+    assert client.post(url, {"invites": 3}, format="json").status_code == 201
+    assert client.patch(url, {"invites": 4}, format="json").status_code == 400
+    assert client.get(url).json()["invites"] == 3
 
 
 # admin: roster, placement override, history

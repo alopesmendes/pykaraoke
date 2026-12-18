@@ -1,4 +1,4 @@
-// Tests for js/i18n.js, js/ui/format.js and js/session.js. Run with: npm test (from frontend/).
+// Tests for js/i18n.js, js/ui/format.js, js/ui/event-defaults.js and js/session.js. Run with: npm test (from frontend/).
 // DOM-only helpers (toast, dialog, nav) are checked in the browser, not here.
 
 import { test, beforeEach } from 'node:test';
@@ -7,6 +7,8 @@ import assert from 'node:assert/strict';
 const i18n = await import('../js/i18n.js');
 const ui = await import('../js/ui/format.js');
 const session = await import('../js/session.js');
+const defaults = await import('../js/ui/event-defaults.js');
+const { placeUrl } = await import('../js/ui/place-link.js');
 
 beforeEach(() => {
   const store = new Map();
@@ -96,4 +98,46 @@ test('formatDay capitalises the French weekday', () => {
   const text = ui.formatDay('2026-12-19T20:30:00Z', { timeZone: 'UTC' });
   assert.match(text, /^Sam\./);
   assert.match(text, /19/);
+});
+
+test('next Saturday evening from a weekday is that week\'s Saturday at 18:00', () => {
+  const start = defaults.nextSaturdayEvening(new Date(2027, 0, 6, 12, 0)); // Wednesday
+  assert.equal(defaults.toDatetimeLocal(start), '2027-01-09T18:00');
+});
+
+test('next Saturday evening on a Saturday before 18:00 is that day', () => {
+  const start = defaults.nextSaturdayEvening(new Date(2027, 0, 9, 17, 59));
+  assert.equal(defaults.toDatetimeLocal(start), '2027-01-09T18:00');
+});
+
+test('next Saturday evening on a Saturday at or after 18:00 is the following one', () => {
+  assert.equal(
+    defaults.toDatetimeLocal(defaults.nextSaturdayEvening(new Date(2027, 0, 9, 18, 0))),
+    '2027-01-16T18:00',
+  );
+  assert.equal(
+    defaults.toDatetimeLocal(defaults.nextSaturdayEvening(new Date(2027, 0, 9, 23, 0))),
+    '2027-01-16T18:00',
+  );
+});
+
+test('next Saturday evening on a Sunday is six days on', () => {
+  const start = defaults.nextSaturdayEvening(new Date(2027, 0, 10, 9, 0));
+  assert.equal(defaults.toDatetimeLocal(start), '2027-01-16T18:00');
+});
+
+test('a guest count stops at three', () => {
+  assert.equal(defaults.MAX_GUESTS, 3);
+});
+
+test('a Google Maps link is a place link', () => {
+  assert.equal(
+    placeUrl('https://maps.app.goo.gl/fWY4x1zcAJsrZrFH6'),
+    'https://maps.app.goo.gl/fWY4x1zcAJsrZrFH6',
+  );
+});
+
+test('a plain address or a script URL is not a place link', () => {
+  assert.equal(placeUrl('Chez Marie, 12 rue Truc'), null);
+  assert.equal(placeUrl('javascript:alert(1)'), null);
 });

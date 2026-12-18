@@ -1,4 +1,5 @@
 import uuid
+from dataclasses import replace
 
 import pytest
 
@@ -13,7 +14,11 @@ from application.karaoke.use_cases.events.update_participation_use_case import (
 from domain.karaoke.entities.participation_entity import Intent, Participation, Placement
 from domain.karaoke.exceptions.ban_exceptions import BannedFromEvent
 from domain.karaoke.exceptions.event_exceptions import EventClosed
-from domain.karaoke.exceptions.participation_exceptions import InviteOverflow, ParticipationNotFound
+from domain.karaoke.exceptions.participation_exceptions import (
+    InvalidInvites,
+    InviteOverflow,
+    ParticipationNotFound,
+)
 from tests.fakes.builders.event_builders import add_big_event, join_event
 from tests.fakes.builders.playlist_builders import AFTER_DEADLINE, AFTER_START, BEFORE_DEADLINE
 from tests.fakes.security.fake_token_issuer import FakeTokenIssuer
@@ -64,11 +69,11 @@ def test_invite_change_before_the_deadline_is_not_checked_against_seats(
 
     updated = UpdateParticipationUseCase(events, participations, bans, songs, duets).execute(
         UpdateParticipationCommand(
-            event_id=event.id, participant_id=who, invites=10, now=BEFORE_DEADLINE
+            event_id=event.id, participant_id=who, invites=3, now=BEFORE_DEADLINE
         )
     )
 
-    assert updated.invites == 10
+    assert updated.invites == 3
 
 
 def test_not_going_frees_the_seat_and_promotes_the_next_waiting_person(
@@ -170,3 +175,35 @@ def test_a_banned_participant_cannot_change_their_participation_in_that_event(
                 event_id=event.id, participant_id=who, invites=1, now=BEFORE_DEADLINE
             )
         )
+
+
+def test_changing_to_four_invites_is_refused_and_nothing_changes(
+    events, participations, bans, songs, duets
+):
+    event = add_big_event(events, capacity=10)
+    who, _ = join_event(events, participations, bans, event, invites=1, now=BEFORE_DEADLINE)
+
+    with pytest.raises(InvalidInvites):
+        UpdateParticipationUseCase(events, participations, bans, songs, duets).execute(
+            UpdateParticipationCommand(
+                event_id=event.id, participant_id=who, invites=4, now=BEFORE_DEADLINE
+            )
+        )
+
+    assert participations.get(event.id, who).invites == 1
+
+
+def test_a_participation_stored_with_more_than_three_invites_keeps_them_on_an_intent_change(
+    events, participations, bans, songs, duets
+):
+    event = add_big_event(events, capacity=10)
+    who, mine = join_event(events, participations, bans, event, now=BEFORE_DEADLINE)
+    participations.update(replace(mine, invites=5))
+
+    updated = UpdateParticipationUseCase(events, participations, bans, songs, duets).execute(
+        UpdateParticipationCommand(
+            event_id=event.id, participant_id=who, intent=Intent.NOT_GOING, now=BEFORE_DEADLINE
+        )
+    )
+
+    assert updated.invites == 5

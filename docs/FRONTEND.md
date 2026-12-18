@@ -33,6 +33,15 @@ Run it: [frontend/README.md](../frontend/README.md). Design references: [fronten
 
 The full route list is in [API.md](API.md).
 
+The create form on `admin/events.html` starts with the API defaults: title, place, seats and length are
+`value` attributes, and `js/ui/event-defaults.js` sets the start to the coming Saturday at 18h00 in the
+browser's time as the input's `defaultValue`, so a reset brings it back. The API computes the same
+start in Paris time when the field is left out, so the two differ for a browser outside that zone.
+
+The place is shown as a link by `js/ui/place-link.js` when it is an http(s) address, opening in a new tab
+with `rel="noopener noreferrer"`. Any other text, `javascript:` included, stays plain text. The event
+list cards are links themselves, so they show the place as text.
+
 ## How a page works
 
 Every signed-in page does the same three steps: start up, call the API, render.

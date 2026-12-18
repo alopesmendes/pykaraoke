@@ -47,7 +47,9 @@ class AdminEventsView(APIView):
         serializer = EventCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         try:
-            event = events_composition.create_event(CreateEventCommand(**serializer.validated_data))
+            event = events_composition.create_event(
+                CreateEventCommand(now=timezone.now(), **serializer.validated_data)
+            )
         except KaraokeError as exc:
             return refusal(exc)
         return Response(

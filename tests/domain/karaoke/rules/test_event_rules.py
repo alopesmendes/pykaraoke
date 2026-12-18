@@ -1,17 +1,22 @@
 import uuid
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
 from domain.karaoke.entities.event_entity import Event
 from domain.karaoke.entities.participation_entity import Intent, Participation, Placement
 from domain.karaoke.exceptions.event_exceptions import InvalidEvent
-from domain.karaoke.exceptions.participation_exceptions import InviteOverflow
+from domain.karaoke.exceptions.participation_exceptions import InvalidInvites, InviteOverflow
 from domain.karaoke.rules.event_rules import (
+    MAX_CAPACITY,
     MAX_EVENT_MINUTES,
+    MAX_INVITES,
     check_invites_fit,
+    check_new_event_capacity,
     check_new_event_duration,
+    check_new_invites,
     is_closed,
+    next_event_start,
     order_for_placement,
     priority_tier,
     seats_taken,
@@ -146,3 +151,64 @@ def test_a_new_event_may_last_exactly_the_maximum():
 def test_a_new_event_longer_than_the_maximum_is_refused():
     with pytest.raises(InvalidEvent):
         check_new_event_duration(MAX_EVENT_MINUTES + 1)
+
+
+def test_a_participant_may_bring_exactly_the_maximum_invites():
+    check_new_invites(MAX_INVITES)
+
+
+def test_more_than_three_invites_are_refused():
+    assert MAX_INVITES == 3
+    with pytest.raises(InvalidInvites):
+        check_new_invites(MAX_INVITES + 1)
+
+
+def test_a_new_event_may_have_exactly_twenty_seats():
+    assert MAX_CAPACITY == 20
+    check_new_event_capacity(20)
+
+
+def test_a_new_event_with_more_than_twenty_seats_is_refused():
+    with pytest.raises(InvalidEvent):
+        check_new_event_capacity(21)
+
+
+def test_next_event_start_from_a_weekday_is_the_coming_saturday():
+    # Wednesday 2027-01-06, noon in Paris
+    start = next_event_start(datetime(2027, 1, 6, 11, 0, tzinfo=UTC))
+
+    assert (start.year, start.month, start.day, start.hour, start.minute) == (2027, 1, 9, 18, 0)
+    assert start.utcoffset() == timedelta(hours=1)
+
+
+def test_next_event_start_on_a_saturday_before_18h_is_that_day():
+    start = next_event_start(datetime(2027, 1, 9, 16, 59, tzinfo=UTC))  # 17h59 Paris
+
+    assert (start.day, start.hour) == (9, 18)
+
+
+def test_next_event_start_on_a_saturday_at_18h_is_the_following_one():
+    start = next_event_start(datetime(2027, 1, 9, 17, 0, tzinfo=UTC))  # 18h00 Paris
+
+    assert (start.month, start.day, start.hour) == (1, 16, 18)
+
+
+def test_next_event_start_on_a_saturday_after_18h_is_the_following_one():
+    start = next_event_start(datetime(2027, 1, 9, 21, 0, tzinfo=UTC))
+
+    assert (start.month, start.day, start.hour) == (1, 16, 18)
+
+
+def test_next_event_start_uses_the_paris_day_not_the_utc_day():
+    # Friday 23h30 UTC is already Saturday 00h30 in Paris (winter): the same Saturday at 18h.
+    start = next_event_start(datetime(2027, 1, 8, 23, 30, tzinfo=UTC))
+
+    assert (start.day, start.hour) == (9, 18)
+
+
+def test_next_event_start_stays_at_18h_across_the_summer_clock_change():
+    # Saturday 2027-03-27, the day before the change: 18h Paris is UTC+1; a week on it is UTC+2.
+    start = next_event_start(datetime(2027, 3, 27, 18, 0, tzinfo=UTC))
+
+    assert (start.month, start.day, start.hour) == (4, 3, 18)
+    assert start.utcoffset() == timedelta(hours=2)

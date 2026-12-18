@@ -136,20 +136,6 @@ def event(admin, marie, ana):
 # ---------------------------------------------------------------------------
 
 
-def test_admin_event_without_a_length_is_a_bad_request(admin):
-    response = admin.post(
-        reverse("karaoke-admin-events"),
-        {
-            "title": "Karaoke",
-            "place": "Chez Marie",
-            "starts_at": (timezone.now() + timedelta(days=5)).isoformat(),
-            "capacity": 3,
-        },
-        format="json",
-    )
-    assert response.status_code == 400
-
-
 def test_event_body_carries_its_length(event):
     assert event["duration_minutes"] == 180
 

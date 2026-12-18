@@ -1,3 +1,5 @@
+import uuid
+
 import pytest
 
 from application.karaoke.commands.accounts.sign_in_command import SignInCommand
@@ -6,6 +8,7 @@ from application.karaoke.commands.events.ban_participant_command import BanParti
 from application.karaoke.use_cases.accounts.sign_in_use_case import SignInUseCase
 from application.karaoke.use_cases.accounts.sign_up_use_case import SignUpUseCase
 from application.karaoke.use_cases.events.ban_participant_use_case import BanParticipantUseCase
+from domain.karaoke.entities.participant_entity import Participant
 from domain.karaoke.exceptions.participant_exceptions import InvalidCredentials
 from tests.fakes.builders.account_builders import PASSWORD, SIGNED_UP_AT
 from tests.fakes.builders.playlist_builders import BEFORE_DEADLINE
@@ -87,3 +90,19 @@ def test_both_paths_run_one_password_hash_computation(participants, hasher, issu
 
     # A known pseudo verifies the hash; an unknown one hashes, so timing does not reveal it.
     assert len(hasher.calls) == 1
+
+
+def test_a_password_longer_than_the_sign_up_maximum_still_signs_in(
+    participants, hasher, issuer, bans
+):
+    long_password = "Ab1!" * 10  # 40 characters, stored before the 24 limit
+    created = Participant(
+        id=uuid.uuid4(), fullname="Paul Old", pseudo="paul", created_at=SIGNED_UP_AT
+    )
+    participants.add_with_password(created, hasher.hash(long_password))
+
+    tokens = SignInUseCase(participants, hasher, issuer, bans).execute(
+        SignInCommand(pseudo="paul", password=long_password)
+    )
+
+    assert tokens == issuer.issue(created.id)

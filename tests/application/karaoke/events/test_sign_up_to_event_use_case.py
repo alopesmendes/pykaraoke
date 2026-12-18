@@ -69,3 +69,22 @@ def test_unban_restores_sign_up_to_the_event(events, participations, bans, songs
     )
 
     assert join_event(events, participations, bans, event, now=BEFORE_DEADLINE, who=who)
+
+
+def test_three_invites_are_accepted_at_sign_up(events, participations, bans):
+    event = add_big_event(events, capacity=10)
+
+    _, participation = join_event(
+        events, participations, bans, event, invites=3, now=BEFORE_DEADLINE
+    )
+
+    assert participation.invites == 3
+
+
+def test_four_invites_are_refused_at_sign_up_and_nothing_is_stored(events, participations, bans):
+    event = add_big_event(events, capacity=10)
+
+    with pytest.raises(InvalidInvites):
+        join_event(events, participations, bans, event, invites=4, now=BEFORE_DEADLINE)
+
+    assert participations.list_for_event(event.id) == []

@@ -4,6 +4,8 @@ import { boot } from '../ui/layout.js';
 import { queryParam, placementChip, statusChip } from '../ui/dom.js';
 import { errorMessage, showMessage, openDialog, toast } from '../ui/feedback.js';
 import { formatShortDateTime, formatCountdown } from '../ui/format.js';
+import { placeNode } from '../ui/place-link.js';
+import { MAX_GUESTS } from '../ui/event-defaults.js';
 import { t } from '../i18n.js';
 
 const error = document.getElementById('error');
@@ -31,7 +33,7 @@ function showCountdown(deadline) {
 async function loadEvent() {
   const event = await api(`/api/events/${encodeURIComponent(eventId)}/`);
   setText('event-title', event.title);
-  setText('event-place', event.place);
+  document.getElementById('event-place').replaceChildren(placeNode(event.place));
   setText('event-starts', formatShortDateTime(event.starts_at));
   setText('event-duration', t('event.durationValue', { n: event.duration_minutes }));
   setText('event-capacity', t('event.seatsValue', { n: event.capacity }));
@@ -46,6 +48,7 @@ function drawControls() {
   });
   setText('guest-count', String(guests));
   document.getElementById('guest-minus').disabled = guests <= 0;
+  document.getElementById('guest-plus').disabled = guests >= MAX_GUESTS;
 }
 
 // Going: the participation card and the playlist link. Not signed up, or not going: the sign-up card.
@@ -104,7 +107,7 @@ document.getElementById('guest-minus').addEventListener('click', () => {
 });
 
 document.getElementById('guest-plus').addEventListener('click', () => {
-  guests += 1;
+  guests = Math.min(MAX_GUESTS, guests + 1);
   guestError.hidden = true;
   drawControls();
 });

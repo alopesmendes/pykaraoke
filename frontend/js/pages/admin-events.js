@@ -3,6 +3,8 @@ import { api } from '../api.js';
 import { boot } from '../ui/layout.js';
 import { refuseNonStaff, adminErrorMessage, showMessage } from '../ui/feedback.js';
 import { formatDate } from '../ui/format.js';
+import { placeNode } from '../ui/place-link.js';
+import { nextSaturdayEvening, toDatetimeLocal } from '../ui/event-defaults.js';
 import { t } from '../i18n.js';
 
 const error = document.getElementById('error');
@@ -11,18 +13,24 @@ const rows = document.getElementById('rows');
 // datetime-local gives local wall-clock time; the API wants ISO 8601 with an offset.
 const iso = (value) => new Date(value).toISOString();
 
+// Title, place, capacity and length are the inputs' value attributes. The start depends on today, so it
+// is set here, as the input's default value: form.reset() then brings it back too.
+const startsAt = document.getElementById('starts_at');
+startsAt.defaultValue = toDatetimeLocal(nextSaturdayEvening());
+startsAt.value = startsAt.defaultValue;
+
 function row(event) {
   const tr = document.createElement('tr');
   const cells = [
     event.title,
     formatDate(event.starts_at),
-    event.place,
+    placeNode(event.place),
     `${event.seats_taken} / ${event.capacity}`,
     event.is_closed ? t('admin.closed') : t('admin.open'),
   ];
   for (const text of cells) {
     const td = document.createElement('td');
-    td.textContent = text;
+    td.append(text);
     tr.append(td);
   }
   const actions = document.createElement('td');

@@ -4,6 +4,9 @@ from datetime import datetime
 
 from domain.karaoke.exceptions.event_exceptions import InvalidEvent
 
+DEFAULT_TITLE = "Karaoke"
+DEFAULT_PLACE = "https://maps.app.goo.gl/fWY4x1zcAJsrZrFH6"
+DEFAULT_CAPACITY = 12
 DEFAULT_DURATION_MINUTES = 180
 
 

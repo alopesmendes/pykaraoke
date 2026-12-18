@@ -10,6 +10,12 @@ Entries are written for someone **using** the site, not for someone reading the 
 ## [Unreleased]
 
 ### Added
+- The place of a night is a link when it is a web address (a Google Maps link): click it on the event
+  page or in the admin list to open it in a new tab.
+- Creating a karaoke night needs almost nothing: every field but the sign-up deadline has a default.
+  The title is `Karaoke`, the place is the usual map link, the start is the coming Saturday at 18h00
+  (Paris time), there are 12 seats and the night lasts 3 hours. The admin form starts with the same
+  values and shows them again after a reset. A value the admin enters replaces its default.
 - Uptime watch: every 15 minutes a check calls the dev and prod sites' `/health/` page and reports a
   failed run if one does not answer, so an outage is noticed without someone opening the site.
 - A web interface for the karaoke nights, in French and Japanese: sign up or sign in, see the open
@@ -62,6 +68,9 @@ Entries are written for someone **using** the site, not for someone reading the 
 - Claude Code workflow: 7 skills, 5 agents, committed permissions, auto-format hook.
 
 ### Changed
+- A karaoke night has at most 20 seats. Nights stored with more keep them.
+- A participant brings at most 3 guests (it was 32767), and the add-guest button stops at 3. Guests
+  already registered above that number are kept until the count is changed.
 - The code behind the site is reorganised as ports and adapters, with one thing per file, and unused
   code removed. Nothing you see or use changes.
 - A karaoke night lasts at most 6 hours (it was 24). Every way of creating an event applies the
