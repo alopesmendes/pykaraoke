@@ -9,7 +9,7 @@ from application.karaoke.use_cases.playlist.request_duet_use_case import Request
 from domain.karaoke.exceptions.song_exceptions import NotSongOwner, SongNotFound
 from tests.fakes.builders.playlist_builders import (
     BEFORE_DEADLINE,
-    SPOTIFY_URL,
+    OTHER_YOUTUBE_URL,
     START,
     add,
     add_event,
@@ -30,7 +30,7 @@ def test_another_singer_cannot_delete_a_song(
         metadata,
         event,
         marie,
-        SPOTIFY_URL,
+        OTHER_YOUTUBE_URL,
         duration_seconds=180,
     )
 
@@ -54,7 +54,7 @@ def test_owner_deletes_their_song_and_its_duet_requests(
         metadata,
         event,
         marie,
-        SPOTIFY_URL,
+        OTHER_YOUTUBE_URL,
         duration_seconds=180,
     )
     RequestDuetUseCase(events, participations, bans, songs, duets).execute(
@@ -83,7 +83,7 @@ def test_a_song_in_another_event_is_not_found_here(
         metadata,
         event,
         marie,
-        SPOTIFY_URL,
+        OTHER_YOUTUBE_URL,
         duration_seconds=180,
     )
     other = add_event(events, starts_at=START + timedelta(days=30))

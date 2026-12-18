@@ -9,7 +9,7 @@ from adapters.outbound.db.karaoke.models.participant_model import ParticipantMod
 class SongModel(models.Model):
     """A song in an event's playlist. The unique triple is the duplicate guard, in the database."""
 
-    PROVIDER_CHOICES = [("youtube", "YouTube"), ("spotify", "Spotify")]
+    PROVIDER_CHOICES = [("youtube", "YouTube")]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     event = models.ForeignKey(EventModel, on_delete=models.CASCADE, related_name="songs")

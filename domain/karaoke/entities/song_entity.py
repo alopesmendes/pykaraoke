@@ -6,7 +6,6 @@ from enum import StrEnum
 
 class SongProvider(StrEnum):
     YOUTUBE = "youtube"
-    SPOTIFY = "spotify"
 
 
 @dataclass(frozen=True)

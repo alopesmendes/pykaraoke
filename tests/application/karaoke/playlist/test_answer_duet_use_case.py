@@ -9,7 +9,7 @@ from application.karaoke.use_cases.playlist.request_duet_use_case import Request
 from domain.karaoke.entities.duet_request_entity import DuetStatus
 from domain.karaoke.exceptions.duet_request_exceptions import DuetRequestNotFound
 from domain.karaoke.exceptions.song_exceptions import NotSongOwner
-from tests.fakes.builders.playlist_builders import BEFORE_DEADLINE, SPOTIFY_URL, add, singer
+from tests.fakes.builders.playlist_builders import BEFORE_DEADLINE, OTHER_YOUTUBE_URL, add, singer
 
 
 def test_declined_duet_is_recorded_as_declined(
@@ -25,7 +25,7 @@ def test_declined_duet_is_recorded_as_declined(
         metadata,
         event,
         marie,
-        SPOTIFY_URL,
+        OTHER_YOUTUBE_URL,
         duration_seconds=180,
     )
     request = RequestDuetUseCase(events, participations, bans, songs, duets).execute(
@@ -60,7 +60,7 @@ def test_only_the_owner_answers_a_duet(
         metadata,
         event,
         marie,
-        SPOTIFY_URL,
+        OTHER_YOUTUBE_URL,
         duration_seconds=180,
     )
     request = RequestDuetUseCase(events, participations, bans, songs, duets).execute(

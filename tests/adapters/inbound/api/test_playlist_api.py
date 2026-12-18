@@ -15,6 +15,7 @@ pytestmark = pytest.mark.django_db
 
 PASSWORD = "Karaoke-night-1"
 YOUTUBE = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+OTHER_YOUTUBE = "https://www.youtube.com/watch?v=9bZkp7q19f0"
 SPOTIFY = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"
 
 
@@ -27,10 +28,16 @@ class SecureAPIClient(APIClient):
 
 
 class _NoLookup:
-    """Stands in for the YouTube and Spotify lookup: every track is unknown."""
+    """Stands in for the YouTube lookup: every track is unknown."""
 
     def fetch(self, _provider, external_id):
         raise SongLookupFailed(external_id)
+
+
+@pytest.fixture(autouse=True)
+def no_lookup(monkeypatch):
+    """Never call YouTube from the tests, whatever key the environment holds."""
+    monkeypatch.setattr(playlist_composition, "song_metadata_gateway", lambda: _NoLookup())
 
 
 def sign_up(pseudo: str) -> dict:
@@ -80,7 +87,7 @@ def playlist_url(event_id) -> str:
     return reverse("karaoke-playlist", args=[event_id])
 
 
-def add_song(client, event_id, url=SPOTIFY, **extra):
+def add_song(client, event_id, url=OTHER_YOUTUBE, **extra):
     return client.post(
         playlist_url(event_id), {"url": url, "duration_seconds": 180, **extra}, format="json"
     )
@@ -216,12 +223,12 @@ def test_adding_a_song_returns_it(event, marie):
     body = response.json()
     assert body["title"] == "Never Gonna"
     assert body["duration_seconds"] == 213
-    assert body["provider"] == "spotify"
+    assert body["provider"] == "youtube"
 
 
 def test_a_song_without_a_lookup_or_length_asks_for_one(event, marie):
-    # No API key is set in the tests, so the lookup always fails and the length is needed.
-    response = marie[0].post(playlist_url(event["id"]), {"url": SPOTIFY}, format="json")
+    # The lookup is stubbed to fail, so the length is needed.
+    response = marie[0].post(playlist_url(event["id"]), {"url": OTHER_YOUTUBE}, format="json")
 
     assert response.status_code == 400
     assert response.json()["code"] == "duration_required"
@@ -232,9 +239,20 @@ def test_a_link_that_is_not_a_track_is_refused(event, marie):
     assert response.status_code == 400
 
 
+@pytest.mark.parametrize(
+    "url", [SPOTIFY, "spotify:track:4uLU6hMCjMI75M1A2tKUQC"], ids=["web-link", "uri"]
+)
+def test_a_spotify_link_is_refused_as_a_non_youtube_link(event, marie, url):
+    response = add_song(marie[0], event["id"], url=url)
+
+    assert response.status_code == 400
+    assert "YouTube link" in response.text
+    assert "Spotify" not in response.text
+
+
 def test_the_same_song_again_is_a_conflict_with_the_existing_id(event, marie, ana):
     first = add_song(marie[0], event["id"])
-    response = add_song(ana[0], event["id"], url=SPOTIFY)
+    response = add_song(ana[0], event["id"], url=OTHER_YOUTUBE)
 
     assert response.status_code == 409
     assert response.json()["song_id"] == first.json()["id"]
@@ -246,11 +264,9 @@ def test_the_same_video_in_another_link_form_is_a_conflict(event, marie, ana):
     assert response.status_code == 409
 
 
-def test_a_singer_over_their_share_cannot_add_more(admin, marie, ana, monkeypatch):
+def test_a_singer_over_their_share_cannot_add_more(admin, marie, ana):
     # Two singers for 60 minutes: a 1800-second share each. Two 1200-second songs take the
     # singer past it, and the third is refused. (Each song is within the 20-minute bound.)
-    # The lookup is stubbed to fail, so the typed lengths are the ones used, online or not.
-    monkeypatch.setattr(playlist_composition, "song_metadata_gateway", lambda: _NoLookup())
     small = create_event(admin, capacity=2, duration_minutes=60)
     for client, _ in (marie, ana):
         client.post(reverse("karaoke-participation", args=[small["id"]]), {}, format="json")

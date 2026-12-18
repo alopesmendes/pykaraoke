@@ -4,7 +4,7 @@ from domain.karaoke.exceptions.base_exceptions import KaraokeError
 
 
 class InvalidSongUrl(KaraokeError):
-    """The link is not a YouTube or Spotify track link."""
+    """The link is not a YouTube link."""
 
 
 class InvalidSongDuration(KaraokeError):

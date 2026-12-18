@@ -148,7 +148,7 @@
   "playlist.songsHeading": "登録曲 ({n})",
   "playlist.titleLabel": "タイトル",
   "playlist.titleOptional": "曲名（任意）",
-  "playlist.url": "YouTube または Spotify のリンク",
+  "playlist.url": "YouTube のリンク",
   "playlist.used": "{time} 使用済み",
   "playlist.wantsDuet": "さんがデュエットを希望：",
   "signin.expired": "セッションが切れました。再度ログインしてください。",

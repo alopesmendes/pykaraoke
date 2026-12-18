@@ -154,7 +154,7 @@ whose deadline has passed. Schedule it with the platform's cron (not yet set up)
 | `capacity`        | `karaoke-admin-events` POST            | `IntegerField`         | 1 to 32767                                        | required                       |
 | `duration_minutes`| `karaoke-admin-events` POST            | `IntegerField`         | 1 to 360                                          | required                       |
 | `signup_deadline` | `karaoke-admin-events` POST            | `DateTimeField`        | must not be after `starts_at`                     | `starts_at` − 1 day            |
-| `url`             | `karaoke-playlist` POST                | `CharField`            | ≤ 500 chars; a YouTube or Spotify track link      | required                       |
+| `url`             | `karaoke-playlist` POST                | `CharField`            | ≤ 500 chars; a YouTube link                      | required                       |
 | `duration_seconds`| `karaoke-playlist` POST and PATCH      | `IntegerField`         | 10 to 1200 (checked in the domain), used only when the lookup fails | none. Required when the lookup fails |
 | `title`           | `karaoke-playlist` POST and PATCH      | `CharField`            | ≤ 200 chars                                       | the lookup's title, else the id |
 | `page`            | `karaoke-playlist` GET                 | `IntegerField`         | ≥ 1                                               | 1                              |
@@ -178,7 +178,7 @@ whose deadline has passed. Schedule it with the platform's cron (not yet set up)
 | Participant already banned in this scope     | 409    | This participant is already banned                |
 | No such ban to lift                          | 404    | Not found                                         |
 | Any other invalid input                      | 400    | Invalid request, or the serializer's field errors |
-| Not a YouTube or Spotify track link          | 400    | Use a YouTube or Spotify track link               |
+| Not a YouTube link                           | 400    | Use a YouTube link                                |
 | Length outside 10 s to 20 min                | 400    | The length must be between 10 seconds and 20 minutes |
 | Lookup failed and no length given            | 400    | `detail` plus `"code": "duration_required"`       |
 | Song already in the playlist                 | 409    | `detail` plus `"song_id"` of the existing song    |
@@ -215,9 +215,8 @@ songs or ask for duets. A closed event answers 404 to everyone.
   closed event 404. Requests the owner already answered are left out.
 - `page_size` is capped at 50. A page past the last one is empty, and `count` still gives the total.
 - The list has a fixed number of queries, whatever the page size.
-- Song lengths come from the YouTube Data API or the Spotify Web API when their keys are set
-  (`YOUTUBE_API_KEY`, `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`). Without them, or when a lookup
-  fails, the singer sends `duration_seconds` by hand. The server never fetches the link itself.
+- Song lengths come from the YouTube Data API when `YOUTUBE_API_KEY` is set. Without it, or when
+  a lookup fails, the singer sends `duration_seconds` by hand. The server never fetches the link itself.
 - The time share is `duration_minutes` × 60 ÷ singers. Before `signup_deadline` the singers are
   the event's `capacity`. After it they are the accepted, going participants, and the share moves
   with them. Invites have no account, so they do not sing.

@@ -76,3 +76,8 @@ def test_dev_allows_the_local_frontend_by_default(monkeypatch) -> None:
     finally:
         monkeypatch.undo()
         importlib.reload(dev)
+
+
+def test_no_spotify_credentials_are_read() -> None:
+    assert not hasattr(settings, "SPOTIFY_CLIENT_ID")
+    assert not hasattr(settings, "SPOTIFY_CLIENT_SECRET")

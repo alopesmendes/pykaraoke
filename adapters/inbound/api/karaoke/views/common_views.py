@@ -52,7 +52,7 @@ def refusal(exc: KaraokeError) -> Response:
         BannedFromEvent: (status.HTTP_403_FORBIDDEN, _("You cannot sign up to this event")),
         AlreadyBanned: (status.HTTP_409_CONFLICT, _("This participant is already banned")),
         BanNotFound: (status.HTTP_404_NOT_FOUND, _("Not found")),
-        InvalidSongUrl: (status.HTTP_400_BAD_REQUEST, _("Use a YouTube or Spotify track link")),
+        InvalidSongUrl: (status.HTTP_400_BAD_REQUEST, _("Use a YouTube link")),
         InvalidSongDuration: (
             status.HTTP_400_BAD_REQUEST,
             _("The length must be between 10 seconds and 20 minutes"),

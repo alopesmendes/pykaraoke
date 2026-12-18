@@ -60,15 +60,6 @@ def make_song(owner_id, seconds, *, external_id="x") -> Song:
         ("https://youtu.be/dQw4w9WgXcQ", (SongProvider.YOUTUBE, "dQw4w9WgXcQ")),
         ("https://music.youtube.com/watch?v=dQw4w9WgXcQ", (SongProvider.YOUTUBE, "dQw4w9WgXcQ")),
         ("https://www.youtube.com/shorts/dQw4w9WgXcQ", (SongProvider.YOUTUBE, "dQw4w9WgXcQ")),
-        (
-            "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
-            (SongProvider.SPOTIFY, "4uLU6hMCjMI75M1A2tKUQC"),
-        ),
-        (
-            "https://open.spotify.com/intl-fr/track/4uLU6hMCjMI75M1A2tKUQC?si=abc",
-            (SongProvider.SPOTIFY, "4uLU6hMCjMI75M1A2tKUQC"),
-        ),
-        ("spotify:track:4uLU6hMCjMI75M1A2tKUQC", (SongProvider.SPOTIFY, "4uLU6hMCjMI75M1A2tKUQC")),
     ],
 )
 def test_accepted_song_links_give_provider_and_id(url, expected):
@@ -80,6 +71,9 @@ def test_accepted_song_links_give_provider_and_id(url, expected):
     [
         "https://example.com/watch?v=dQw4w9WgXcQ",
         "https://www.youtube.com/playlist?list=PL123",
+        "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+        "https://open.spotify.com/intl-fr/track/4uLU6hMCjMI75M1A2tKUQC?si=abc",
+        "spotify:track:4uLU6hMCjMI75M1A2tKUQC",
         "https://open.spotify.com/album/4uLU6hMCjMI75M1A2tKUQC",
         "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M",
         "https://www.youtube.com/watch?v=",

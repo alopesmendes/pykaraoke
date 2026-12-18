@@ -11,7 +11,7 @@ from application.karaoke.use_cases.playlist.withdraw_songs_if_not_singing_use_ca
 from domain.karaoke.entities.participation_entity import Intent, Placement
 from tests.fakes.builders.playlist_builders import (
     BEFORE_DEADLINE,
-    SPOTIFY_URL,
+    OTHER_YOUTUBE_URL,
     add,
     singer,
 )
@@ -33,7 +33,7 @@ def test_not_going_or_refused_loses_the_songs(
         metadata,
         event,
         marie,
-        SPOTIFY_URL,
+        OTHER_YOUTUBE_URL,
         duration_seconds=180,
     )
     row = participations.get(event.id, marie)
@@ -62,7 +62,7 @@ def test_going_and_accepted_keeps_the_songs(
         metadata,
         event,
         marie,
-        SPOTIFY_URL,
+        OTHER_YOUTUBE_URL,
         duration_seconds=180,
     )
 

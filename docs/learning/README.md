@@ -36,6 +36,7 @@ feature. Every feature gets one file here.
 | 16 | [Backend prerequisites for the frontend](16-frontend-backend-prerequisites.md) | 3 | done |
 | 17 | [Static frontend: ES modules, CORS, tokens](17-static-frontend.md) | 3 | done |
 | 18 | [Ports and adapters: one thing per file](18-hexagonal-layout.md) | 3 | todo |
+| 19 | [Remove Spotify: data migration, YouTube only](19-remove-spotify.md) | 3 | todo |
 
 New entries are appended here by `/learning-checklist`.
 

@@ -13,7 +13,7 @@ from domain.karaoke.entities.participation_entity import Intent, Placement
 from domain.karaoke.exceptions.participation_exceptions import ParticipationNotFound
 from tests.fakes.builders.playlist_builders import (
     BEFORE_DEADLINE,
-    SPOTIFY_URL,
+    OTHER_YOUTUBE_URL,
     add,
     add_person,
     seat,
@@ -64,7 +64,7 @@ def test_playlist_past_the_last_page_is_empty_but_counts_the_total(
         metadata,
         event,
         marie,
-        SPOTIFY_URL,
+        OTHER_YOUTUBE_URL,
         duration_seconds=60,
     )
 
@@ -91,7 +91,7 @@ def test_playlist_marks_own_songs_and_lists_accepted_co_singers(
         metadata,
         event,
         marie,
-        SPOTIFY_URL,
+        OTHER_YOUTUBE_URL,
         duration_seconds=180,
     )
     request = RequestDuetUseCase(events, participations, bans, songs, duets).execute(

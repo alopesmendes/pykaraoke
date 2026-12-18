@@ -8,7 +8,6 @@ from domain.karaoke.entities.song_entity import SongProvider
 from domain.karaoke.exceptions.song_exceptions import SongLookupFailed
 
 YOUTUBE_ID = "dQw4w9WgXcQ"
-SPOTIFY_ID = "4uLU6hMCjMI75M1A2tKUQC"
 
 
 class FakeTransport:
@@ -30,15 +29,7 @@ def youtube_video(duration="PT3M33S", title="Never Gonna"):
     return {"items": [{"snippet": {"title": title}, "contentDetails": {"duration": duration}}]}
 
 
-def spotify_token(expires_in=3600):
-    return {"access_token": "token-1", "expires_in": expires_in}
-
-
-def spotify_track(duration_ms=213000, name="Never Gonna"):
-    return {"name": name, "duration_ms": duration_ms}
-
-
-FAKE_KEYS = {"youtube_key": "yt-key", "spotify_id": "sp-id", "spotify_secret": "sp-value"}
+FAKE_KEYS = {"youtube_key": "yt-key"}
 
 
 def client(transport, **overrides):
@@ -46,8 +37,6 @@ def client(transport, **overrides):
     keys = {**FAKE_KEYS, **overrides}
     return SongMetadataGatewayImpl(
         youtube_api_key=keys["youtube_key"],
-        spotify_client_id=keys["spotify_id"],
-        spotify_client_secret=keys["spotify_secret"],
         request_json=transport,
     )
 
@@ -89,37 +78,3 @@ def test_youtube_network_error_fails():
     transport = FakeTransport(OSError("timed out"))
     with pytest.raises(SongLookupFailed):
         client(transport).fetch(SongProvider.YOUTUBE, YOUTUBE_ID)
-
-
-def test_spotify_length_and_title_come_from_the_track():
-    transport = FakeTransport(spotify_token(), spotify_track())
-
-    found = client(transport).fetch(SongProvider.SPOTIFY, SPOTIFY_ID)
-
-    assert found.duration_seconds == 213
-    assert found.title == "Never Gonna"
-
-
-def test_spotify_token_is_reused_for_the_next_lookup():
-    transport = FakeTransport(spotify_token(), spotify_track(), spotify_track(duration_ms=60000))
-    spotify = client(transport)
-
-    spotify.fetch(SongProvider.SPOTIFY, SPOTIFY_ID)
-    second = spotify.fetch(SongProvider.SPOTIFY, SPOTIFY_ID)
-
-    assert second.duration_seconds == 60
-    token_calls = [url for url, _ in transport.calls if "accounts.spotify.com" in url]
-    assert len(token_calls) == 1
-
-
-def test_spotify_without_credentials_fails_without_calling_the_service():
-    transport = FakeTransport()
-    with pytest.raises(SongLookupFailed):
-        client(transport, spotify_id="").fetch(SongProvider.SPOTIFY, SPOTIFY_ID)
-    assert transport.calls == []
-
-
-def test_spotify_track_not_found_fails():
-    transport = FakeTransport(spotify_token(), OSError("404"))
-    with pytest.raises(SongLookupFailed):
-        client(transport).fetch(SongProvider.SPOTIFY, SPOTIFY_ID)

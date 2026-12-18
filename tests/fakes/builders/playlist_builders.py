@@ -31,10 +31,10 @@ YOUTUBE_ID = "dQw4w9WgXcQ"
 YOUTUBE_URL = f"https://www.youtube.com/watch?v={YOUTUBE_ID}"
 
 
-SPOTIFY_ID = "4uLU6hMCjMI75M1A2tKUQC"
+OTHER_YOUTUBE_ID = "9bZkp7q19f0"
 
 
-SPOTIFY_URL = f"https://open.spotify.com/track/{SPOTIFY_ID}"
+OTHER_YOUTUBE_URL = f"https://www.youtube.com/watch?v={OTHER_YOUTUBE_ID}"
 
 
 def add_event(events, *, capacity=3, duration_minutes=180, starts_at=START, deadline=None):

@@ -7,7 +7,7 @@
     "@material/material-color-utilities": "0.3.0"
   },
   "scripts": {
-    "test": "node --test scripts/api.test.mjs scripts/ui.test.mjs scripts/password.test.mjs scripts/paths.test.mjs",
+    "test": "node --test scripts/api.test.mjs scripts/ui.test.mjs scripts/password.test.mjs scripts/paths.test.mjs scripts/youtube-only.test.mjs",
     "i18n": "node scripts/check-i18n.mjs"
   }
 }
