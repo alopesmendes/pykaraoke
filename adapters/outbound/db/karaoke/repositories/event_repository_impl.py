@@ -8,17 +8,14 @@ from domain.karaoke.entities.event_entity import Event
 
 
 class EventRepositoryImpl(EventRepository):
-    @classmethod
-    def delete(cls, event_id: uuid.UUID) -> None:
+    def delete(self, event_id: uuid.UUID) -> None:
         EventModel.objects.filter(id=event_id).delete()
 
-    @classmethod
-    def lock(cls, event_id: uuid.UUID) -> None:
+    def lock(self, event_id: uuid.UUID) -> None:
         # Evaluated to force the row lock. Needs the surrounding transaction.atomic().
         list(EventModel.objects.select_for_update().filter(id=event_id))
 
-    @classmethod
-    def add(cls, event: Event) -> None:
+    def add(self, event: Event) -> None:
         EventModel.objects.create(
             id=event.id,
             title=event.title,
@@ -29,16 +26,13 @@ class EventRepositoryImpl(EventRepository):
             duration_minutes=event.duration_minutes,
         )
 
-    @classmethod
-    def get(cls, event_id: uuid.UUID) -> Event | None:
+    def get(self, event_id: uuid.UUID) -> Event | None:
         row = EventModel.objects.filter(id=event_id).first()
         return None if row is None else to_event_entity(row)
 
-    @classmethod
-    def list_all(cls) -> list[Event]:
+    def list_all(self) -> list[Event]:
         return [to_event_entity(row) for row in EventModel.objects.all()]
 
-    @classmethod
-    def get_many(cls, event_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, Event]:
+    def get_many(self, event_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, Event]:
         rows = EventModel.objects.filter(id__in=list(event_ids))
         return {row.id: to_event_entity(row) for row in rows}

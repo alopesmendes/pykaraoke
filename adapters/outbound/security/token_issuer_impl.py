@@ -8,14 +8,12 @@ from application.karaoke.ports.security.token_issuer import TokenIssuer, TokenPa
 
 
 class TokenIssuerImpl(TokenIssuer):
-    @classmethod
-    def issue(cls, participant_id: uuid.UUID) -> TokenPair:
+    def issue(self, participant_id: uuid.UUID) -> TokenPair:
         user = get_user_model().objects.get(username=str(participant_id))
         refresh = RefreshToken.for_user(user)
         return TokenPair(access_token=str(refresh.access_token), refresh_token=str(refresh))
 
-    @classmethod
-    def revoke_all(cls, participant_id: uuid.UUID) -> None:
+    def revoke_all(self, participant_id: uuid.UUID) -> None:
         outstanding = OutstandingToken.objects.filter(user__username=str(participant_id))
         for token in outstanding:
             BlacklistedToken.objects.get_or_create(token=token)

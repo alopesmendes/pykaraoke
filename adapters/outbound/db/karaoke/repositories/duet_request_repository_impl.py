@@ -11,8 +11,7 @@ from domain.karaoke.exceptions.duet_request_exceptions import DuetAlreadyRequest
 
 
 class DuetRequestRepositoryImpl(DuetRequestRepository):
-    @classmethod
-    def add(cls, request: DuetRequest) -> None:
+    def add(self, request: DuetRequest) -> None:
         try:
             with transaction.atomic():
                 DuetRequestModel.objects.create(
@@ -30,26 +29,21 @@ class DuetRequestRepositoryImpl(DuetRequestRepository):
                 raise
             raise DuetAlreadyRequested(str(request.song_id)) from exc
 
-    @classmethod
-    def get(cls, request_id: uuid.UUID) -> DuetRequest | None:
+    def get(self, request_id: uuid.UUID) -> DuetRequest | None:
         row = DuetRequestModel.objects.filter(id=request_id).first()
         return None if row is None else to_duet_request_entity(row)
 
-    @classmethod
-    def update(cls, request: DuetRequest) -> None:
+    def update(self, request: DuetRequest) -> None:
         DuetRequestModel.objects.filter(id=request.id).update(status=request.status.value)
 
-    @classmethod
-    def list_for_songs(cls, song_ids: Iterable[uuid.UUID]) -> list[DuetRequest]:
+    def list_for_songs(self, song_ids: Iterable[uuid.UUID]) -> list[DuetRequest]:
         rows = DuetRequestModel.objects.filter(song_id__in=list(song_ids))
         return [to_duet_request_entity(row) for row in rows]
 
-    @classmethod
-    def delete_for_songs(cls, song_ids: Iterable[uuid.UUID]) -> None:
+    def delete_for_songs(self, song_ids: Iterable[uuid.UUID]) -> None:
         DuetRequestModel.objects.filter(song_id__in=list(song_ids)).delete()
 
-    @classmethod
-    def delete_by_requester(cls, requester_id: uuid.UUID, song_ids: Iterable[uuid.UUID]) -> None:
+    def delete_by_requester(self, requester_id: uuid.UUID, song_ids: Iterable[uuid.UUID]) -> None:
         DuetRequestModel.objects.filter(
             requester_id=requester_id, song_id__in=list(song_ids)
         ).delete()

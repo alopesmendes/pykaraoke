@@ -13,8 +13,7 @@ from domain.karaoke.exceptions.participant_exceptions import PseudoTaken
 
 
 class ParticipantRepositoryImpl(ParticipantRepository):
-    @classmethod
-    def add_with_password(cls, participant: Participant, password_hash: str) -> None:
+    def add_with_password(self, participant: Participant, password_hash: str) -> None:
         try:
             with transaction.atomic():
                 # The auth user holds the password, so Django's own field stores the hash.
@@ -33,8 +32,7 @@ class ParticipantRepositoryImpl(ParticipantRepository):
                 raise
             raise PseudoTaken(participant.pseudo) from exc
 
-    @classmethod
-    def find_by_pseudo(cls, pseudo: str) -> tuple[Participant, str] | None:
+    def find_by_pseudo(self, pseudo: str) -> tuple[Participant, str] | None:
         person = (
             ParticipantModel.objects.alias(pseudo_lower=Lower("pseudo"))
             .filter(pseudo_lower=pseudo.lower())
@@ -48,13 +46,11 @@ class ParticipantRepositoryImpl(ParticipantRepository):
             user.password,
         )
 
-    @classmethod
-    def get_many(cls, participant_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, Participant]:
+    def get_many(self, participant_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, Participant]:
         people = ParticipantModel.objects.filter(id__in=list(participant_ids))
         return {person.id: to_participant_entity(person) for person in people}
 
-    @classmethod
-    def grant_staff(cls, pseudo: str) -> bool:
+    def grant_staff(self, pseudo: str) -> bool:
         """Set the admin flag on the auth user. Return False if no participant has this pseudo."""
         person = ParticipantModel.objects.filter(pseudo__iexact=pseudo).first()
         if person is None:

@@ -7,7 +7,7 @@ from application.karaoke.use_cases.accounts.sign_in_use_case import SignInUseCas
 from application.karaoke.use_cases.accounts.sign_up_use_case import SignUpUseCase
 from application.karaoke.use_cases.events.ban_participant_use_case import BanParticipantUseCase
 from domain.karaoke.exceptions.participant_exceptions import InvalidCredentials
-from tests.fakes.builders.account_builders import PASSWORD
+from tests.fakes.builders.account_builders import PASSWORD, SIGNED_UP_AT
 from tests.fakes.builders.playlist_builders import BEFORE_DEADLINE
 from tests.fakes.security.fake_token_issuer import FakeTokenIssuer
 
@@ -15,7 +15,7 @@ from tests.fakes.security.fake_token_issuer import FakeTokenIssuer
 @pytest.fixture
 def marie(participants, hasher, issuer):
     return SignUpUseCase(participants, hasher, issuer).execute(
-        SignUpCommand(fullname="Marie Curie", pseudo="marie", password=PASSWORD)
+        SignUpCommand(fullname="Marie Curie", pseudo="marie", password=PASSWORD, now=SIGNED_UP_AT)
     )
 
 
@@ -23,7 +23,7 @@ def test_global_ban_turns_a_correct_password_into_invalid_credentials(
     participants, hasher, issuer, bans, events, participations, songs, duets
 ):
     created = SignUpUseCase(participants, hasher, issuer).execute(
-        SignUpCommand(fullname="Marie Curie", pseudo="marie", password=PASSWORD)
+        SignUpCommand(fullname="Marie Curie", pseudo="marie", password=PASSWORD, now=SIGNED_UP_AT)
     )
     BanParticipantUseCase(events, participations, bans, FakeTokenIssuer(), songs, duets).execute(
         BanParticipantCommand(

@@ -2,7 +2,6 @@
 
 import uuid
 from dataclasses import dataclass
-from datetime import UTC, datetime
 
 from application.karaoke.commands.accounts.sign_up_command import SignUpCommand
 from application.karaoke.ports.repositories.participant_repository import ParticipantRepository
@@ -33,7 +32,7 @@ class SignUpUseCase:
             id=uuid.uuid4(),
             fullname=command.fullname,
             pseudo=command.pseudo,
-            created_at=datetime.now(UTC),
+            created_at=command.now,
         )
         self._participants.add_with_password(participant, self._hasher.hash(command.password))
         return SignUpResult(participant=participant, tokens=self._issuer.issue(participant.id))

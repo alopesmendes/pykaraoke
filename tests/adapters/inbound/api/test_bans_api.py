@@ -40,7 +40,7 @@ def as_user(tokens: dict) -> SecureAPIClient:
 @pytest.fixture
 def admin():
     body = sign_up("admin")
-    ParticipantRepositoryImpl.grant_staff("admin")
+    ParticipantRepositoryImpl().grant_staff("admin")
     return as_user(body)
 
 

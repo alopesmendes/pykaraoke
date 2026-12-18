@@ -10,7 +10,7 @@ from domain.karaoke.entities.participation_entity import Intent, Placement
 from domain.karaoke.exceptions.event_exceptions import EventClosed, EventNotFound
 from domain.karaoke.exceptions.participant_exceptions import InvalidParticipantData, PseudoTaken
 from domain.karaoke.rules.account_rules import PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH
-from tests.fakes.builders.account_builders import PASSWORD
+from tests.fakes.builders.account_builders import PASSWORD, SIGNED_UP_AT
 from tests.fakes.builders.event_builders import add_big_event, join_event
 from tests.fakes.builders.playlist_builders import AFTER_DEADLINE, AFTER_START, BEFORE_DEADLINE
 
@@ -57,9 +57,17 @@ def test_sign_up_to_an_unknown_event_is_not_found(events, participations, bans):
         )
 
 
+def test_sign_up_stamps_the_participant_with_the_time_of_the_command(participants, hasher, issuer):
+    result = SignUpUseCase(participants, hasher, issuer).execute(
+        SignUpCommand(fullname="Marie Curie", pseudo="marie", password=PASSWORD, now=SIGNED_UP_AT)
+    )
+
+    assert result.participant.created_at == SIGNED_UP_AT
+
+
 def test_sign_up_stores_the_hash_not_the_password(participants, hasher, issuer):
     SignUpUseCase(participants, hasher, issuer).execute(
-        SignUpCommand(fullname="Marie Curie", pseudo="marie", password=PASSWORD)
+        SignUpCommand(fullname="Marie Curie", pseudo="marie", password=PASSWORD, now=SIGNED_UP_AT)
     )
 
     assert participants.hashes["marie"] == f"hashed:{PASSWORD}"
@@ -74,7 +82,9 @@ def test_sign_up_rejects_a_password_missing_a_character_kind(
 ):
     with pytest.raises(InvalidParticipantData):
         SignUpUseCase(participants, hasher, issuer).execute(
-            SignUpCommand(fullname="Marie Curie", pseudo="marie", password=password)
+            SignUpCommand(
+                fullname="Marie Curie", pseudo="marie", password=password, now=SIGNED_UP_AT
+            )
         )
 
     assert participants.participants == {}
@@ -82,7 +92,7 @@ def test_sign_up_rejects_a_password_missing_a_character_kind(
 
 def test_sign_up_returns_tokens_for_the_new_participant(participants, hasher, issuer):
     result = SignUpUseCase(participants, hasher, issuer).execute(
-        SignUpCommand(fullname="Marie Curie", pseudo="marie", password=PASSWORD)
+        SignUpCommand(fullname="Marie Curie", pseudo="marie", password=PASSWORD, now=SIGNED_UP_AT)
     )
 
     assert result.tokens == issuer.issue(result.participant.id)
@@ -90,12 +100,12 @@ def test_sign_up_returns_tokens_for_the_new_participant(participants, hasher, is
 
 def test_sign_up_rejects_a_pseudo_differing_only_by_case(participants, hasher, issuer):
     SignUpUseCase(participants, hasher, issuer).execute(
-        SignUpCommand(fullname="Marie Curie", pseudo="Marie", password=PASSWORD)
+        SignUpCommand(fullname="Marie Curie", pseudo="Marie", password=PASSWORD, now=SIGNED_UP_AT)
     )
 
     with pytest.raises(PseudoTaken):
         SignUpUseCase(participants, hasher, issuer).execute(
-            SignUpCommand(fullname="Other", pseudo="marie", password=PASSWORD)
+            SignUpCommand(fullname="Other", pseudo="marie", password=PASSWORD, now=SIGNED_UP_AT)
         )
 
 
@@ -105,7 +115,9 @@ def test_sign_up_rejects_a_pseudo_differing_only_by_case(participants, hasher, i
 def test_sign_up_rejects_a_password_outside_the_limits(participants, hasher, issuer, password):
     with pytest.raises(InvalidParticipantData):
         SignUpUseCase(participants, hasher, issuer).execute(
-            SignUpCommand(fullname="Marie Curie", pseudo="marie", password=password)
+            SignUpCommand(
+                fullname="Marie Curie", pseudo="marie", password=password, now=SIGNED_UP_AT
+            )
         )
 
     assert participants.participants == {}

@@ -4,10 +4,8 @@ from application.karaoke.ports.security.password_hasher import PasswordHasher
 
 
 class PasswordHasherImpl(PasswordHasher):
-    @classmethod
-    def hash(cls, password: str) -> str:
+    def hash(self, password: str) -> str:
         return make_password(password)
 
-    @classmethod
-    def verify(cls, password: str, password_hash: str) -> bool:
+    def verify(self, password: str, password_hash: str) -> bool:
         return check_password(password, password_hash)

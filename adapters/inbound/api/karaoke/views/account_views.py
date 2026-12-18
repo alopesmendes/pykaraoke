@@ -1,5 +1,6 @@
 """Sign-up and sign-in endpoints."""
 
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
@@ -42,7 +43,9 @@ class SignUpView(APIView):
         serializer = SignUpRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         try:
-            result = accounts_composition.sign_up(SignUpCommand(**serializer.validated_data))
+            result = accounts_composition.sign_up(
+                SignUpCommand(**serializer.validated_data, now=timezone.now())
+            )
         except InvalidParticipantData:
             return Response(
                 {"detail": _("Invalid fullname, pseudo or password")},

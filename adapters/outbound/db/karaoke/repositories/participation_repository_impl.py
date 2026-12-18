@@ -14,8 +14,7 @@ from domain.karaoke.exceptions.participation_exceptions import AlreadySignedUp
 
 
 class ParticipationRepositoryImpl(ParticipationRepository):
-    @classmethod
-    def add(cls, participation: Participation) -> None:
+    def add(self, participation: Participation) -> None:
         # The unique (event, participant) pair is the only unique rule on this row. A
         # violation here means a concurrent duplicate sign-up.
         try:
@@ -26,41 +25,34 @@ class ParticipationRepositoryImpl(ParticipationRepository):
         except IntegrityError as exc:
             raise AlreadySignedUp(str(participation.event_id)) from exc
 
-    @classmethod
-    def delete_for_event(cls, event_id: uuid.UUID) -> None:
+    def delete_for_event(self, event_id: uuid.UUID) -> None:
         ParticipationModel.objects.filter(event_id=event_id).delete()
 
-    @classmethod
-    def update(cls, participation: Participation) -> None:
+    def update(self, participation: Participation) -> None:
         ParticipationModel.objects.filter(id=participation.id).update(
             **to_participation_fields(participation)
         )
 
-    @classmethod
-    def get(cls, event_id: uuid.UUID, participant_id: uuid.UUID) -> Participation | None:
+    def get(self, event_id: uuid.UUID, participant_id: uuid.UUID) -> Participation | None:
         row = ParticipationModel.objects.filter(
             event_id=event_id, participant_id=participant_id
         ).first()
         return None if row is None else to_participation_entity(row)
 
-    @classmethod
-    def list_all(cls) -> list[Participation]:
+    def list_all(self) -> list[Participation]:
         return [to_participation_entity(row) for row in ParticipationModel.objects.all()]
 
-    @classmethod
-    def list_for_event(cls, event_id: uuid.UUID) -> list[Participation]:
+    def list_for_event(self, event_id: uuid.UUID) -> list[Participation]:
         rows = ParticipationModel.objects.filter(event_id=event_id).order_by("signed_up_at")
         return [to_participation_entity(row) for row in rows]
 
-    @classmethod
-    def list_for_participant(cls, participant_id: uuid.UUID) -> list[Participation]:
+    def list_for_participant(self, participant_id: uuid.UUID) -> list[Participation]:
         rows = ParticipationModel.objects.filter(participant_id=participant_id).order_by(
             "signed_up_at"
         )
         return [to_participation_entity(row) for row in rows]
 
-    @classmethod
-    def last_before(cls, participant_id: uuid.UUID, starts_at: datetime) -> Participation | None:
+    def last_before(self, participant_id: uuid.UUID, starts_at: datetime) -> Participation | None:
         row = (
             ParticipationModel.objects.filter(
                 participant_id=participant_id, event__starts_at__lt=starts_at

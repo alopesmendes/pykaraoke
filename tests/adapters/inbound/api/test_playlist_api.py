@@ -93,7 +93,7 @@ def admin():
         ParticipantRepositoryImpl,
     )
 
-    ParticipantRepositoryImpl.grant_staff("admin")
+    ParticipantRepositoryImpl().grant_staff("admin")
     return client
 
 

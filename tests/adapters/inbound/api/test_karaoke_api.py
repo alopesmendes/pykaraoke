@@ -46,7 +46,7 @@ def as_user(tokens: dict) -> SecureAPIClient:
 def admin():
     client = SecureAPIClient()
     body = sign_up(client, "admin")
-    ParticipantRepositoryImpl.grant_staff("admin")
+    ParticipantRepositoryImpl().grant_staff("admin")
     return as_user(body), body["participant_id"]
 
 
