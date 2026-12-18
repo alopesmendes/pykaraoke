@@ -42,7 +42,6 @@ Rules:
 - Raises `KaraokeError` subclasses. Never returns `None` or `False` to mean failure.
 - Transactions are set in `composition.py`, so the use case imports no Django.
 - A shared step is its own use case with one `execute`, built by the use cases that need it.
-  `events/event_checks.py` still holds plain functions.
 
 ### Keep it simple
 

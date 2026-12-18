@@ -6,7 +6,8 @@ from application.karaoke.commands.playlist.answer_duet_command import AnswerDuet
 from application.karaoke.ports.repositories.duet_request_repository import DuetRequestRepository
 from application.karaoke.ports.repositories.event_repository import EventRepository
 from application.karaoke.ports.repositories.song_repository import SongRepository
-from application.karaoke.use_cases.events.event_checks import require_open_event
+from application.karaoke.queries.events.get_open_event_query import GetOpenEventQuery
+from application.karaoke.use_cases.events.get_open_event_use_case import GetOpenEventUseCase
 from domain.karaoke.entities.duet_request_entity import DuetRequest, DuetStatus
 from domain.karaoke.exceptions.duet_request_exceptions import DuetRequestNotFound, InvalidDuetAnswer
 from domain.karaoke.exceptions.song_exceptions import NotSongOwner
@@ -16,12 +17,12 @@ class AnswerDuetUseCase:
     def __init__(
         self, events: EventRepository, songs: SongRepository, duets: DuetRequestRepository
     ):
-        self._events = events
         self._songs = songs
         self._duets = duets
+        self._get_open_event = GetOpenEventUseCase(events)
 
     def execute(self, command: AnswerDuetCommand) -> DuetRequest:
-        require_open_event(self._events, command.event_id, command.now)
+        self._get_open_event.execute(GetOpenEventQuery(event_id=command.event_id, now=command.now))
         if command.status is DuetStatus.PENDING:
             raise InvalidDuetAnswer("a duet is accepted or declined")
         request = self._duets.get(command.request_id)

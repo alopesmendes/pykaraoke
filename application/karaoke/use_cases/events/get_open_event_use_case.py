@@ -1,14 +1,20 @@
-"""A participant reads one event that is not over."""
+"""One event that is not over."""
 
 from application.karaoke.ports.repositories.event_repository import EventRepository
+from application.karaoke.queries.events.get_event_query import GetEventQuery
 from application.karaoke.queries.events.get_open_event_query import GetOpenEventQuery
-from application.karaoke.use_cases.events.event_checks import require_open_event
+from application.karaoke.use_cases.events.get_event_use_case import GetEventUseCase
 from domain.karaoke.entities.event_entity import Event
+from domain.karaoke.exceptions.event_exceptions import EventClosed
+from domain.karaoke.rules.event_rules import is_closed
 
 
 class GetOpenEventUseCase:
     def __init__(self, events: EventRepository):
-        self._events = events
+        self._get_event = GetEventUseCase(events)
 
     def execute(self, query: GetOpenEventQuery) -> Event:
-        return require_open_event(self._events, query.event_id, query.now)
+        event = self._get_event.execute(GetEventQuery(event_id=query.event_id))
+        if is_closed(event, query.now):
+            raise EventClosed(str(query.event_id))
+        return event

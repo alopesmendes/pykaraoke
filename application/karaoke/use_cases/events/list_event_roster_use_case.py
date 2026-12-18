@@ -7,8 +7,9 @@ from datetime import datetime
 from application.karaoke.ports.repositories.event_repository import EventRepository
 from application.karaoke.ports.repositories.participant_repository import ParticipantRepository
 from application.karaoke.ports.repositories.participation_repository import ParticipationRepository
+from application.karaoke.queries.events.get_event_query import GetEventQuery
 from application.karaoke.queries.events.list_event_roster_query import ListEventRosterQuery
-from application.karaoke.use_cases.events.event_checks import require_event
+from application.karaoke.use_cases.events.get_event_use_case import GetEventUseCase
 from domain.karaoke.entities.event_entity import Event
 from domain.karaoke.entities.participation_entity import Intent, Placement
 from domain.karaoke.rules.event_rules import seats_taken
@@ -43,12 +44,12 @@ class ListEventRosterUseCase:
         participations: ParticipationRepository,
         participants: ParticipantRepository,
     ):
-        self._events = events
         self._participations = participations
         self._participants = participants
+        self._get_event = GetEventUseCase(events)
 
     def execute(self, query: ListEventRosterQuery) -> EventRoster:
-        event = require_event(self._events, query.event_id)
+        event = self._get_event.execute(GetEventQuery(event_id=query.event_id))
         rows = self._participations.list_for_event(query.event_id)
         people = self._participants.get_many(p.participant_id for p in rows)
         roster = [

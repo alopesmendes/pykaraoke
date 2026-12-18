@@ -10,7 +10,8 @@ from application.karaoke.ports.repositories.duet_request_repository import DuetR
 from application.karaoke.ports.repositories.event_repository import EventRepository
 from application.karaoke.ports.repositories.participation_repository import ParticipationRepository
 from application.karaoke.ports.repositories.song_repository import SongRepository
-from application.karaoke.use_cases.events.event_checks import require_event
+from application.karaoke.queries.events.get_event_query import GetEventQuery
+from application.karaoke.use_cases.events.get_event_use_case import GetEventUseCase
 from application.karaoke.use_cases.playlist.withdraw_songs_if_not_singing_use_case import (
     WithdrawSongsIfNotSingingUseCase,
 )
@@ -26,14 +27,14 @@ class OverridePlacementUseCase:
         songs: SongRepository,
         duets: DuetRequestRepository,
     ):
-        self._events = events
         self._participations = participations
         self._withdraw_if_not_singing = WithdrawSongsIfNotSingingUseCase(
             events, participations, songs, duets
         )
+        self._get_event = GetEventUseCase(events)
 
     def execute(self, command: OverridePlacementCommand) -> Participation:
-        require_event(self._events, command.event_id)
+        self._get_event.execute(GetEventQuery(event_id=command.event_id))
         current = self._participations.get(command.event_id, command.participant_id)
         if current is None:
             raise ParticipationNotFound(str(command.event_id))

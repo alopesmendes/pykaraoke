@@ -3,6 +3,7 @@
 from dataclasses import replace
 
 from application.karaoke.commands.events.ban_participant_command import BanParticipantCommand
+from application.karaoke.commands.events.place_waiting_command import PlaceWaitingCommand
 from application.karaoke.commands.playlist.withdraw_songs_command import WithdrawSongsCommand
 from application.karaoke.ports.repositories.ban_repository import BanRepository
 from application.karaoke.ports.repositories.duet_request_repository import DuetRequestRepository
@@ -10,7 +11,9 @@ from application.karaoke.ports.repositories.event_repository import EventReposit
 from application.karaoke.ports.repositories.participation_repository import ParticipationRepository
 from application.karaoke.ports.repositories.song_repository import SongRepository
 from application.karaoke.ports.security.token_issuer import TokenIssuer
-from application.karaoke.use_cases.events.event_checks import place_waiting, require_event
+from application.karaoke.queries.events.get_event_query import GetEventQuery
+from application.karaoke.use_cases.events.get_event_use_case import GetEventUseCase
+from application.karaoke.use_cases.events.place_waiting_use_case import PlaceWaitingUseCase
 from application.karaoke.use_cases.playlist.withdraw_songs_use_case import WithdrawSongsUseCase
 from domain.karaoke.entities.ban_entity import Ban
 from domain.karaoke.entities.event_entity import Event
@@ -33,6 +36,8 @@ class BanParticipantUseCase:
         self._bans = bans
         self._issuer = issuer
         self._withdraw_songs = WithdrawSongsUseCase(events, songs, duets)
+        self._get_event = GetEventUseCase(events)
+        self._place_waiting = PlaceWaitingUseCase(events, participations)
 
     def execute(self, command: BanParticipantCommand) -> Ban:
         """Ban a participant from every event (event_id None) or from one event.
@@ -43,7 +48,7 @@ class BanParticipantUseCase:
         """
         participant_id, event_id = command.participant_id, command.event_id
         if event_id is not None:
-            require_event(self._events, event_id)
+            self._get_event.execute(GetEventQuery(event_id=event_id))
         ban = Ban(participant_id=participant_id, event_id=event_id, created_at=command.now)
         self._bans.add(ban)
 
@@ -51,7 +56,7 @@ class BanParticipantUseCase:
             self._issuer.revoke_all(participant_id)
         for event in self._refuse_places(command):
             if command.now >= event.signup_deadline:
-                place_waiting(self._events, event, self._participations)
+                self._place_waiting.execute(PlaceWaitingCommand(event=event))
         self._withdraw_songs.execute(
             WithdrawSongsCommand(participant_id=participant_id, now=command.now, event_id=event_id)
         )

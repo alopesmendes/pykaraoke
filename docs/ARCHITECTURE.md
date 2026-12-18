@@ -105,7 +105,7 @@ working HTML forms. A user with no JavaScript can still sign up and cancel.
 | A rule about values: seats, time share, song links | `domain/<context>/rules/` |
 | An invariant of one entity | the entity's `__post_init__` |
 | A rule that needs stored data, or a state change | a use case |
-| A step shared by several use cases | its own use case. Event checks are still in `event_checks.py` |
+| A step shared by several use cases | its own use case, with one `execute` |
 | A database invariant | `Meta.constraints` on the model |
 | Shape of user input | serializer |
 | Status codes and error messages | view |

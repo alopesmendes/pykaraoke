@@ -2,6 +2,7 @@
 
 from dataclasses import replace
 
+from application.karaoke.commands.events.place_waiting_command import PlaceWaitingCommand
 from application.karaoke.commands.events.update_participation_command import (
     UpdateParticipationCommand,
 )
@@ -13,7 +14,9 @@ from application.karaoke.ports.repositories.duet_request_repository import DuetR
 from application.karaoke.ports.repositories.event_repository import EventRepository
 from application.karaoke.ports.repositories.participation_repository import ParticipationRepository
 from application.karaoke.ports.repositories.song_repository import SongRepository
-from application.karaoke.use_cases.events.event_checks import place_waiting, require_open_event
+from application.karaoke.queries.events.get_open_event_query import GetOpenEventQuery
+from application.karaoke.use_cases.events.get_open_event_use_case import GetOpenEventUseCase
+from application.karaoke.use_cases.events.place_waiting_use_case import PlaceWaitingUseCase
 from application.karaoke.use_cases.playlist.withdraw_songs_if_not_singing_use_case import (
     WithdrawSongsIfNotSingingUseCase,
 )
@@ -42,11 +45,13 @@ class UpdateParticipationUseCase:
         self._withdraw_if_not_singing = WithdrawSongsIfNotSingingUseCase(
             events, participations, songs, duets
         )
+        self._get_open_event = GetOpenEventUseCase(events)
+        self._place_waiting = PlaceWaitingUseCase(events, participations)
 
     def execute(self, command: UpdateParticipationCommand) -> Participation:
         event_id, participant_id = command.event_id, command.participant_id
         self._events.lock(event_id)
-        event = require_open_event(self._events, event_id, command.now)
+        event = self._get_open_event.execute(GetOpenEventQuery(event_id=event_id, now=command.now))
         if self._bans.is_banned_from(participant_id, event_id):
             raise BannedFromEvent(str(event_id))
         current = self._participations.get(event_id, participant_id)
@@ -66,7 +71,7 @@ class UpdateParticipationUseCase:
 
         self._participations.update(replace(current, intent=intent, invites=invites))
         if command.now >= event.signup_deadline:
-            place_waiting(self._events, event, self._participations)
+            self._place_waiting.execute(PlaceWaitingCommand(event=event))
         updated = self._participations.get(event_id, participant_id)
         if updated is None:
             raise ParticipationNotFound(str(event_id))

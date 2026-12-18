@@ -6,7 +6,8 @@ from application.karaoke.commands.events.sign_up_to_event_command import SignUpT
 from application.karaoke.ports.repositories.ban_repository import BanRepository
 from application.karaoke.ports.repositories.event_repository import EventRepository
 from application.karaoke.ports.repositories.participation_repository import ParticipationRepository
-from application.karaoke.use_cases.events.event_checks import require_open_event
+from application.karaoke.queries.events.get_open_event_query import GetOpenEventQuery
+from application.karaoke.use_cases.events.get_open_event_use_case import GetOpenEventUseCase
 from domain.karaoke.entities.event_entity import Event
 from domain.karaoke.entities.participation_entity import Intent, Participation, Placement
 from domain.karaoke.exceptions.ban_exceptions import BannedFromEvent
@@ -24,11 +25,12 @@ class SignUpToEventUseCase:
         self._events = events
         self._participations = participations
         self._bans = bans
+        self._get_open_event = GetOpenEventUseCase(events)
 
     def execute(self, command: SignUpToEventCommand) -> Participation:
         event_id = command.event_id
         self._events.lock(event_id)
-        event = require_open_event(self._events, event_id, command.now)
+        event = self._get_open_event.execute(GetOpenEventQuery(event_id=event_id, now=command.now))
         if self._bans.is_banned_from(command.participant_id, event_id):
             raise BannedFromEvent(str(event_id))
         if self._participations.get(event_id, command.participant_id) is not None:
