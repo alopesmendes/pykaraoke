@@ -5,13 +5,18 @@ from dataclasses import replace
 from application.karaoke.commands.events.update_participation_command import (
     UpdateParticipationCommand,
 )
+from application.karaoke.commands.playlist.withdraw_songs_if_not_singing_command import (
+    WithdrawSongsIfNotSingingCommand,
+)
 from application.karaoke.ports.repositories.ban_repository import BanRepository
 from application.karaoke.ports.repositories.duet_request_repository import DuetRequestRepository
 from application.karaoke.ports.repositories.event_repository import EventRepository
 from application.karaoke.ports.repositories.participation_repository import ParticipationRepository
 from application.karaoke.ports.repositories.song_repository import SongRepository
 from application.karaoke.use_cases.events.event_checks import place_waiting, require_open_event
-from application.karaoke.use_cases.playlist.song_withdrawal import withdraw_if_not_singing
+from application.karaoke.use_cases.playlist.withdraw_songs_if_not_singing_use_case import (
+    WithdrawSongsIfNotSingingUseCase,
+)
 from domain.karaoke.entities.participation_entity import Intent, Participation, Placement
 from domain.karaoke.exceptions.ban_exceptions import BannedFromEvent
 from domain.karaoke.exceptions.participation_exceptions import ParticipationNotFound
@@ -34,8 +39,9 @@ class UpdateParticipationUseCase:
         self._events = events
         self._participations = participations
         self._bans = bans
-        self._songs = songs
-        self._duets = duets
+        self._withdraw_if_not_singing = WithdrawSongsIfNotSingingUseCase(
+            events, participations, songs, duets
+        )
 
     def execute(self, command: UpdateParticipationCommand) -> Participation:
         event_id, participant_id = command.event_id, command.participant_id
@@ -64,13 +70,9 @@ class UpdateParticipationUseCase:
         updated = self._participations.get(event_id, participant_id)
         if updated is None:
             raise ParticipationNotFound(str(event_id))
-        withdraw_if_not_singing(
-            self._events,
-            self._participations,
-            self._songs,
-            self._duets,
-            event_id=event_id,
-            participant_id=participant_id,
-            now=command.now,
+        self._withdraw_if_not_singing.execute(
+            WithdrawSongsIfNotSingingCommand(
+                event_id=event_id, participant_id=participant_id, now=command.now
+            )
         )
         return updated

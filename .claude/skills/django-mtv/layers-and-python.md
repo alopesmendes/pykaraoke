@@ -41,7 +41,8 @@ Rules:
 - Takes and returns domain objects or its own small dataclasses, never `request` or a serializer.
 - Raises `KaraokeError` subclasses. Never returns `None` or `False` to mean failure.
 - Transactions are set in `composition.py`, so the use case imports no Django.
-- A use case does not call another use case. Shared steps are functions in `*_checks.py`.
+- Shared lookups and checks are functions in `*_checks.py`. A shared step that writes is its own
+  use case with one `execute`, built by the use cases that need it.
 
 ### Keep it simple
 

@@ -3,6 +3,7 @@
 from dataclasses import replace
 
 from application.karaoke.commands.events.ban_participant_command import BanParticipantCommand
+from application.karaoke.commands.playlist.withdraw_songs_command import WithdrawSongsCommand
 from application.karaoke.ports.repositories.ban_repository import BanRepository
 from application.karaoke.ports.repositories.duet_request_repository import DuetRequestRepository
 from application.karaoke.ports.repositories.event_repository import EventRepository
@@ -10,7 +11,7 @@ from application.karaoke.ports.repositories.participation_repository import Part
 from application.karaoke.ports.repositories.song_repository import SongRepository
 from application.karaoke.ports.security.token_issuer import TokenIssuer
 from application.karaoke.use_cases.events.event_checks import place_waiting, require_event
-from application.karaoke.use_cases.playlist.song_withdrawal import withdraw_songs
+from application.karaoke.use_cases.playlist.withdraw_songs_use_case import WithdrawSongsUseCase
 from domain.karaoke.entities.ban_entity import Ban
 from domain.karaoke.entities.event_entity import Event
 from domain.karaoke.entities.participation_entity import Intent, Placement
@@ -31,8 +32,7 @@ class BanParticipantUseCase:
         self._participations = participations
         self._bans = bans
         self._issuer = issuer
-        self._songs = songs
-        self._duets = duets
+        self._withdraw_songs = WithdrawSongsUseCase(events, songs, duets)
 
     def execute(self, command: BanParticipantCommand) -> Ban:
         """Ban a participant from every event (event_id None) or from one event.
@@ -52,13 +52,8 @@ class BanParticipantUseCase:
         for event in self._refuse_places(command):
             if command.now >= event.signup_deadline:
                 place_waiting(self._events, event, self._participations)
-        withdraw_songs(
-            self._events,
-            self._songs,
-            self._duets,
-            participant_id=participant_id,
-            now=command.now,
-            event_id=event_id,
+        self._withdraw_songs.execute(
+            WithdrawSongsCommand(participant_id=participant_id, now=command.now, event_id=event_id)
         )
         return ban
 
