@@ -116,7 +116,7 @@ whose deadline has passed. Schedule it with the platform's cron (not yet set up)
 | Name                     | Pattern                                                    | Methods | View                 | Body                                                                            | Success                                                  | Errors                                   |
 |--------------------------|------------------------------------------------------------|---------|----------------------|---------------------------------------------------------------------------------|----------------------------------------------------------|------------------------------------------|
 | `karaoke-admin-events`   | `/api/admin/events/`                                       | GET     | `AdminEventsView`    | none                                                                            | 200 list of every event, each with `is_closed` and `seats_taken` (accepted, going seats including invites)           | 404 non-admin, and 404 for a bad or expired token |
-| `karaoke-admin-events`   | `/api/admin/events/`                                       | POST    | `AdminEventsView`    | `title`, `place`, `starts_at`, `capacity`, `duration_minutes`, optional `signup_deadline`           | 201 the event (no `is_closed`)                           | 400 invalid, 404 non-admin               |
+| `karaoke-admin-events`   | `/api/admin/events/`                                       | POST    | `AdminEventsView`    | all optional: `title`, `place`, `starts_at`, `capacity`, `duration_minutes`, `signup_deadline` (defaults below) | 201 the event (no `is_closed`)                           | 400 invalid, 404 non-admin               |
 | `karaoke-admin-roster`   | `/api/admin/events/<event_id>/participations/`             | GET     | `AdminRosterView`    | none                                                                            | 200 `capacity`, `seats_taken`, `rows`                    | 404 unknown event, non-admin             |
 | `karaoke-admin-placement`| `/api/admin/events/<event_id>/participations/<participant_id>/` | PATCH | `AdminPlacementView` | `placement`: `accepted`, `waiting` or `refused`                                 | 200 the participation                                    | 400 unknown value, 404 unknown, non-admin |
 | `karaoke-admin-event`    | `/api/admin/events/<event_id>/`                            | DELETE  | `AdminEventView`     | none                                                                            | 204, the event and its participations and bans are removed | 404 unknown or non-admin, 409 already started |
@@ -135,9 +135,9 @@ whose deadline has passed. Schedule it with the platform's cron (not yet set up)
 |-----------------------|----------------------------------------|-------------|--------------------------|-------------------------------|-------------------------------------------------|-----------------------------------------------------|
 | `karaoke-events`      | `/api/events/`                         | GET         | `ParticipantEventsView`  | none                          | 200 list of open events                         | 401 no token                                        |
 | `karaoke-event`       | `/api/events/<event_id>/`              | GET         | `ParticipantEventView`   | none                          | 200 the event                                   | 401, 404 unknown or closed                          |
-| `karaoke-participation` | `/api/events/<event_id>/participation/` | POST     | `OwnParticipationView`   | optional `invites` (default 0) | 201 the participation                           | 400 negative invites, 401, 404 unknown or closed, 409 already signed up or invites over capacity |
+| `karaoke-participation` | `/api/events/<event_id>/participation/` | POST     | `OwnParticipationView`   | optional `invites` (default 0) | 201 the participation                           | 400 invites below 0 or above 3, 401, 404 unknown or closed, 409 already signed up or invites over capacity |
 | `karaoke-participation` | `/api/events/<event_id>/participation/` | GET      | `OwnParticipationView`   | none                          | 200 own participation, with `place` and `starts_at` of the event | 401, 404 unknown, closed, or not signed up |
-| `karaoke-participation` | `/api/events/<event_id>/participation/` | PATCH    | `OwnParticipationView`   | optional `intent`, `invites`  | 200 the participation                           | 400 negative invites or unknown intent, 401, 404, 409 over capacity |
+| `karaoke-participation` | `/api/events/<event_id>/participation/` | PATCH    | `OwnParticipationView`   | optional `intent`, `invites`  | 200 the participation                           | 400 invites below 0 or above 3, or unknown intent, 401, 404, 409 over capacity |
 
 - An event's `id`, `title`, `place`, `starts_at`, `capacity`, `duration_minutes` and `signup_deadline` are returned.
   The admin list adds `is_closed`.
@@ -148,11 +148,11 @@ whose deadline has passed. Schedule it with the platform's cron (not yet set up)
 
 | Field             | Route                                  | Type                   | Constraints                                       | Default                        |
 |-------------------|----------------------------------------|------------------------|---------------------------------------------------|--------------------------------|
-| `title`           | `karaoke-admin-events` POST            | `CharField`            | ≤ 120 chars                                       | required                       |
-| `place`           | `karaoke-admin-events` POST            | `CharField`            | ≤ 120 chars                                       | required                       |
-| `starts_at`       | `karaoke-admin-events` POST            | `DateTimeField`        | ISO 8601                                          | required                       |
-| `capacity`        | `karaoke-admin-events` POST            | `IntegerField`         | 1 to 32767                                        | required                       |
-| `duration_minutes`| `karaoke-admin-events` POST            | `IntegerField`         | 1 to 360                                          | required                       |
+| `title`           | `karaoke-admin-events` POST            | `CharField`            | ≤ 120 chars                                       | `Karaoke`                      |
+| `place`           | `karaoke-admin-events` POST            | `CharField`            | ≤ 120 chars                                       | `https://maps.app.goo.gl/fWY4x1zcAJsrZrFH6` |
+| `starts_at`       | `karaoke-admin-events` POST            | `DateTimeField`        | ISO 8601                                          | the coming Saturday at 18h00, Europe/Paris. On a Saturday at or after 18h00, the next one |
+| `capacity`        | `karaoke-admin-events` POST            | `IntegerField`         | 1 to 20 (checked in the domain)                   | 12                             |
+| `duration_minutes`| `karaoke-admin-events` POST            | `IntegerField`         | 1 to 360 (6 hours)                                | 180                            |
 | `signup_deadline` | `karaoke-admin-events` POST            | `DateTimeField`        | must not be after `starts_at`                     | `starts_at` − 1 day            |
 | `url`             | `karaoke-playlist` POST                | `CharField`            | ≤ 500 chars; a YouTube link                      | required                       |
 | `duration_seconds`| `karaoke-playlist` POST and PATCH      | `IntegerField`         | 10 to 1200 (checked in the domain), used only when the lookup fails | none. Required when the lookup fails |
@@ -160,9 +160,17 @@ whose deadline has passed. Schedule it with the platform's cron (not yet set up)
 | `page`            | `karaoke-playlist` GET                 | `IntegerField`         | ≥ 1                                               | 1                              |
 | `page_size`       | `karaoke-playlist` GET                 | `IntegerField`         | 1 to 50                                           | 20                             |
 | `status`          | `karaoke-duet-request` PATCH           | `ChoiceField`          | `accepted`, `declined`                            | required                       |
-| `invites`         | `karaoke-participation` POST and PATCH | `IntegerField`         | 0 to 32767                                        | 0 on POST, unchanged on PATCH  |
+| `invites`         | `karaoke-participation` POST and PATCH | `IntegerField`         | 0 to 3 (checked in the domain)                    | 0 on POST, unchanged on PATCH  |
 | `intent`          | `karaoke-participation` PATCH          | `ChoiceField`          | `going`, `not_going`                              | unchanged                      |
 | `placement`       | `karaoke-admin-placement` PATCH        | `ChoiceField`          | `accepted`, `waiting`, `refused`                  | required                       |
+
+Creating an event accepts an empty body: every field left out takes its default, and a field that is
+sent replaces it and is validated as usual. `signup_deadline` has no default of its own: left out, it
+is the day before `starts_at`. The defaults are applied in the use case, not the serializer.
+
+A participant brings at most 3 invites, set at sign-up and on change. Participations stored with more
+keep them until the participant changes the count. A password is 8 to 24 characters at sign-up only;
+sign-in does not check its length, so older longer passwords still work.
 
 ### Errors
 
@@ -171,7 +179,7 @@ whose deadline has passed. Schedule it with the platform's cron (not yet set up)
 | Event or participation not found, event closed | 404  | Not found                                         |
 | Already signed up to this event              | 409    | You already signed up to this event               |
 | Invite count does not fit the capacity       | 409    | Not enough places left for these invites          |
-| Negative invites                             | 400    | Invites cannot be negative                        |
+| Negative invites, or more than 3             | 400    | Invites must be between 0 and 3                   |
 | Invalid event details                        | 400    | Invalid event details                             |
 | Event has already started (delete)           | 409    | The event has already started                     |
 | Banned from this event (sign-up)             | 403    | You cannot sign up to this event                  |

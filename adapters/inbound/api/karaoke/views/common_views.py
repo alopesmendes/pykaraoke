@@ -46,7 +46,7 @@ def refusal(exc: KaraokeError) -> Response:
         ParticipationNotFound: (status.HTTP_404_NOT_FOUND, _("Not found")),
         AlreadySignedUp: (status.HTTP_409_CONFLICT, _("You already signed up to this event")),
         InviteOverflow: (status.HTTP_409_CONFLICT, _("Not enough places left for these invites")),
-        InvalidInvites: (status.HTTP_400_BAD_REQUEST, _("Invites cannot be negative")),
+        InvalidInvites: (status.HTTP_400_BAD_REQUEST, _("Invites must be between 0 and 3")),
         InvalidEvent: (status.HTTP_400_BAD_REQUEST, _("Invalid event details")),
         EventStarted: (status.HTTP_409_CONFLICT, _("The event has already started")),
         BannedFromEvent: (status.HTTP_403_FORBIDDEN, _("You cannot sign up to this event")),

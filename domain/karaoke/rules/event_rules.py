@@ -2,13 +2,22 @@
 
 from collections.abc import Iterable, Sequence
 from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from domain.karaoke.entities.event_entity import Event
 from domain.karaoke.entities.participation_entity import Intent, Participation, Placement
 from domain.karaoke.exceptions.event_exceptions import InvalidEvent
-from domain.karaoke.exceptions.participation_exceptions import InviteOverflow
+from domain.karaoke.exceptions.participation_exceptions import InvalidInvites, InviteOverflow
 
 MAX_EVENT_MINUTES = 360  # 6 hours
+
+MAX_CAPACITY = 20  # seats, invites included
+
+MAX_INVITES = 3  # per participant
+
+PARIS = ZoneInfo("Europe/Paris")
+
+DEFAULT_START_HOUR = 18  # Saturday, Paris time
 
 
 TIER_FIRST_TIME = 0  # first time, or last signed-up event ended waiting or refused
@@ -29,6 +38,38 @@ def check_new_event_duration(minutes: int) -> None:
     """
     if minutes > MAX_EVENT_MINUTES:
         raise InvalidEvent(f"duration cannot be more than {MAX_EVENT_MINUTES} minutes")
+
+
+def check_new_event_capacity(capacity: int) -> None:
+    """A new karaoke night has at most 20 seats.
+
+    Not an entity invariant: events stored before this limit may have more, and must still load.
+    """
+    if capacity > MAX_CAPACITY:
+        raise InvalidEvent(f"capacity cannot be more than {MAX_CAPACITY}")
+
+
+def check_new_invites(invites: int) -> None:
+    """A participant brings at most 3 invites.
+
+    Not an entity invariant: participations stored before this limit may have more, and must
+    still load. Checked when the count is set, at sign-up and on change.
+    """
+    if invites > MAX_INVITES:
+        raise InvalidInvites(f"invites cannot be more than {MAX_INVITES}")
+
+
+def next_event_start(now: datetime) -> datetime:
+    """The coming Saturday at 18h00 in Paris. On a Saturday at or after 18h00, the next one.
+
+    `now` must be timezone-aware.
+    """
+    local = now.astimezone(PARIS)
+    start = local.replace(hour=DEFAULT_START_HOUR, minute=0, second=0, microsecond=0)
+    start += timedelta(days=(5 - local.weekday()) % 7)
+    if start <= local:
+        start += timedelta(days=7)
+    return start
 
 
 def default_signup_deadline(starts_at: datetime) -> datetime:

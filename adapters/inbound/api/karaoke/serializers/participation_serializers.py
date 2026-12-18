@@ -1,15 +1,13 @@
 from rest_framework import serializers
 
-MAX_INVITES = 32767  # the database column is a PositiveSmallIntegerField
-
 
 class ParticipationSignUpSerializer(serializers.Serializer):
-    invites = serializers.IntegerField(min_value=0, max_value=MAX_INVITES, default=0)
+    invites = serializers.IntegerField(min_value=0, default=0)
 
 
 class ParticipationChangeSerializer(serializers.Serializer):
     intent = serializers.ChoiceField(choices=["going", "not_going"], required=False)
-    invites = serializers.IntegerField(min_value=0, max_value=MAX_INVITES, required=False)
+    invites = serializers.IntegerField(min_value=0, required=False)
 
 
 class PlacementOverrideSerializer(serializers.Serializer):

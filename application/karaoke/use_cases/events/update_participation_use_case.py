@@ -25,6 +25,7 @@ from domain.karaoke.exceptions.ban_exceptions import BannedFromEvent
 from domain.karaoke.exceptions.participation_exceptions import ParticipationNotFound
 from domain.karaoke.rules.event_rules import (
     check_invites_fit,
+    check_new_invites,
     seats_taken,
 )
 
@@ -57,6 +58,8 @@ class UpdateParticipationUseCase:
         if current is None:
             raise ParticipationNotFound(str(event_id))
 
+        if command.invites is not None:
+            check_new_invites(command.invites)
         intent = current.intent if command.intent is None else command.intent
         invites = current.invites if command.invites is None else command.invites
         changed = replace(current, intent=intent, invites=invites)
