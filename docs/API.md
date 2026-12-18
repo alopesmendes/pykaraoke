@@ -155,7 +155,7 @@ whose deadline has passed. Schedule it with the platform's cron (not yet set up)
 | `place`           | `karaoke-admin-events` POST            | `CharField`            | ≤ 120 chars                                       | required                       |
 | `starts_at`       | `karaoke-admin-events` POST            | `DateTimeField`        | ISO 8601                                          | required                       |
 | `capacity`        | `karaoke-admin-events` POST            | `IntegerField`         | 1 to 32767                                        | required                       |
-| `duration_minutes`| `karaoke-admin-events` POST            | `IntegerField`         | 1 to 1440                                         | required                       |
+| `duration_minutes`| `karaoke-admin-events` POST            | `IntegerField`         | 1 to 360                                          | required                       |
 | `signup_deadline` | `karaoke-admin-events` POST            | `DateTimeField`        | must not be after `starts_at`                     | `starts_at` − 1 day            |
 | `url`             | `karaoke-playlist` POST                | `CharField`            | ≤ 500 chars; a YouTube or Spotify track link      | required                       |
 | `duration_seconds`| `karaoke-playlist` POST and PATCH      | `IntegerField`         | 10 to 1200 (checked in the domain), used only when the lookup fails | none. Required when the lookup fails |

@@ -62,6 +62,7 @@ Entries are written for someone **using** the site, not for someone reading the 
 ### Changed
 - The code behind the site is reorganised as ports and adapters, with one thing per file, and unused
   code removed. Nothing you see or use changes.
+- A karaoke night lasts at most 6 hours (it was 24).
 - Sign-up asks for a password (8 to 24 characters, with an uppercase letter, a lowercase letter, a
   digit and a special character) next to the fullname and pseudo, and sign-in
   takes the pseudo and that password. The one-time recovery code is gone, and so is its admin reset.

@@ -2,7 +2,7 @@ from rest_framework import serializers
 
 from adapters.inbound.api.karaoke.serializers.participation_serializers import MAX_INVITES
 
-MAX_EVENT_MINUTES = 1440  # a day. The admin sets the length of the karaoke night.
+MAX_EVENT_MINUTES = 360  # 6 hours. The admin sets the length of the karaoke night.
 
 
 class EventCreateSerializer(serializers.Serializer):
