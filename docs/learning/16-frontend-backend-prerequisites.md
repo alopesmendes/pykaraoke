@@ -1,10 +1,12 @@
 # 16: Backend prerequisites for the frontend
 
+> **Update (#47):** the code moved to ports and adapters. Paths and function names below are as they were then; see [18](18-hexagonal-layout.md) for where each thing lives now.
+
 *What to learn from the frontend's API additions. Milestone 3.*
 
 **Shipped:** `GET /api/me/`, `GET /api/me/participations/`, the duet-request inbox, `seats_taken`
 on the admin event list, `POST /api/token/refresh/`, and CORS for the local frontend.
-**Files:** `application/karaoke/services.py` (`get_profile`, `list_duet_inbox`, `list_all_events`),
+**Files:** `application/karaoke/events.py` (`get_profile`, `list_all_events`), `application/karaoke/playlist.py` (`list_duet_inbox`),
 `application/karaoke/interfaces.py` (`list_all`), `infrastructure/db/karaoke/repositories.py`,
 `interface/api/karaoke/{views,serializers,urls}.py`, `pykaraoke/settings/{base,dev}.py`,
 `tests/interface/test_frontend_api.py`, `tests/application/test_frontend_reads.py`
@@ -48,7 +50,7 @@ Do these in this repo, without Claude.
   expects and why. Then change the expected code and read the failure message.
 - [ ] Remove `CorsMiddleware` from `MIDDLEWARE` and run the CORS tests. Put it back, and say what
   the preflight test was checking.
-- [ ] In `interface/api/karaoke/views.py`, find where `is_staff` comes from in `MeView`. Trace it back
+- [ ] In `interface/api/karaoke/views/events.py`, find where `is_staff` comes from in `MeView`. Trace it back
   through the JWT authentication to the Django user row, and say why the view does not query the
   staff flag itself.
 - [ ] Run `python -m pytest tests/application/test_participation.py -k admin_list -v` and read what

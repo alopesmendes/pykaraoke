@@ -1,7 +1,0 @@
-from django.apps import AppConfig
-
-
-class KaraokeConfig(AppConfig):
-    default_auto_field = "django.db.models.BigAutoField"
-    name = "infrastructure.db.karaoke"
-    label = "karaoke"

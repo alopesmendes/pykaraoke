@@ -162,7 +162,7 @@
   "signup.pseudoPlaceholder": "ex. sakura_92",
   "signup.pseudoTaken": "Ce pseudo est déjà pris",
   "signup.ruleDigit": "Un chiffre",
-  "signup.ruleLength": "8 à 128 caractères",
+  "signup.ruleLength": "8 à 24 caractères",
   "signup.ruleLower": "Une minuscule",
   "signup.ruleSpecial": "Un caractère spécial",
   "signup.ruleUpper": "Une majuscule",

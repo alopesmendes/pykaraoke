@@ -62,7 +62,8 @@ INSTALLED_APPS = [
     "corsheaders",
     "drf_spectacular",
     "rest_framework_simplejwt.token_blacklist",
-    "infrastructure.db.karaoke",
+    "adapters.outbound.db.karaoke",
+    "adapters.inbound.cli",
 ]
 
 JWT_SIGNING_KEY = env("JWT_SIGNING_KEY")
@@ -82,7 +83,7 @@ SIMPLE_JWT = {
 }
 
 # Django REST Framework builds the OpenAPI schema from its views. drf-spectacular
-# reads that schema and serves it, with Swagger UI, under /api/ (see interface/api/).
+# reads that schema and serves it, with Swagger UI, under /api/ (see adapters/inbound/api/).
 REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
 }
@@ -115,7 +116,7 @@ ROOT_URLCONF = "pykaraoke.urls"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [BASE_DIR / "templates"],
+        "DIRS": [],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [

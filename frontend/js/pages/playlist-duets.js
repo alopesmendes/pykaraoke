@@ -1,7 +1,8 @@
 // Duet requests for the playlist page: asking for a duet on someone else's song, and the inbox of
 // requests on the caller's own songs (accept or decline).
 import { api, ApiError } from '../api.js';
-import { errorMessage, showMessage, actionButton, toast, el, span } from '../ui.js';
+import { errorMessage, showMessage, toast } from '../ui/feedback.js';
+import { actionButton, el, span } from '../ui/dom.js';
 import { t } from '../i18n.js';
 
 // Duet asks sent this session, by song id. No endpoint lists them, so they live here only.

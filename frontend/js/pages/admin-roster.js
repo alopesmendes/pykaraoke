@@ -1,6 +1,9 @@
 // Admin: who is in one event, and their placement (accepted, waiting or refused).
 import { api } from '../api.js';
-import { boot, refuseNonStaff, queryParam, adminErrorMessage, showMessage, formatDate } from '../ui.js';
+import { boot } from '../ui/layout.js';
+import { refuseNonStaff, adminErrorMessage, showMessage } from '../ui/feedback.js';
+import { queryParam } from '../ui/dom.js';
+import { formatDate } from '../ui/format.js';
 import { t } from '../i18n.js';
 
 const error = document.getElementById('error');

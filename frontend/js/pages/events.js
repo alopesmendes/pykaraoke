@@ -1,8 +1,9 @@
 // Open events as date-anchored cards. Filters: all, mine (any sign-up), signed (accepted or waiting).
 import { api } from '../api.js';
-import {
-  boot, errorMessage, showMessage, formatDay, formatTime, formatShortDateTime, placementChip, el, span,
-} from '../ui.js';
+import { boot } from '../ui/layout.js';
+import { errorMessage, showMessage } from '../ui/feedback.js';
+import { formatDay, formatTime, formatShortDateTime } from '../ui/format.js';
+import { placementChip, el, span } from '../ui/dom.js';
 import { icon } from '../icons.js';
 import { t } from '../i18n.js';
 

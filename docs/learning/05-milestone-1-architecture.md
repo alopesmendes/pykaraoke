@@ -2,6 +2,8 @@
 
 *What to learn from the project skeleton. Milestone 1.*
 
+> **Update (#47):** these files are gone. The code is now ports and adapters, laid out as in [ARCHITECTURE.md](../ARCHITECTURE.md). The paths below are as they were at this milestone.
+
 **Shipped:** `karaoke` is a registered, empty Django app; settings are split per environment; the
 site boots with `manage.py check` and the test suite.
 **Files:** `karaoke/apps.py`, `karaoke/models.py`, `karaoke/admin.py`, `karaoke/views.py`,

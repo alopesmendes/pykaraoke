@@ -6,11 +6,11 @@ import assert from 'node:assert/strict';
 
 const { passwordRules, allRulesMet } = await import('../js/password.js');
 
-test('length is 8 to 128 characters', () => {
+test('length is 8 to 24 characters', () => {
   assert.equal(passwordRules('a'.repeat(7)).length, false);
   assert.equal(passwordRules('a'.repeat(8)).length, true);
-  assert.equal(passwordRules('a'.repeat(128)).length, true);
-  assert.equal(passwordRules('a'.repeat(129)).length, false);
+  assert.equal(passwordRules('a'.repeat(24)).length, true);
+  assert.equal(passwordRules('a'.repeat(25)).length, false);
 });
 
 test('length counts characters, not UTF-16 units', () => {

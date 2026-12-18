@@ -1,0 +1,19 @@
+import uuid
+
+from django.db import models
+from django.db.models.functions import Lower
+
+from domain.karaoke.entities.participant_entity import FULLNAME_MAX_LENGTH, PSEUDO_MAX_LENGTH
+
+
+class ParticipantModel(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    fullname = models.CharField(max_length=FULLNAME_MAX_LENGTH)
+    pseudo = models.CharField(max_length=PSEUDO_MAX_LENGTH)
+    created_at = models.DateTimeField()
+
+    class Meta:
+        constraints = [models.UniqueConstraint(Lower("pseudo"), name="unique_pseudo_ci")]
+
+    def __str__(self) -> str:
+        return self.pseudo

@@ -4,23 +4,22 @@
 
 *A small private site where friends sign up for karaoke night and pick their songs in advance.*
 
-One unguessable link per event. No app to install. Open the link, put your pseudo in, choose your
-songs, see who else is coming. Sign-in uses your pseudo and a password you choose at sign-up.
+No app to install. Sign up with a pseudo and a password, sign up to a karaoke night, choose your
+songs, see who else is coming.
 
 It is also a **learning project**. Every feature ships with a checklist in
 [`docs/learning/`](docs/learning/) of what the code actually taught.
 
 ## Status
 
-✅ **Milestone 0. Foundation, complete.** No feature code yet. That starts at Milestone 1. See
-[docs/EPICS.md](docs/EPICS.md).
+What is left is in [docs/EPICS.md](docs/EPICS.md).
 
-| Milestone | Scope                              | State |
-|-----------|------------------------------------|-------|
-| 0         | Docs, CI/CD, AI workflow           | done  |
-| 1         | App skeleton, settings split, i18n | todo  |
-| 2         | Link access + sign-up form         | todo  |
-| 3         | Overviews, song requests, admin    | todo  |
+| Milestone | Scope                                         | State       |
+|-----------|-----------------------------------------------|-------------|
+| 0         | Docs, CI/CD, AI workflow                      | done        |
+| 1         | App skeleton, settings split, i18n            | done        |
+| 2         | Sign-up, sign-in, events, placement, bans     | in progress |
+| 3         | Playlist, duets, static frontend, purge job   | in progress |
 
 ## Quickstart
 
@@ -41,8 +40,8 @@ and prints emails to the console.
 
 Django 6.1 · Python 3.13+ · PostgreSQL 17 · uv · Ruff · pytest-django
 
-Server-rendered MTV. No SPA, no REST API, no JavaScript build step. The toaster and the
-confirmation modal are progressive enhancement over working HTML forms.
+A JSON API (Django REST Framework) and a static frontend in `frontend/`: HTML, CSS and ES modules,
+no framework and no build step. How it is structured: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Documentation
 
@@ -50,7 +49,7 @@ confirmation modal are progressive enhancement over working HTML forms.
 |--------------------------------------|-----------------------------------------|
 | [ARCHITECTURE](docs/ARCHITECTURE.md) | How it is structured, and why           |
 | [DATABASE](docs/DATABASE.md)         | Models, constraints, data retention     |
-| [API](docs/API.md)                   | Routes, forms, responses                |
+| [API](docs/API.md)                   | Routes, payloads, status codes          |
 | [SECURITY](docs/SECURITY.md)         | Link access, personal data, secrets     |
 | [AI-WORKFLOW](docs/AI-WORKFLOW.md)   | How Claude Code is wired into this repo |
 | [EPICS](docs/EPICS.md)               | Roadmap as checkboxes                   |

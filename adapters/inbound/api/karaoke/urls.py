@@ -1,0 +1,96 @@
+from django.urls import path
+from rest_framework_simplejwt.views import TokenRefreshView
+
+from adapters.inbound.api.karaoke.views import (
+    account_views,
+    ban_views,
+    duet_views,
+    event_views,
+    participant_views,
+    participation_views,
+    song_views,
+)
+
+urlpatterns = [
+    path("sign-up/", account_views.SignUpView.as_view(), name="auth-sign-up"),
+    path("sign-in/", account_views.SignInView.as_view(), name="auth-sign-in"),
+    # Access tokens last 10 minutes. The refresh token rotates: each one works once.
+    path("api/token/refresh/", TokenRefreshView.as_view(), name="karaoke-token-refresh"),
+    # The signed-in participant: name, staff flag, own sign-ups
+    path("api/me/", participant_views.MeView.as_view(), name="karaoke-me"),
+    path(
+        "api/me/participations/",
+        participation_views.MeParticipationsView.as_view(),
+        name="karaoke-me-participations",
+    ),
+    # Participant routes
+    path("api/events/", event_views.ParticipantEventsView.as_view(), name="karaoke-events"),
+    path(
+        "api/events/<uuid:event_id>/",
+        event_views.ParticipantEventView.as_view(),
+        name="karaoke-event",
+    ),
+    path(
+        "api/events/<uuid:event_id>/participation/",
+        participation_views.OwnParticipationView.as_view(),
+        name="karaoke-participation",
+    ),
+    # Playlist: going participants read it, the owner of a song changes it
+    path(
+        "api/events/<uuid:event_id>/playlist/",
+        song_views.PlaylistView.as_view(),
+        name="karaoke-playlist",
+    ),
+    path(
+        "api/events/<uuid:event_id>/playlist/budget/",
+        song_views.PlaylistBudgetView.as_view(),
+        name="karaoke-playlist-budget",
+    ),
+    path(
+        "api/events/<uuid:event_id>/playlist/<uuid:song_id>/",
+        song_views.PlaylistSongView.as_view(),
+        name="karaoke-playlist-song",
+    ),
+    path(
+        "api/events/<uuid:event_id>/playlist/<uuid:song_id>/duet-requests/",
+        duet_views.DuetRequestsView.as_view(),
+        name="karaoke-duet-requests",
+    ),
+    path(
+        "api/events/<uuid:event_id>/playlist/duet-requests/",
+        duet_views.DuetInboxView.as_view(),
+        name="karaoke-duet-inbox",
+    ),
+    path(
+        "api/events/<uuid:event_id>/playlist/duet-requests/<uuid:request_id>/",
+        duet_views.DuetRequestView.as_view(),
+        name="karaoke-duet-request",
+    ),
+    # Admin routes: 404 to everyone who is not staff
+    path("api/admin/events/", event_views.AdminEventsView.as_view(), name="karaoke-admin-events"),
+    path(
+        "api/admin/events/<uuid:event_id>/participations/",
+        participation_views.AdminRosterView.as_view(),
+        name="karaoke-admin-roster",
+    ),
+    path(
+        "api/admin/events/<uuid:event_id>/participations/<uuid:participant_id>/",
+        participation_views.AdminPlacementView.as_view(),
+        name="karaoke-admin-placement",
+    ),
+    path(
+        "api/admin/events/<uuid:event_id>/",
+        event_views.AdminEventView.as_view(),
+        name="karaoke-admin-event",
+    ),
+    path(
+        "api/admin/participants/<uuid:participant_id>/bans/",
+        ban_views.AdminBanView.as_view(),
+        name="karaoke-admin-bans",
+    ),
+    path(
+        "api/admin/participants/<uuid:participant_id>/history/",
+        participant_views.AdminHistoryView.as_view(),
+        name="karaoke-admin-history",
+    ),
+]

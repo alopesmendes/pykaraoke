@@ -81,9 +81,9 @@ interpreter production never runs. Linting once is enough.
 
 ## Postgres service container
 
-Not in the `test` job yet. Today's `DATABASE_URL` is blank (SQLite fallback) and there are zero
-models until Milestone 2. Add this block to the `test` job in `ci.yml` alongside the first real
-migration, not speculatively ahead of it.
+Not in the `test` job yet. `DATABASE_URL` is blank there, so the tests and the migrations run on
+SQLite, where `select_for_update` does nothing: the seat and playlist locks are never exercised in
+CI. Add this block to the `test` job in `ci.yml` to close that gap.
 
 ```yaml
     services:

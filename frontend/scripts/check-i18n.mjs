@@ -31,6 +31,7 @@ const DYNAMIC_PREFIX = /`(placement|intent|error|time)\.\$\{/g;
 const jsFiles = [
   ...readdirSync(join(FRONTEND, 'js')).filter((f) => f.endsWith('.js')).map((f) => `js/${f}`),
   ...readdirSync(join(FRONTEND, 'js/pages')).filter((f) => f.endsWith('.js')).map((f) => `js/pages/${f}`),
+  ...readdirSync(join(FRONTEND, 'js/ui')).filter((f) => f.endsWith('.js')).map((f) => `js/ui/${f}`),
 ];
 const pageFiles = [
   ...readdirSync(FRONTEND).filter((f) => f.endsWith('.html')),

@@ -42,7 +42,7 @@ After the go-ahead, for each Requirement in order:
 
 1. Write the test or tests that prove it first, from the Tests checklist (skill `testing`).
 2. Pick the owner from `CLAUDE.md` → "Where to look" (models, views, templates, settings, docs).
-3. Make the change. Business logic goes in `services.py`. User-facing strings go through i18n.
+3. Make the change. Business logic goes in the domain or a use case; file names follow `docs/ARCHITECTURE.md`. User-facing strings go through i18n.
 4. Run the tests for it. When they pass, have `issue-orchestrator` (mode **sync**) tick its
    Tests item and the Requirement.
 5. Note anything that could not be done, and why. Do not skip silently.

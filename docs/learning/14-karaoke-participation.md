@@ -1,13 +1,15 @@
 # 14: Karaoke participation
 
+> **Update (#47):** the code moved to ports and adapters. Paths and function names below are as they were then; see [18](18-hexagonal-layout.md) for where each thing lives now.
+
 *What to learn from events, placement, bans and the admin roster. Milestone 2.*
 
 **Shipped:** admins create and delete karaoke nights, and ban a participant globally or from one
 night. Participants sign up with guests and see their placement. Admins see the roster and each
 person's history. The deadline run is a command.
-**Files:** `domain/karaoke/rules.py`, `application/karaoke/services.py`,
+**Files:** `domain/karaoke/rules.py`, `application/karaoke/events.py`,
 `infrastructure/db/karaoke/repositories.py`, `infrastructure/db/karaoke/models.py`,
-`interface/api/karaoke/views.py`, `interface/api/karaoke/authentication.py`
+`interface/api/karaoke/views/events.py`, `interface/api/karaoke/authentication.py`
 
 ---
 

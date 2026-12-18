@@ -71,8 +71,8 @@ Runs `uv sync --all-groups` (creates `.venv`, installs every dependency group) a
 make migrate
 ```
 
-Applies Django's built-in migrations (admin, auth, sessions, ...) to `db.sqlite3`. There's
-nothing app-specific to migrate yet. The `karaoke` app arrives in Milestone 1.
+Applies the migrations of the `karaoke` app and Django's built-in ones (admin, auth, sessions, ...)
+to `db.sqlite3`.
 
 ## 5. (Optional) Start Postgres + mailpit
 

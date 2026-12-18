@@ -13,15 +13,12 @@ overview is planned for Milestone 3 and is not described here.
 | `health`       | `/health/`     | GET     | `health`       | 200 `{"status": "ok"}` | public                     |
 | `schema`       | `/api/schema/` | GET     | `SpectacularAPIView` | OpenAPI 3 document | `ENABLE_API_DOCS` on only  |
 | `swagger-ui`   | `/api/docs/`   | GET     | `SpectacularSwaggerView` | Swagger UI page | `ENABLE_API_DOCS` on only  |
-| `ping`         | `/api/ping/`   | GET     | `PingView`     | 200 `{"status": "pong"}` | `ENABLE_API_DOCS` on only; temporary |
 
 - `health` touches no database and no session, so it answers even when the DB is down.
 - `health` allows plain HTTP (`SECURE_REDIRECT_EXEMPT` in `prod.py`), because Render's probe does
   not send HTTPS.
-- The three docs routes answer 404 while `ENABLE_API_DOCS` is off. It is on in dev by default and
+- The two docs routes answer 404 while `ENABLE_API_DOCS` is off. It is on in dev by default and
   off in prod, so prod does not list its endpoints.
-- `ping` exists only so the schema has a path. Its own note says to remove it with the first real
-  endpoint, which has now landed. Removal is still open.
 - Any other method returns 405.
 
 ## Auth endpoints
@@ -34,7 +31,7 @@ JSON, no session, no CSRF. Both answer with `Cache-Control: no-store`.
 | `auth-sign-in` | `/sign-in/`      | POST    | `SignInView`  | `pseudo`, `password`                  | 200 `access_token`, `refresh_token` | 400 missing field, 401 bad credentials |
 
 - `pseudo` is unique whatever its case, so `Marie` and `marie` are one login.
-- `password` is 8 to 128 characters and must contain an uppercase letter, a lowercase letter, a
+- `password` is 8 to 24 characters and must contain an uppercase letter, a lowercase letter, a
   digit and a special character (anything that is not a letter or a digit, spaces included). Spaces
   are kept, and it is case-sensitive.
 - A wrong password and an unknown pseudo both return 401 with the same body.
@@ -155,7 +152,7 @@ whose deadline has passed. Schedule it with the platform's cron (not yet set up)
 | `place`           | `karaoke-admin-events` POST            | `CharField`            | ≤ 120 chars                                       | required                       |
 | `starts_at`       | `karaoke-admin-events` POST            | `DateTimeField`        | ISO 8601                                          | required                       |
 | `capacity`        | `karaoke-admin-events` POST            | `IntegerField`         | 1 to 32767                                        | required                       |
-| `duration_minutes`| `karaoke-admin-events` POST            | `IntegerField`         | 1 to 1440                                         | required                       |
+| `duration_minutes`| `karaoke-admin-events` POST            | `IntegerField`         | 1 to 360                                          | required                       |
 | `signup_deadline` | `karaoke-admin-events` POST            | `DateTimeField`        | must not be after `starts_at`                     | `starts_at` − 1 day            |
 | `url`             | `karaoke-playlist` POST                | `CharField`            | ≤ 500 chars; a YouTube or Spotify track link      | required                       |
 | `duration_seconds`| `karaoke-playlist` POST and PATCH      | `IntegerField`         | 10 to 1200 (checked in the domain), used only when the lookup fails | none. Required when the lookup fails |

@@ -41,7 +41,12 @@ frontend/
         api.js              # the only fetch wrapper
         session.js          # tokens in localStorage, sign-in state
         i18n.js             # loads locales/, applies translations
-        ui.js               # site header and footer, chips, toast, dialog helper, dates, durations
+        ui/                 # shared helpers, one module per job
+            dom.js          # paths, elements, buttons, status chips
+            layout.js       # boot, site header and footer
+            theme.js        # light and dark
+            format.js       # dates and durations
+            feedback.js     # messages, errors, toasts, dialog
         icons.js            # outline icons as inline SVG
         password.js         # the five sign-up password rules, as the API checks them
         pages/              # one module per page; playlist-duets.js is shared by the playlist
@@ -52,7 +57,7 @@ frontend/
         make-tokens.mjs     # generates css/tokens.css from the seed colour
         check-i18n.mjs      # fails on a missing or unused key
         api.test.mjs        # tests for js/api.js (npm test)
-        ui.test.mjs         # tests for js/i18n.js, ui.js, session.js (npm test)
+        ui.test.mjs         # tests for js/i18n.js, ui/format.js, session.js (npm test)
         password.test.mjs   # tests for js/password.js, the five password rules (npm test)
         paths.test.mjs      # every page's stylesheets and scripts exist (npm test)
     design/                 # reference only: Stitch exports and screen notes

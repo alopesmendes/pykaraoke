@@ -1,8 +1,9 @@
 // Playlist of one event: time budget, paged songs, add, edit and delete. Duets live in playlist-duets.js.
 import { api, ApiError } from '../api.js';
-import {
-  boot, queryParam, errorMessage, showMessage, formatDuration, formatSpan, openDialog, actionButton, toast, el, span,
-} from '../ui.js';
+import { boot } from '../ui/layout.js';
+import { queryParam, actionButton, el, span } from '../ui/dom.js';
+import { errorMessage, showMessage, openDialog, toast } from '../ui/feedback.js';
+import { formatDuration, formatSpan } from '../ui/format.js';
 import { icon } from '../icons.js';
 import { t } from '../i18n.js';
 import { duetButton, askDuet, loadInbox } from './playlist-duets.js';

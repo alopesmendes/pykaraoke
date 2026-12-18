@@ -12,9 +12,9 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done
 **Done when:** `make check` is green and a new feature can start without touching infrastructure.
 
 ### 0.1 Documentation & templates
-- [x] `docs/ARCHITECTURE.md`. MTV flow, layout, service layer
+- [x] `docs/ARCHITECTURE.md`. Request flow, layout, ports and adapters
 - [x] `docs/DATABASE.md`. ER diagram, models, retention
-- [x] `docs/API.md`. Routes, forms, responses
+- [x] `docs/API.md`. Routes, payloads, status codes
 - [x] `docs/SECURITY.md`. Access, PII, purge, secrets
 - [x] `docs/EPICS.md`. This file
 - [x] `docs/learning/`. Template, index, milestone 0 checklist
@@ -24,7 +24,7 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done
 ### 0.3 AI workflow
 - [x] `.claude/settings.json`. Permissions and format hook
 - [x] 7 skills under `.claude/skills/`
-- [x] 8 agents under `.claude/agents/`
+- [x] 5 agents under `.claude/agents/` (8 until #47 removed three that no longer matched the code)
 - [x] 3 commands under `.claude/commands/`
 - [x] `CLAUDE.md`. The index
 - [x] `docs/AI-WORKFLOW.md`. The guideline
@@ -52,11 +52,11 @@ full gotcha list is in `docs/learning/00-milestone-0-foundation.md`.
 - [x] `python manage.py startapp karaoke` (#3)
 - [x] Settings split: `settings/base.py`, `dev.py`, `prod.py` (#4)
 - [x] Wire PostgreSQL via `DATABASE_URL` (#5)
-- [x] Create the layer files: `services.py`, `exceptions.py`, `managers.py` (#6)
-- [x] `templates/base.html` with content block, toaster region, modal container (#7)
+- [x] Create the layer files: `services.py`, `exceptions.py`, `managers.py` (#6). Replaced by the hexagonal layout (#47)
+- [x] `templates/base.html` with content block, toaster region, modal container (#7). Removed in #47: the frontend is static
 - [x] i18n setup: `LANGUAGE_CODE = "fr"`, `LANGUAGES = [fr, ja]`, `locale/` directory (#8)
 - [x] Static files pipeline (WhiteNoise) (#9)
-- [x] `tests/factories.py` scaffold + `conftest.py` fixtures (#10)
+- [x] `tests/factories.py` scaffold + `conftest.py` fixtures (#10). Removed in #47: nothing used them
 - [x] Deploy backend to Render, dev and prod, tag-driven CI/CD and Swagger (#26)
 - [x] Spec-driven GitHub setup: issue and PR templates, labels (#22)
 - [x] Claude setup trimmed to what the project uses (#29)
@@ -86,7 +86,7 @@ The routes are a JSON API, not HTML pages (see [API.md](API.md)).*
 - [ ] Refresh token route and token rotation (#28)
 - [ ] Rate limiting on write routes (sign-up, sign-in, sign-up to events)
 - [ ] Confirmation email or SMS
-- [ ] Remove the temporary `ping` endpoint
+- [x] Remove the temporary `ping` endpoint (#47)
 - [ ] Learning checklist for the milestone
 
 ---

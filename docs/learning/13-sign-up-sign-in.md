@@ -1,4 +1,6 @@
 ---
+
+> **Update (#47):** the code moved to ports and adapters. Paths and function names below are as they were then; see [18](18-hexagonal-layout.md) for where each thing lives now.
 name: sign-up-sign-in
 description: Sign-up / Sign-in as an anonymus user
 branch: feat/28-sign-up-sign-in-as-an-anonymus-user
@@ -15,7 +17,7 @@ level: beginner
 *What to learn from sign-up and sign-in with a password, a salted hash and a JWT pair. Milestone 2.*
 
 **Shipped so far:** a participant signs up with a fullname, a pseudo and a password, gets a token pair, and signs in again with pseudo and password. Refresh is not built yet. The recovery code of the first version was replaced by the password (see the last row of Done).
-**Files:** `domain/karaoke/entities.py`, `application/karaoke/services.py`, `infrastructure/db/karaoke/repositories.py`, `infrastructure/security/tokens.py`, `interface/api/karaoke/views.py`, `pykaraoke/composition.py`
+**Files:** `domain/karaoke/entities.py`, `application/karaoke/accounts.py`, `infrastructure/db/karaoke/repositories.py`, `infrastructure/security/tokens.py`, `interface/api/karaoke/views/accounts.py`, `pykaraoke/composition.py`
 
 ---
 
@@ -87,7 +89,7 @@ Do these in this repo, without Claude.
 
 - [ ] Sign up twice with `Marie` and `marie`. Read the status code you get, then find which constraint fired in `infrastructure/db/karaoke/models.py`.
 - [ ] In a Django shell, read the `password` of the auth user of a participant. Confirm it starts with `pbkdf2_sha256$` and is not the password you typed.
-- [ ] Break it: change `status.HTTP_409_CONFLICT` to 400 in `views.py` and read which test fails and why.
+- [ ] Break it: change `status.HTTP_409_CONFLICT` to 400 in `views/accounts.py` and read which test fails and why.
 - [ ] Decode an access token at the payload level (`AccessToken(token).payload`) and list its claims. Explain why there is no fullname.
 - [ ] Remove `JWT_SIGNING_KEY` from your environment and run `manage.py check`. Read the error.
 - [ ] Run `grep -rnE "^\s*(from|import) infrastructure\b" interface/` and explain why it prints nothing.
@@ -121,7 +123,7 @@ Answer from memory. Open the answer only after committing to one.
 - **`TOKEN_TYPE_CLAIM = "Bearer"`** -> a claim name was given a value -> `"typ"`, and the test fixed.
 - **App failed to boot without a key** -> `JWT_SIGNING_KEY` has no default -> added to pytest env in `pyproject.toml`, `ci.yml` (3 jobs), `.env.example` and the Dockerfile `collectstatic` line.
 - **Wrong user creation** -> `create(username=pseudo)` stored a pseudo as login -> `create_user(username=str(participant.id))`.
-- **`views.py` imported from `gunicorn` and `tests/`** -> IDE auto-imports -> deleted. A view must never import from `tests/`.
+- **`views/accounts.py` imported from `gunicorn` and `tests/`** -> IDE auto-imports -> deleted. A view must never import from `tests/`.
 - **Sign-up response had no tokens, and a taken pseudo gave 400** -> the response body and status were written from memory -> fixed to match the contract (tokens in body, 409), caught by the interface tests.
 - **zsh and `sed -i` on macOS** -> `$FILES` is not split by zsh, `sed -i` needs a backup argument -> explicit paths, and the Edit tool for in-place changes.
 
