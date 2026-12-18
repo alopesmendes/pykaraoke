@@ -4,8 +4,9 @@ from application.karaoke.commands.playlist.delete_song_command import DeleteSong
 from application.karaoke.ports.repositories.duet_request_repository import DuetRequestRepository
 from application.karaoke.ports.repositories.event_repository import EventRepository
 from application.karaoke.ports.repositories.song_repository import SongRepository
+from application.karaoke.queries.playlist.get_own_song_query import GetOwnSongQuery
 from application.karaoke.use_cases.events.event_checks import require_open_event
-from application.karaoke.use_cases.playlist.playlist_checks import own_song
+from application.karaoke.use_cases.playlist.get_own_song_use_case import GetOwnSongUseCase
 
 
 class DeleteSongUseCase:
@@ -15,9 +16,14 @@ class DeleteSongUseCase:
         self._events = events
         self._songs = songs
         self._duets = duets
+        self._get_own_song = GetOwnSongUseCase(songs)
 
     def execute(self, command: DeleteSongCommand) -> None:
         require_open_event(self._events, command.event_id, command.now)
-        song = own_song(self._songs, command.event_id, command.song_id, command.owner_id)
+        song = self._get_own_song.execute(
+            GetOwnSongQuery(
+                event_id=command.event_id, song_id=command.song_id, owner_id=command.owner_id
+            )
+        )
         self._duets.delete_for_songs([song.id])
         self._songs.delete(song.id)

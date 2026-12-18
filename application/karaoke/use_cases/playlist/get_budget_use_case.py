@@ -5,8 +5,11 @@ from dataclasses import dataclass
 from application.karaoke.ports.repositories.event_repository import EventRepository
 from application.karaoke.ports.repositories.participation_repository import ParticipationRepository
 from application.karaoke.ports.repositories.song_repository import SongRepository
+from application.karaoke.queries.playlist.count_singers_query import CountSingersQuery
 from application.karaoke.queries.playlist.get_budget_query import GetBudgetQuery
-from application.karaoke.use_cases.playlist.playlist_checks import require_reader, singers_of
+from application.karaoke.queries.playlist.require_reader_query import RequireReaderQuery
+from application.karaoke.use_cases.playlist.count_singers_use_case import CountSingersUseCase
+from application.karaoke.use_cases.playlist.require_reader_use_case import RequireReaderUseCase
 from domain.karaoke.rules.playlist_rules import approx_songs, time_share_seconds, used_seconds
 
 
@@ -28,20 +31,18 @@ class GetBudgetUseCase:
         participations: ParticipationRepository,
         songs: SongRepository,
     ):
-        self._events = events
-        self._participations = participations
         self._songs = songs
+        self._require_reader = RequireReaderUseCase(events, participations)
+        self._count_singers = CountSingersUseCase(participations)
 
     def execute(self, query: GetBudgetQuery) -> Budget:
-        event = require_reader(
-            self._events,
-            self._participations,
-            event_id=query.event_id,
-            participant_id=query.participant_id,
-            now=query.now,
+        event = self._require_reader.execute(
+            RequireReaderQuery(
+                event_id=query.event_id, participant_id=query.participant_id, now=query.now
+            )
         )
         everything = self._songs.list_for_event(query.event_id)
-        singers = singers_of(event, self._participations, query.now)
+        singers = self._count_singers.execute(CountSingersQuery(event=event, now=query.now))
         share = time_share_seconds(event, singers)
         mine = used_seconds(everything, query.participant_id)
         event_seconds = event.duration_minutes * 60

@@ -9,7 +9,8 @@ from application.karaoke.ports.repositories.participant_repository import Partic
 from application.karaoke.ports.repositories.participation_repository import ParticipationRepository
 from application.karaoke.ports.repositories.song_repository import SongRepository
 from application.karaoke.queries.playlist.list_playlist_query import ListPlaylistQuery
-from application.karaoke.use_cases.playlist.playlist_checks import require_reader
+from application.karaoke.queries.playlist.require_reader_query import RequireReaderQuery
+from application.karaoke.use_cases.playlist.require_reader_use_case import RequireReaderUseCase
 from domain.karaoke.entities.duet_request_entity import DuetStatus
 from domain.karaoke.entities.song_entity import Song
 
@@ -39,20 +40,17 @@ class ListPlaylistUseCase:
         duets: DuetRequestRepository,
         participants: ParticipantRepository,
     ):
-        self._events = events
-        self._participations = participations
         self._songs = songs
         self._duets = duets
         self._participants = participants
+        self._require_reader = RequireReaderUseCase(events, participations)
 
     def execute(self, query: ListPlaylistQuery) -> PlaylistPage:
         """A fixed number of queries, whatever the page size."""
-        require_reader(
-            self._events,
-            self._participations,
-            event_id=query.event_id,
-            participant_id=query.participant_id,
-            now=query.now,
+        self._require_reader.execute(
+            RequireReaderQuery(
+                event_id=query.event_id, participant_id=query.participant_id, now=query.now
+            )
         )
         count = self._songs.count(query.event_id)
         rows = self._songs.list_page(
