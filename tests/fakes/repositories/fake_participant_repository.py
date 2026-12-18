@@ -10,6 +10,7 @@ class FakeParticipantRepository(ParticipantRepository):
     def __init__(self):
         self.participants: dict[str, Participant] = {}
         self.hashes: dict[str, str] = {}
+        self.admins: set[str] = set()
 
     def add_with_password(self, participant: Participant, password_hash: str) -> None:
         key = participant.pseudo.lower()
@@ -27,3 +28,10 @@ class FakeParticipantRepository(ParticipantRepository):
     def get_many(self, participant_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, Participant]:
         wanted = set(participant_ids)
         return {p.id: p for p in self.participants.values() if p.id in wanted}
+
+    def grant_staff(self, pseudo: str) -> bool:
+        key = pseudo.lower()
+        if key not in self.participants:
+            return False
+        self.admins.add(key)
+        return True

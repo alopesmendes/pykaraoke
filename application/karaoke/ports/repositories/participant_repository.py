@@ -23,3 +23,10 @@ class ParticipantRepository(ABC):
     @abstractmethod
     def get_many(self, participant_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, Participant]:
         """Return the participants with these ids. Unknown ids are left out."""
+
+    @abstractmethod
+    def grant_staff(self, pseudo: str) -> bool:
+        """Give the participant the admin role. Match the pseudo whatever its case.
+
+        Return False if no participant has this pseudo.
+        """
