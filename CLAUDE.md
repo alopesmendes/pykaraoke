@@ -44,7 +44,7 @@ the outside world is in `adapters/`. Dependencies point inward.
 |-------------------|----------------------------------------|-----------------------------------------|-----------------------------------|
 | Domain            | `domain/<context>/`                    | Python standard library only            | entities, rules, exceptions       |
 | Application       | `application/<context>/`               | domain                                  | use cases, their inputs, ports    |
-| Inbound adapters  | `adapters/inbound/api/`                | application, domain, Django, DRF        | views, serializers, urls          |
+| Inbound adapters  | `adapters/inbound/{api,cli}/`          | application, domain, `composition/`, Django, DRF | views, serializers, urls, commands |
 | Outbound adapters | `adapters/outbound/{db,security,external}/` | application, domain, Django, SDKs  | models, mappers, repositories     |
 | Wiring            | `pykaraoke/composition/`               | everything                              | builds use cases, transactions    |
 
@@ -58,7 +58,7 @@ the outside world is in `adapters/`. Dependencies point inward.
 6. **The frontend decides no business rules.** A client may check input for UX, but the rule is
    enforced in domain or application, and the API returns the outcome.
 7. **Tests mirror the source folders.** `tests/domain/` and `tests/application/` run without a
-   database. Import boundaries are checked in review until an automated check exists.
+   database. `tests/test_architecture.py` checks the import boundaries.
 
 ## Naming and placement
 
@@ -98,11 +98,11 @@ make db-up       # docker compose: postgres + mailpit
 
 | Need                                      | Use                                                  |
 |-------------------------------------------|------------------------------------------------------|
-| Models, ORM, migrations, N+1              | skill `django-mtv` → agent `backend-patterns`        |
-| Views, forms, URL design                  | skill `django-mtv` → agent `api-designer`            |
-| Where should this code live?              | skill `django-mtv` (`layers-and-python.md`)          |
-| Python style, type hints, exceptions      | skill `django-mtv` (`layers-and-python.md`)          |
-| Writing tests                             | skill `testing` → agent `eval-harness`               |
+| Models, ORM, migrations, N+1              | skill `django-backend`                               |
+| Views, serializers, routes                | skill `django-backend`, then `docs/API.md`           |
+| Where should this code live?              | `docs/ARCHITECTURE.md`, skill `django-backend`       |
+| Python style, type hints, exceptions      | skill `django-backend`                               |
+| Writing tests                             | skill `testing`                                      |
 | Did it actually pass?                     | agent `verifier`                                     |
 | Convention review before a PR             | agent `verifier`                                     |
 | Auth, tokens, personal data               | agent `security-reviewer` + `docs/SECURITY.md`       |
@@ -123,7 +123,7 @@ make db-up       # docker compose: postgres + mailpit
 |----------------------------------------------|------------------------------------------|
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How is it structured, and why            |
 | [docs/DATABASE.md](docs/DATABASE.md)         | Models, constraints, retention           |
-| [docs/API.md](docs/API.md)                   | Routes, forms, responses, toaster levels |
+| [docs/API.md](docs/API.md)                   | Routes, payloads, status codes           |
 | [docs/FRONTEND.md](docs/FRONTEND.md)         | The static frontend: pages, modules, i18n, tokens |
 | [docs/SECURITY.md](docs/SECURITY.md)         | Access, PII, purge, secrets              |
 | [docs/AI-WORKFLOW.md](docs/AI-WORKFLOW.md)   | How to work with Claude here             |
@@ -146,10 +146,11 @@ pykaraoke/                   # repository root
         commands/<feature>/  queries/<feature>/   one file per input
     adapters/
         inbound/api/         <context>/{views,serializers,responses,mappers}/, urls.py
+        inbound/cli/         management/commands/ (a Django app, so Django finds them)
         outbound/            db/<context>/{models,mappers,repositories}/, security/, external/
     tests/                   domain/  application/  adapters/  fakes/
     frontend/                static pages and ES modules
     docs/                    # the files in Docs
     manage.py
-.claude/     7 skills, 8 agents, 3 commands, permissions, format hook
+.claude/     7 skills, 5 agents, 3 commands, permissions, format hook
 ```

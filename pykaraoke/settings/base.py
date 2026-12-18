@@ -83,7 +83,7 @@ SIMPLE_JWT = {
 }
 
 # Django REST Framework builds the OpenAPI schema from its views. drf-spectacular
-# reads that schema and serves it, with Swagger UI, under /api/ (see interface/api/).
+# reads that schema and serves it, with Swagger UI, under /api/ (see adapters/inbound/api/).
 REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
 }

@@ -1,6 +1,6 @@
 ---
 name: security-reviewer
-description: Reviews changes against Django security practice, OWASP basics and this project's data policy. Link-based access, personal data, retention and secrets. Use before merging anything touching auth, tokens, personal data, or settings, and before any deploy.
+description: Reviews changes against Django security practice, OWASP basics and this project's data policy. JWT sign-in, admin and ban checks, personal data, retention and secrets. Use before merging anything touching auth, tokens, personal data, or settings, and before any deploy.
 tools: Read, Glob, Grep, Bash
 model: opus
 permissionMode: plan
@@ -16,12 +16,16 @@ disagree. Either can be the thing that is wrong.
 Check:
 
 **Access control**
-- Access is by unguessable link token. Tokens must come from `secrets.token_urlsafe` and be
-  compared in constant time; never a sequential id, never a hash of something predictable.
-- An unauthorised or unknown token gets **404, not 403**. Do not leak that an event exists.
-- Every state-changing route re-checks authorisation server-side. A hidden form field is not
-  identity.
-- Admin routes require a real staff check, not "knows the URL".
+- Participants sign in with a pseudo and a password and call the JSON API with a JWT bearer
+  token. Passwords are stored only as a salted hash. Sign-in answers a wrong pseudo, a wrong
+  password and a global ban with the same body, and hashes either way, so it cannot probe pseudos.
+- Identity comes from the token (`participant_id_of(request)`), never from the body or the URL.
+- Every participant view sets `ParticipantJWTAuthentication` and `IsParticipant`, and every
+  admin view `AdminJWTAuthentication` and `IsAdminOr404`. DRF has no default permission class, so
+  a view that sets none is public: flag it.
+- An unknown or closed event, and a participant who may not see it, get **404, not 403**.
+- A ban is checked on every participant request, not only at sign-in.
+- Token lifetimes, rotation and blacklist are in `SIMPLE_JWT` (`settings/base.py`).
 
 **Django settings**
 - `DEBUG=False` outside development; `SECRET_KEY` from the environment and never committed;
@@ -35,8 +39,8 @@ Check:
 
 **Personal data**
 - Data collected must be the minimum the feature needs; challenge every new PII field.
-- Retention: participant data is purged after the event per `docs/SECURITY.md`. A new PII field
-  with no purge path is a finding.
+- Retention: `docs/SECURITY.md` lists every PII field and when it is removed. The purge job is
+  not built yet, so a new PII field needs a row in that table and a line in `docs/DATABASE.md`.
 - Personal data must never reach logs, error messages, or an analytics call.
 
 **Secrets and dependencies**
@@ -45,8 +49,8 @@ Check:
   `make audit`; report real findings and dismiss false positives explicitly, with the reason.
 
 **Abuse**
-- Sign-up and cancel routes are rate-limited. Without it one link in a group chat is an open
-  write endpoint.
+- There is no rate limiting yet (`docs/SECURITY.md`, "Abuse"). Treat a new unauthenticated or
+  write endpoint without a limit as a finding, and say that the existing ones share it.
 
 Report as: severity (critical / high / medium / low) | `path:line` | what an attacker does | fix.
 State clearly when a check could not run. Never claim something is secure that you did not verify.

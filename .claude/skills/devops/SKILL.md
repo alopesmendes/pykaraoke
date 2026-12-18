@@ -55,8 +55,8 @@ services:
 
 - Postgres 17 because Django 6.1 requires PostgreSQL 15+.
 - **Named volume**, not a bind mount. A bind mount on macOS is slow and permission-cursed.
-- mailpit catches the confirmation emails and shows them at `http://localhost:8025`. No real mail
-  is ever sent in development.
+- mailpit will catch the confirmation emails (`docs/EPICS.md`, not built yet) at
+  `http://localhost:8025`. No real mail is ever sent in development.
 - `make db-up` / `make db-down`. Data survives `down`; `docker compose down -v` wipes it.
 
 Docker is optional: `DATABASE_URL=sqlite:///db.sqlite3` runs the whole app with no daemon. Use

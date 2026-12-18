@@ -40,23 +40,19 @@ PR. Commit, push and `gh pr ready` are allowed; merging asks first. The merge is
 
 ```mermaid
 flowchart TD
-  Q{What am I doing?} --> M[Models, ORM,<br/>migrations]
-  Q --> V[Views, forms,<br/>URLs]
-  Q --> T[Templates,<br/>toaster, modal]
+  Q{What am I doing?} --> B[Models, queries,<br/>views, Python style]
+  Q --> W[Where does<br/>this code go?]
   Q --> TE[Tests]
   Q --> CI[CI, Docker,<br/>deploy]
   Q --> D[Docs]
-  Q --> W[Where does<br/>this code go?]
   Q --> S[Security<br/>or PII]
   Q --> L[Finished<br/>a feature]
 
-  M --> M1["skill django-mtv<br/>→ agent backend-patterns"]
-  V --> V1["skill django-mtv<br/>→ agent api-designer"]
-  T --> T1["skill django-mtv<br/>(templates section)"]
-  TE --> TE1["skill testing<br/>→ agent eval-harness"]
+  B --> B1["skill django-backend"]
+  W --> W1["docs/ARCHITECTURE.md<br/>+ skill django-backend"]
+  TE --> TE1["skill testing"]
   CI --> CI1["skill github-actions<br/>skill devops"]
   D --> D1["skill docs-writing<br/>→ agent doc-writer"]
-  W --> W1["skill django-mtv<br/>(layers-and-python.md)"]
   S --> S1["agent security-reviewer<br/>+ docs/SECURITY.md"]
   L --> L1["/learning-checklist<br/>→ agent verifier"]
 ```
@@ -68,8 +64,8 @@ version-pinned page instead of guessing.
 
 | Skill                | Use it for                                                           |
 |----------------------|----------------------------------------------------------------------|
-| `django-mtv`         | Models, QuerySets, forms, views, URLs, N+1, where logic belongs, Python style, Ruff |
-| `testing`            | pytest-django, factories, what is worth testing, coverage            |
+| `django-backend`     | Use cases, models, migrations, queries, DRF views and serializers, Python style, Ruff |
+| `testing`            | Fakes, pytest-django, what is worth testing per layer, coverage      |
 | `github-actions`     | Workflow anatomy, uv caching, service containers, environments       |
 | `devops`             | uv, Makefile, Docker, env vars, Postgres, deploy skeleton            |
 | `docs-writing`       | Doc structure, mermaid rules, doc ownership, sentence style          |
@@ -83,14 +79,11 @@ version-pinned page instead of guessing.
 | `doc-writer`        | Writes/updates docs in house style                    | sonnet |
 | `doc-lookup`        | Finds the authoritative answer, cites it              | haiku  |
 | `verifier`          | Runs the checks, reviews code against conventions, reports real output | sonnet |
-| `api-designer`      | Designs routes and form contracts, updates `API.md`   | sonnet |
-| `eval-harness`      | Designs and runs a feature's test suite, reports gaps | sonnet |
-| `backend-patterns`  | Models, queries, migrations, services review          | sonnet |
 | `security-reviewer` | Django security, OWASP basics, PII policy             | opus   |
 | `issue-orchestrator`| Gates readiness, opens the draft PR, owns issue and PR state | sonnet |
 
-Read-only reviewers run in plan mode. They cannot edit. `doc-writer`, `api-designer` and
-`eval-harness` keep project memory, so conventions accumulate across sessions.
+Read-only reviewers run in plan mode. They cannot edit. `doc-writer` keeps project memory, so
+conventions accumulate across sessions.
 `issue-orchestrator` has `Bash` and `Read` only: it changes issue and PR state, never code.
 
 ## Rules

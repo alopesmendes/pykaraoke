@@ -84,7 +84,8 @@ Each step gives:
 Rules that the code must follow:
 
 - Business logic in the domain or a use case, never in a view, serializer, template or model method.
-- A view only parses input, calls one use case, renders the result. No ORM query there.
+- A view only parses input, calls one `composition/` function, renders the result. No ORM
+  query there.
 - One thing per file, named as in `docs/ARCHITECTURE.md`, "Naming and placement".
 - User-facing strings through i18n (`gettext` / `gettext_lazy`).
 - A layer folder that does not exist yet (`domain/`, `application/`, `adapters/`) is created
@@ -101,7 +102,7 @@ after the Tests checklist is validated.
 | 1 | Lint | `make lint` |
 | 2 | Tests | `make test` |
 | 3 | Django checks | `uv run python manage.py check` |
-| 4 | Layer imports | the grep rules below |
+| 4 | Layer imports | `uv run pytest tests/test_architecture.py` |
 | 5 | Docs, changelog, checklist | the git and file checks below |
 
 For each problem, print three lines: **Wrong:** what failed. **Why it matters:** the consequence.
@@ -111,24 +112,15 @@ For a large batch, also run the `verifier` agent for the convention review.
 
 ### Layer imports
 
+`tests/test_architecture.py` reads every import line and enforces this table. A failure names the
+file and the module. Run it by itself: `uv run pytest tests/test_architecture.py`.
+
 | Layer | Must not import |
 |-------|-----------------|
-| `domain/` | `django`, `rest_framework`, `application`, `adapters` |
-| `application/` | `django`, `rest_framework`, `adapters` |
+| `domain/` | anything but the standard library and `domain` |
+| `application/` | anything but the standard library, `application` and `domain` |
 | `adapters/inbound/` | `adapters.outbound` |
-| `adapters/outbound/` | `adapters.inbound` |
-
-A layer folder that does not exist is reported as `not present yet, skipped`. It is not a failure.
-
-```bash
-# A missing folder prints nothing (2>/dev/null): report it as "not present yet, skipped".
-grep -rnE "^\s*(from|import) (django|rest_framework|application|adapters)\b" domain/ 2>/dev/null
-grep -rnE "^\s*(from|import) (django|rest_framework|adapters)\b" application/ 2>/dev/null
-grep -rnE "^\s*(from|import) adapters\.outbound\b" adapters/inbound/ 2>/dev/null
-grep -rnE "^\s*(from|import) adapters\.inbound\b" adapters/outbound/ 2>/dev/null
-```
-
-Any match is a problem. Report the file and line.
+| `adapters/outbound/` | `adapters.inbound`, `pykaraoke.composition` |
 
 ### Docs, changelog, checklist
 

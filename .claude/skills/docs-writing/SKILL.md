@@ -108,6 +108,6 @@ writing. A full event gets a waiting-list row instead of a confirmed one."
 ## See also
 
 - The diagram-heavy example to copy: `docs/AI-WORKFLOW.md`
-- Docstring and code-comment rules: skill `django-mtv`, `layers-and-python.md`
+- Docstring and code-comment rules: skill `django-backend`
 - Doc drafting at scale: agent `doc-writer`
 - Finding the authoritative answer before writing: agent `doc-lookup`
