@@ -8,9 +8,9 @@ from django.core.management.base import CommandError
 from django.utils import timezone
 
 from adapters.outbound.db.karaoke.models.participant_model import ParticipantModel
-from adapters.outbound.db.karaoke.repositories.django_event_repository import DjangoEventRepository
-from adapters.outbound.db.karaoke.repositories.django_participation_repository import (
-    DjangoParticipationRepository,
+from adapters.outbound.db.karaoke.repositories.event_repository_impl import EventRepositoryImpl
+from adapters.outbound.db.karaoke.repositories.participation_repository_impl import (
+    ParticipationRepositoryImpl,
 )
 from domain.karaoke.entities.event_entity import Event
 from domain.karaoke.entities.participation_entity import Intent, Participation, Placement
@@ -62,9 +62,9 @@ def test_place_due_events_accepts_waiting_people_whose_deadline_has_passed():
         capacity=5,
         signup_deadline=deadline,
     )
-    DjangoEventRepository().add(event)
+    EventRepositoryImpl().add(event)
     who = make_person("marie")
-    DjangoParticipationRepository().add(
+    ParticipationRepositoryImpl().add(
         Participation(
             id=uuid.uuid4(),
             event_id=event.id,
@@ -78,5 +78,5 @@ def test_place_due_events_accepts_waiting_people_whose_deadline_has_passed():
 
     call_command("place_due_events")
 
-    placed = DjangoParticipationRepository().get(event.id, who)
+    placed = ParticipationRepositoryImpl().get(event.id, who)
     assert placed.placement is Placement.ACCEPTED

@@ -9,7 +9,7 @@ patterns are in `SKILL.md`. Folders and names are in `docs/ARCHITECTURE.md`, "Na
 
 ```mermaid
 flowchart LR
-  V[view] --> C[composition] --> U[use case]
+  V[view] --> C[composition/] --> U[use case]
   U --> P[port]
   A[adapter] -.implements.-> P
   U --> D[domain]
@@ -40,7 +40,7 @@ Rules:
 - Its command or query has its own file. Output dataclasses stay with the use case.
 - Takes and returns domain objects or its own small dataclasses, never `request` or a serializer.
 - Raises `KaraokeError` subclasses. Never returns `None` or `False` to mean failure.
-- Transactions are set in `composition.py`, so the use case imports no Django.
+- Adapters are picked and transactions set in `composition/`, so the use case imports no Django.
 - A shared step is its own use case with one `execute`, built by the use cases that need it.
 
 ### Entity invariants

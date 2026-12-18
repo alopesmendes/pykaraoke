@@ -32,7 +32,7 @@ from application.karaoke.queries.playlist.get_budget_query import GetBudgetQuery
 from application.karaoke.queries.playlist.list_playlist_query import ListPlaylistQuery
 from domain.karaoke.exceptions.base_exceptions import KaraokeError
 from domain.karaoke.exceptions.song_exceptions import DurationRequired, SongAlreadyAdded
-from pykaraoke import composition
+from pykaraoke.composition import playlist_composition
 
 
 def _song_refusal(exc: KaraokeError) -> Response:
@@ -73,7 +73,7 @@ class PlaylistView(APIView):
         query = PlaylistQuerySerializer(data=request.query_params)
         query.is_valid(raise_exception=True)
         try:
-            page = composition.list_playlist(
+            page = playlist_composition.list_playlist(
                 ListPlaylistQuery(
                     event_id=event_id,
                     participant_id=participant_id_of(request),
@@ -101,7 +101,7 @@ class PlaylistView(APIView):
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
         try:
-            song = composition.add_song(
+            song = playlist_composition.add_song(
                 AddSongCommand(
                     event_id=event_id,
                     owner_id=participant_id_of(request),
@@ -132,7 +132,7 @@ class PlaylistBudgetView(APIView):
     )
     def get(self, request: Request, event_id) -> Response:
         try:
-            budget = composition.get_budget(
+            budget = playlist_composition.get_budget(
                 GetBudgetQuery(
                     event_id=event_id,
                     participant_id=participant_id_of(request),
@@ -165,7 +165,7 @@ class PlaylistSongView(APIView):
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
         try:
-            song = composition.update_song(
+            song = playlist_composition.update_song(
                 UpdateSongCommand(
                     event_id=event_id,
                     song_id=song_id,
@@ -186,7 +186,7 @@ class PlaylistSongView(APIView):
     )
     def delete(self, request: Request, event_id, song_id) -> Response:
         try:
-            composition.delete_song(
+            playlist_composition.delete_song(
                 DeleteSongCommand(
                     event_id=event_id,
                     song_id=song_id,

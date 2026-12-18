@@ -10,7 +10,7 @@ from domain.karaoke.entities.duet_request_entity import DuetRequest
 from domain.karaoke.exceptions.duet_request_exceptions import DuetAlreadyRequested
 
 
-class DjangoDuetRequestRepository(DuetRequestRepository):
+class DuetRequestRepositoryImpl(DuetRequestRepository):
     @classmethod
     def add(cls, request: DuetRequest) -> None:
         try:

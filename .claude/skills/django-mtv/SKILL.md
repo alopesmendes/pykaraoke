@@ -94,7 +94,7 @@ class ParticipantQuerySet(models.QuerySet):
 ## API: serializers, views, URLs
 
 - A serializer checks the shape of input. Business rules stay in the domain or a use case.
-- A view parses with a serializer, calls one `composition` function with a command or query, maps
+- A view parses with a serializer, calls one `composition/` function with a command or query, maps
   the result with `<resource>_mapper.py`, and turns domain exceptions into a status code.
 - Never trust the body for identity: the caller comes from the token, the event from the URL.
 - Every user-facing string is wrapped in `gettext_lazy as _` (FR is the default locale).

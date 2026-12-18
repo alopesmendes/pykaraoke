@@ -12,7 +12,7 @@ from domain.karaoke.entities.participant_entity import Participant
 from domain.karaoke.exceptions.participant_exceptions import PseudoTaken
 
 
-class DjangoParticipantRepository(ParticipantRepository):
+class ParticipantRepositoryImpl(ParticipantRepository):
     @classmethod
     def add_with_password(cls, participant: Participant, password_hash: str) -> None:
         try:

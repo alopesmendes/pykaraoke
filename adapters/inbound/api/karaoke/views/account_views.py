@@ -27,7 +27,7 @@ from domain.karaoke.exceptions.participant_exceptions import (
     InvalidParticipantData,
     PseudoTaken,
 )
-from pykaraoke import composition
+from pykaraoke.composition import accounts_composition
 
 
 class SignUpView(APIView):
@@ -42,7 +42,7 @@ class SignUpView(APIView):
         serializer = SignUpRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         try:
-            result = composition.sign_up(SignUpCommand(**serializer.validated_data))
+            result = accounts_composition.sign_up(SignUpCommand(**serializer.validated_data))
         except InvalidParticipantData:
             return Response(
                 {"detail": _("Invalid fullname, pseudo or password")},
@@ -70,7 +70,7 @@ class SignInView(APIView):
         serializer = SignInRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         try:
-            result = composition.sign_in(SignInCommand(**serializer.validated_data))
+            result = accounts_composition.sign_in(SignInCommand(**serializer.validated_data))
         except InvalidCredentials:
             return Response(
                 {"detail": _("Invalid credentials")},

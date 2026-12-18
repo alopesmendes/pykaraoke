@@ -10,7 +10,7 @@ from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
 
-from adapters.outbound.security.simple_jwt_token_issuer import SimpleJwtTokenIssuer
+from adapters.outbound.security.token_issuer_impl import TokenIssuerImpl
 
 pytestmark = pytest.mark.django_db
 
@@ -27,7 +27,7 @@ def participant_id():
 
 
 def test_claims_hold_a_uuid_subject_and_no_personal_data(participant_id):
-    pair = SimpleJwtTokenIssuer().issue(participant_id)
+    pair = TokenIssuerImpl().issue(participant_id)
 
     payload = AccessToken(pair.access_token).payload
     assert payload["sub"] == str(participant_id)
@@ -44,7 +44,7 @@ def test_access_lifetime_is_between_5_and_15_minutes():
 
 
 def test_refresh_rotates_and_blacklists_the_old_token(participant_id):
-    old = SimpleJwtTokenIssuer().issue(participant_id).refresh_token
+    old = TokenIssuerImpl().issue(participant_id).refresh_token
     serializer = TokenRefreshSerializer(data={"refresh": old})
 
     serializer.is_valid(raise_exception=True)
@@ -55,13 +55,13 @@ def test_refresh_rotates_and_blacklists_the_old_token(participant_id):
 
 
 def test_issued_refresh_token_is_stored_as_outstanding(participant_id):
-    SimpleJwtTokenIssuer().issue(participant_id)
+    TokenIssuerImpl().issue(participant_id)
 
     assert OutstandingToken.objects.filter(user__username=str(participant_id)).count() == 1
 
 
 def test_tokens_are_signed_with_the_jwt_key_not_the_django_secret_key(participant_id):
-    token = SimpleJwtTokenIssuer().issue(participant_id).access_token
+    token = TokenIssuerImpl().issue(participant_id).access_token
     options = {"algorithms": ["HS256"], "audience": settings.SIMPLE_JWT["AUDIENCE"]}
 
     jwt.decode(token, settings.JWT_SIGNING_KEY, **options)
@@ -77,7 +77,7 @@ def test_a_token_with_algorithm_none_is_rejected(participant_id):
 
 
 def test_revoke_all_blacklists_every_refresh_token_of_the_participant(participant_id):
-    issuer = SimpleJwtTokenIssuer()
+    issuer = TokenIssuerImpl()
     tokens = [issuer.issue(participant_id).refresh_token for _ in range(2)]
 
     issuer.revoke_all(participant_id)
@@ -89,7 +89,7 @@ def test_revoke_all_blacklists_every_refresh_token_of_the_participant(participan
 
 
 def test_revoke_all_leaves_other_participants_alone(participant_id):
-    issuer = SimpleJwtTokenIssuer()
+    issuer = TokenIssuerImpl()
     other_token = issuer.issue(new_participant_id()).refresh_token
     issuer.issue(participant_id)
 

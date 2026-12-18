@@ -8,11 +8,11 @@ from adapters.outbound.db.karaoke.models.duet_request_model import DuetRequestMo
 from adapters.outbound.db.karaoke.models.event_model import EventModel
 from adapters.outbound.db.karaoke.models.participant_model import ParticipantModel
 from adapters.outbound.db.karaoke.models.song_model import SongModel
-from adapters.outbound.db.karaoke.repositories.django_duet_request_repository import (
-    DjangoDuetRequestRepository,
+from adapters.outbound.db.karaoke.repositories.duet_request_repository_impl import (
+    DuetRequestRepositoryImpl,
 )
-from adapters.outbound.db.karaoke.repositories.django_event_repository import DjangoEventRepository
-from adapters.outbound.db.karaoke.repositories.django_song_repository import DjangoSongRepository
+from adapters.outbound.db.karaoke.repositories.event_repository_impl import EventRepositoryImpl
+from adapters.outbound.db.karaoke.repositories.song_repository_impl import SongRepositoryImpl
 from domain.karaoke.entities.duet_request_entity import DuetRequest, DuetStatus
 from domain.karaoke.entities.event_entity import Event
 from domain.karaoke.entities.song_entity import Song, SongProvider
@@ -34,7 +34,7 @@ def make_event(duration_minutes=180) -> Event:
         signup_deadline=START - timedelta(days=1),
         duration_minutes=duration_minutes,
     )
-    DjangoEventRepository().add(event)
+    EventRepositoryImpl().add(event)
     return event
 
 
@@ -60,13 +60,13 @@ def make_song(
         duration_seconds=213,
         added_at=START + timedelta(seconds=added_in),
     )
-    DjangoSongRepository().add(song)
+    SongRepositoryImpl().add(song)
     return song
 
 
 def test_event_length_is_stored_and_read_back():
     event = make_event(duration_minutes=150)
-    assert DjangoEventRepository().get(event.id).duration_minutes == 150
+    assert EventRepositoryImpl().get(event.id).duration_minutes == 150
 
 
 def test_a_song_round_trips_through_the_repository():
@@ -74,7 +74,7 @@ def test_a_song_round_trips_through_the_repository():
     owner = make_person("marie")
     saved = make_song(event, owner)
 
-    loaded = DjangoSongRepository().get(saved.id)
+    loaded = SongRepositoryImpl().get(saved.id)
 
     assert loaded == saved
 
@@ -126,7 +126,7 @@ def test_list_page_returns_one_page_in_the_order_added():
     event = make_event()
     owner = make_person("marie")
     songs = [make_song(event, owner, f"aaaaaaaaaa{n}", added_in=n) for n in range(5)]
-    repo = DjangoSongRepository()
+    repo = SongRepositoryImpl()
 
     page = repo.list_page(event.id, limit=2, offset=2)
 
@@ -140,7 +140,7 @@ def test_list_for_owner_leaves_out_other_singers():
     mine = make_song(event, marie, "aaaaaaaaaa1")
     make_song(event, ana, "aaaaaaaaaa2")
 
-    assert [s.id for s in DjangoSongRepository().list_for_owner(event.id, marie)] == [mine.id]
+    assert [s.id for s in SongRepositoryImpl().list_for_owner(event.id, marie)] == [mine.id]
 
 
 def test_delete_for_event_leaves_other_events_alone():
@@ -149,17 +149,17 @@ def test_delete_for_event_leaves_other_events_alone():
     make_song(gone_event, owner, "aaaaaaaaaa1")
     kept = make_song(kept_event, owner, "aaaaaaaaaa2")
 
-    DjangoSongRepository().delete_for_event(gone_event.id)
+    SongRepositoryImpl().delete_for_event(gone_event.id)
 
-    assert DjangoSongRepository().list_for_event(gone_event.id) == []
-    assert [s.id for s in DjangoSongRepository().list_for_event(kept_event.id)] == [kept.id]
+    assert SongRepositoryImpl().list_for_event(gone_event.id) == []
+    assert [s.id for s in SongRepositoryImpl().list_for_event(kept_event.id)] == [kept.id]
 
 
 def test_deleting_an_event_cascades_to_its_songs_and_duets():
     event = make_event()
     owner = make_person("marie")
     song = make_song(event, owner)
-    DjangoDuetRequestRepository().add(
+    DuetRequestRepositoryImpl().add(
         DuetRequest(
             id=uuid.uuid4(),
             song_id=song.id,
@@ -179,7 +179,7 @@ def test_asking_for_the_same_duet_twice_is_refused():
     event = make_event()
     song = make_song(event, make_person("marie"))
     requester = make_person("ana")
-    repo = DjangoDuetRequestRepository()
+    repo = DuetRequestRepositoryImpl()
     repo.add(
         DuetRequest(
             id=uuid.uuid4(),
@@ -205,7 +205,7 @@ def test_asking_for_the_same_duet_twice_is_refused():
 def test_a_duet_answer_is_saved():
     event = make_event()
     song = make_song(event, make_person("marie"))
-    repo = DjangoDuetRequestRepository()
+    repo = DuetRequestRepositoryImpl()
     request = DuetRequest(
         id=uuid.uuid4(),
         song_id=song.id,

@@ -26,7 +26,7 @@ from application.karaoke.commands.playlist.request_duet_command import RequestDu
 from application.karaoke.queries.playlist.list_duet_inbox_query import ListDuetInboxQuery
 from domain.karaoke.entities.duet_request_entity import DuetStatus
 from domain.karaoke.exceptions.base_exceptions import KaraokeError
-from pykaraoke import composition
+from pykaraoke.composition import playlist_composition
 
 
 class DuetRequestsView(APIView):
@@ -46,7 +46,7 @@ class DuetRequestsView(APIView):
     )
     def post(self, request: Request, event_id, song_id) -> Response:
         try:
-            duet = composition.request_duet(
+            duet = playlist_composition.request_duet(
                 RequestDuetCommand(
                     event_id=event_id,
                     song_id=song_id,
@@ -77,7 +77,7 @@ class DuetInboxView(APIView):
     )
     def get(self, request: Request, event_id) -> Response:
         try:
-            items = composition.list_duet_inbox(
+            items = playlist_composition.list_duet_inbox(
                 ListDuetInboxQuery(
                     event_id=event_id,
                     owner_id=participant_id_of(request),
@@ -105,7 +105,7 @@ class DuetRequestView(APIView):
         serializer = DuetAnswerSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         try:
-            duet = composition.answer_duet(
+            duet = playlist_composition.answer_duet(
                 AnswerDuetCommand(
                     event_id=event_id,
                     request_id=request_id,

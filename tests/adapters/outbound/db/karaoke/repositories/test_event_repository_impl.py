@@ -5,7 +5,7 @@ import pytest
 from django.db import IntegrityError, transaction
 
 from adapters.outbound.db.karaoke.models.event_model import EventModel
-from adapters.outbound.db.karaoke.repositories.django_event_repository import DjangoEventRepository
+from adapters.outbound.db.karaoke.repositories.event_repository_impl import EventRepositoryImpl
 from domain.karaoke.entities.event_entity import Event
 
 pytestmark = pytest.mark.django_db
@@ -25,7 +25,7 @@ def make_event(*, starts_at=START, capacity=5, title="Karaoke") -> Event:
 
 
 def test_add_then_get_returns_the_same_event():
-    repo = DjangoEventRepository()
+    repo = EventRepositoryImpl()
     event = make_event()
 
     repo.add(event)
@@ -34,11 +34,11 @@ def test_add_then_get_returns_the_same_event():
 
 
 def test_get_returns_none_for_an_unknown_id():
-    assert DjangoEventRepository().get(uuid.uuid4()) is None
+    assert EventRepositoryImpl().get(uuid.uuid4()) is None
 
 
 def test_list_all_is_ordered_by_start_time():
-    repo = DjangoEventRepository()
+    repo = EventRepositoryImpl()
     later = make_event(starts_at=START + timedelta(days=7))
     earlier = make_event(starts_at=START)
     repo.add(later)
@@ -48,7 +48,7 @@ def test_list_all_is_ordered_by_start_time():
 
 
 def test_get_many_returns_only_the_requested_events():
-    repo = DjangoEventRepository()
+    repo = EventRepositoryImpl()
     wanted = make_event()
     other = make_event(starts_at=START + timedelta(days=1))
     repo.add(wanted)

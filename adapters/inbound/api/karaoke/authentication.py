@@ -6,7 +6,8 @@ from rest_framework.request import Request
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework_simplejwt.exceptions import AuthenticationFailed
 
-from pykaraoke import composition
+from application.karaoke.queries.events.check_global_ban_query import CheckGlobalBanQuery
+from pykaraoke.composition import events_composition
 
 
 class AdminJWTAuthentication(JWTAuthentication):
@@ -35,7 +36,9 @@ class ParticipantJWTAuthentication(JWTAuthentication):
         if result is None:
             return None
         user, _token = result
-        if composition.is_globally_banned(uuid.UUID(user.username)):
+        if events_composition.is_globally_banned(
+            CheckGlobalBanQuery(participant_id=uuid.UUID(user.username))
+        ):
             raise AuthenticationFailed("This account is banned.")
         return result
 

@@ -13,7 +13,7 @@ from domain.karaoke.entities.participation_entity import Participation
 from domain.karaoke.exceptions.participation_exceptions import AlreadySignedUp
 
 
-class DjangoParticipationRepository(ParticipationRepository):
+class ParticipationRepositoryImpl(ParticipationRepository):
     @classmethod
     def add(cls, participation: Participation) -> None:
         # The unique (event, participant) pair is the only unique rule on this row. A

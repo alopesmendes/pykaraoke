@@ -33,7 +33,7 @@ Load the `django-mtv` skill first, including `layers-and-python.md`. Check:
 
 **Use cases**
 - One per file, named as in `docs/ARCHITECTURE.md`, "Naming and placement".
-- Multi-write operations are atomic in `pykaraoke/composition.py`.
+- Multi-write operations are atomic in `pykaraoke/composition/`.
 - No `request`, no `HttpResponse`, no serializer crossing into `application/`.
 - Domain exceptions raised, never `None` returned as a failure signal.
 - No Django import and no `adapters` import in `domain/` or `application/`.

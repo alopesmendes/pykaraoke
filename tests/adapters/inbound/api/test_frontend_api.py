@@ -12,8 +12,8 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from adapters.outbound.db.karaoke.models.event_model import EventModel
-from adapters.outbound.db.karaoke.repositories.django_participant_repository import (
-    DjangoParticipantRepository,
+from adapters.outbound.db.karaoke.repositories.participant_repository_impl import (
+    ParticipantRepositoryImpl,
 )
 
 pytestmark = pytest.mark.django_db
@@ -49,7 +49,7 @@ def as_user(body: dict) -> SecureAPIClient:
 @pytest.fixture
 def admin():
     body = sign_up("admin")
-    DjangoParticipantRepository.grant_staff("admin")
+    ParticipantRepositoryImpl.grant_staff("admin")
     return as_user(body), body["participant_id"]
 
 

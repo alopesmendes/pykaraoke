@@ -25,8 +25,11 @@ from adapters.inbound.api.karaoke.serializers.event_serializers import (
 from adapters.inbound.api.karaoke.views.common_views import NO_STORE, refusal
 from application.karaoke.commands.events.create_event_command import CreateEventCommand
 from application.karaoke.commands.events.delete_event_command import DeleteEventCommand
+from application.karaoke.queries.events.get_open_event_query import GetOpenEventQuery
+from application.karaoke.queries.events.list_all_events_query import ListAllEventsQuery
+from application.karaoke.queries.events.list_open_events_query import ListOpenEventsQuery
 from domain.karaoke.exceptions.base_exceptions import KaraokeError
-from pykaraoke import composition
+from pykaraoke.composition import events_composition
 
 
 class AdminEventsView(APIView):
@@ -44,7 +47,7 @@ class AdminEventsView(APIView):
         serializer = EventCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         try:
-            event = composition.create_event(CreateEventCommand(**serializer.validated_data))
+            event = events_composition.create_event(CreateEventCommand(**serializer.validated_data))
         except KaraokeError as exc:
             return refusal(exc)
         return Response(
@@ -57,7 +60,7 @@ class AdminEventsView(APIView):
         operation_id="karaoke_admin_events_list", responses={200: AdminEventSerializer(many=True)}
     )
     def get(self, _request: Request) -> Response:
-        rows = composition.list_all_events(now=timezone.now())
+        rows = events_composition.list_all_events(ListAllEventsQuery(now=timezone.now()))
         return Response(
             [to_admin_event_response(row).to_json() for row in rows],
             headers=NO_STORE,
@@ -72,7 +75,7 @@ class ParticipantEventsView(APIView):
 
     @extend_schema(operation_id="karaoke_events_list", responses={200: EventSerializer(many=True)})
     def get(self, _request: Request) -> Response:
-        events = composition.list_open_events(now=timezone.now())
+        events = events_composition.list_open_events(ListOpenEventsQuery(now=timezone.now()))
         return Response([to_event_response(e).to_json() for e in events], headers=NO_STORE)
 
 
@@ -88,7 +91,9 @@ class ParticipantEventView(APIView):
     )
     def get(self, _request: Request, event_id) -> Response:
         try:
-            event = composition.get_open_event(event_id=event_id, now=timezone.now())
+            event = events_composition.get_open_event(
+                GetOpenEventQuery(event_id=event_id, now=timezone.now())
+            )
         except KaraokeError as exc:
             return refusal(exc)
         return Response(to_event_response(event).to_json(), headers=NO_STORE)
@@ -106,7 +111,9 @@ class AdminEventView(APIView):
     )
     def delete(self, _request: Request, event_id) -> Response:
         try:
-            composition.delete_event(DeleteEventCommand(event_id=event_id, now=timezone.now()))
+            events_composition.delete_event(
+                DeleteEventCommand(event_id=event_id, now=timezone.now())
+            )
         except KaraokeError as exc:
             return refusal(exc)
         return Response(status=status.HTTP_204_NO_CONTENT, headers=NO_STORE)

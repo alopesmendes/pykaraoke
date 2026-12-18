@@ -33,10 +33,15 @@ from application.karaoke.commands.events.sign_up_to_event_command import SignUpT
 from application.karaoke.commands.events.update_participation_command import (
     UpdateParticipationCommand,
 )
+from application.karaoke.queries.events.get_open_event_query import GetOpenEventQuery
 from application.karaoke.queries.events.get_own_participation_query import GetOwnParticipationQuery
+from application.karaoke.queries.events.get_participant_history_query import (
+    GetParticipantHistoryQuery,
+)
+from application.karaoke.queries.events.list_event_roster_query import ListEventRosterQuery
 from domain.karaoke.entities.participation_entity import Intent, Placement
 from domain.karaoke.exceptions.base_exceptions import KaraokeError
-from pykaraoke import composition
+from pykaraoke.composition import events_composition
 
 
 class OwnParticipationView(APIView):
@@ -54,7 +59,7 @@ class OwnParticipationView(APIView):
         serializer = ParticipationSignUpSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         try:
-            participation = composition.sign_up_to_event(
+            participation = events_composition.sign_up_to_event(
                 SignUpToEventCommand(
                     event_id=event_id,
                     participant_id=participant_id_of(request),
@@ -77,8 +82,8 @@ class OwnParticipationView(APIView):
     def get(self, request: Request, event_id) -> Response:
         now = timezone.now()
         try:
-            event = composition.get_open_event(event_id=event_id, now=now)
-            participation = composition.get_own_participation(
+            event = events_composition.get_open_event(GetOpenEventQuery(event_id=event_id, now=now))
+            participation = events_composition.get_own_participation(
                 GetOwnParticipationQuery(
                     event_id=event_id,
                     participant_id=participant_id_of(request),
@@ -102,7 +107,7 @@ class OwnParticipationView(APIView):
         data = serializer.validated_data
         intent = Intent(data["intent"]) if "intent" in data else None
         try:
-            participation = composition.update_participation(
+            participation = events_composition.update_participation(
                 UpdateParticipationCommand(
                     event_id=event_id,
                     participant_id=participant_id_of(request),
@@ -127,7 +132,9 @@ class MeParticipationsView(APIView):
         responses={200: MyParticipationSerializer(many=True), 401: ErrorSerializer},
     )
     def get(self, request: Request) -> Response:
-        entries = composition.participant_history(participant_id=participant_id_of(request))
+        entries = events_composition.participant_history(
+            GetParticipantHistoryQuery(participant_id=participant_id_of(request))
+        )
         body = [to_history_response(entry).to_json() for entry in entries]
         return Response(body, headers=NO_STORE)
 
@@ -144,7 +151,7 @@ class AdminRosterView(APIView):
     )
     def get(self, _request: Request, event_id) -> Response:
         try:
-            roster = composition.list_event_roster(event_id=event_id)
+            roster = events_composition.list_event_roster(ListEventRosterQuery(event_id=event_id))
         except KaraokeError as exc:
             return refusal(exc)
         return Response(to_roster_response(roster).to_json(), headers=NO_STORE)
@@ -165,7 +172,7 @@ class AdminPlacementView(APIView):
         serializer = PlacementOverrideSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         try:
-            participation = composition.override_placement(
+            participation = events_composition.override_placement(
                 OverridePlacementCommand(
                     event_id=event_id,
                     participant_id=participant_id,

@@ -9,7 +9,7 @@ from adapters.outbound.db.karaoke.models.duet_request_model import DuetRequestMo
 from adapters.outbound.db.karaoke.models.event_model import EventModel
 from adapters.outbound.db.karaoke.models.song_model import SongModel
 from domain.karaoke.exceptions.song_exceptions import SongLookupFailed
-from pykaraoke import composition
+from pykaraoke.composition import playlist_composition
 
 pytestmark = pytest.mark.django_db
 
@@ -89,11 +89,11 @@ def add_song(client, event_id, url=SPOTIFY, **extra):
 @pytest.fixture
 def admin():
     client, _ = as_user("admin")
-    from adapters.outbound.db.karaoke.repositories.django_participant_repository import (
-        DjangoParticipantRepository,
+    from adapters.outbound.db.karaoke.repositories.participant_repository_impl import (
+        ParticipantRepositoryImpl,
     )
 
-    DjangoParticipantRepository.grant_staff("admin")
+    ParticipantRepositoryImpl.grant_staff("admin")
     return client
 
 
@@ -250,7 +250,7 @@ def test_a_singer_over_their_share_cannot_add_more(admin, marie, ana, monkeypatc
     # Two singers for 60 minutes: a 1800-second share each. Two 1200-second songs take the
     # singer past it, and the third is refused. (Each song is within the 20-minute bound.)
     # The lookup is stubbed to fail, so the typed lengths are the ones used, online or not.
-    monkeypatch.setattr(composition, "_metadata", lambda: _NoLookup())
+    monkeypatch.setattr(playlist_composition, "song_metadata_gateway", lambda: _NoLookup())
     small = create_event(admin, capacity=2, duration_minutes=60)
     for client, _ in (marie, ana):
         client.post(reverse("karaoke-participation", args=[small["id"]]), {}, format="json")

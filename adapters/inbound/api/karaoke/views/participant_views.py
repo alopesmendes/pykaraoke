@@ -20,9 +20,12 @@ from adapters.inbound.api.karaoke.serializers.participant_serializers import (
     ProfileSerializer,
 )
 from adapters.inbound.api.karaoke.views.common_views import NO_STORE, refusal
+from application.karaoke.queries.events.get_participant_history_query import (
+    GetParticipantHistoryQuery,
+)
 from application.karaoke.queries.events.get_profile_query import GetProfileQuery
 from domain.karaoke.exceptions.base_exceptions import KaraokeError
-from pykaraoke import composition
+from pykaraoke.composition import events_composition
 
 
 class MeView(APIView):
@@ -36,7 +39,7 @@ class MeView(APIView):
     )
     def get(self, request: Request) -> Response:
         try:
-            profile = composition.get_profile(
+            profile = events_composition.get_profile(
                 GetProfileQuery(
                     participant_id=participant_id_of(request),
                     is_staff=request.user.is_staff,
@@ -58,7 +61,9 @@ class AdminHistoryView(APIView):
         responses={200: HistoryEntrySerializer(many=True), 404: ErrorSerializer},
     )
     def get(self, _request: Request, participant_id) -> Response:
-        entries = composition.participant_history(participant_id=participant_id)
+        entries = events_composition.participant_history(
+            GetParticipantHistoryQuery(participant_id=participant_id)
+        )
         return Response(
             [to_admin_history_response(entry).to_json() for entry in entries],
             headers=NO_STORE,

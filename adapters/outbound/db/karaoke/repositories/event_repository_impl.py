@@ -7,7 +7,7 @@ from application.karaoke.ports.repositories.event_repository import EventReposit
 from domain.karaoke.entities.event_entity import Event
 
 
-class DjangoEventRepository(EventRepository):
+class EventRepositoryImpl(EventRepository):
     @classmethod
     def delete(cls, event_id: uuid.UUID) -> None:
         EventModel.objects.filter(id=event_id).delete()

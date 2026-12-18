@@ -9,7 +9,7 @@ from domain.karaoke.entities.ban_entity import Ban
 from domain.karaoke.exceptions.ban_exceptions import AlreadyBanned
 
 
-class DjangoBanRepository(BanRepository):
+class BanRepositoryImpl(BanRepository):
     @classmethod
     def add(cls, ban: Ban) -> None:
         try:

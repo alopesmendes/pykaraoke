@@ -47,7 +47,7 @@ def _request_json(
         return json.loads(response.read())
 
 
-class HttpSongMetadataGateway(SongMetadataGateway):
+class SongMetadataGatewayImpl(SongMetadataGateway):
     def __init__(
         self,
         *,

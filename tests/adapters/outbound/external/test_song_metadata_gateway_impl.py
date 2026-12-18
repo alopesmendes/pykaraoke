@@ -1,7 +1,7 @@
 import pytest
 
-from adapters.outbound.external.http_song_metadata_gateway import (
-    HttpSongMetadataGateway,
+from adapters.outbound.external.song_metadata_gateway_impl import (
+    SongMetadataGatewayImpl,
     parse_iso_duration,
 )
 from domain.karaoke.entities.song_entity import SongProvider
@@ -44,7 +44,7 @@ FAKE_KEYS = {"youtube_key": "yt-key", "spotify_id": "sp-id", "spotify_secret": "
 def client(transport, **overrides):
     """A client with fake keys. Pass an empty value to simulate a missing key."""
     keys = {**FAKE_KEYS, **overrides}
-    return HttpSongMetadataGateway(
+    return SongMetadataGatewayImpl(
         youtube_api_key=keys["youtube_key"],
         spotify_client_id=keys["spotify_id"],
         spotify_client_secret=keys["spotify_secret"],

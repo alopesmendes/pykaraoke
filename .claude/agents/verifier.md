@@ -34,7 +34,7 @@ Scope: the diff against `master` (`git diff master --stat`, then the changed fil
 Load the `django-mtv` skill first, including `layers-and-python.md`. Check, in priority order:
 
 1. **Layering.** Business logic in the domain or a use case, never in a view, a model or
-   `composition.py`. Import boundaries and file names as in `docs/ARCHITECTURE.md`.
+   `composition/`. Import boundaries and file names as in `docs/ARCHITECTURE.md`.
 2. **Type hints** on every signature. No `Any`. `X | None`, not `Optional[X]`.
 3. **Early returns.** No function body nested more than two levels.
 4. **Errors.** Domain exceptions raised, not `None` or `False` returned as failure. No bare `except`.

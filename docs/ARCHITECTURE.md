@@ -7,7 +7,7 @@
 ```mermaid
 flowchart LR
   B[Browser] -->|HTTP JSON| V[inbound adapter: view]
-  V -->|command or query| C[composition.py]
+  V -->|command or query| C[composition/]
   C -->|builds and runs| U[use case]
   U -->|calls| P[port]
   P -.implemented by.-> R[outbound adapter]
@@ -25,7 +25,7 @@ A use case has no abstract class on its inbound side: the class itself is what c
 ## Project layout
 
 ```
-pykaraoke/                 # settings, urls, composition.py (wiring and transactions)
+pykaraoke/                 # settings, urls, composition/ (wiring and transactions)
 domain/karaoke/
   entities/                # one entity per file
   rules/                   # account_rules.py, event_rules.py, playlist_rules.py
@@ -84,9 +84,10 @@ and [Always-Valid Domain Model](https://enterprisecraftsmanship.com/posts/always
 | Use case | `<verb>_<noun>_use_case.py` | `AddSongUseCase.execute()` |
 | Its input | `commands/<feature>/<verb>_<noun>_command.py`, `queries/<feature>/..._query.py` | `AddSongCommand` changes state, `GetBudgetQuery` only reads |
 | Its output, same file | | named after the thing: `EventRoster`, `Budget` |
-| Adapter | `<technology>_<port file>.py` | `DjangoSongRepository`, `HttpSongMetadataGateway` |
+| Adapter (implements a port) | `<port file>_impl.py`; the folder says which technology (`db/`, `security/`, `external/`) | `SongRepositoryImpl`, `SongMetadataGatewayImpl` |
 | ORM model | `<name>_model.py` | `SongModel` |
 | Row mapper | `db/<context>/mappers/<resource>_mapper.py` | `to_song_entity()` |
+| Wiring | `composition/<feature>_composition.py`, `composition/adapter_factories.py` | `add_song()`, `song_repository()` |
 | API files | `<resource>_views.py`, `_serializers.py`, `_responses.py`, `_mapper.py` | `SongResponse`, `to_song_response()` |
 | Test file | `test_<source file name>.py` | API tests are named for the flow: `test_bans_api.py` |
 | Test function | | `test_<what happens>[_when_<condition>]` |
@@ -124,10 +125,34 @@ working HTML forms. A user with no JavaScript can still sign up and cancel.
 | A database invariant | `Meta.constraints` on the model |
 | Shape of user input | serializer |
 | Status codes and error messages | view |
-| Transaction boundary | `composition.py` |
+| Transaction boundary | `composition/` |
 
 Use cases exist so that business rules are testable without HTTP or a database: the application
 tests pass fake repositories to the same classes the site runs.
+
+## Dependency injection
+
+A use case receives its ports in `__init__` and never creates them. `pykaraoke/composition/` is
+the **composition root**: the one place that knows which adapter fills each port.
+
+| File | Holds |
+|---|---|
+| `adapter_factories.py` | one function per port, returning the real adapter |
+| `accounts_composition.py`, `events_composition.py`, `playlist_composition.py` | one function per use case: build it, set the transaction, run it |
+
+To replace an adapter, change its factory. Views, authentication and management commands call the
+wiring functions with a command or query.
+
+- **No DI library.** Plain functions can be followed by clicking through, and Django has no
+  container of its own.
+- **Built per call, not at import.** Nothing is wired before a test can replace it. The one
+  exception is the song metadata gateway, cached because it keeps the Spotify token.
+- **Views do not build use cases.** They would have to import outbound adapters, and each caller
+  would repeat the wiring and the transaction.
+
+Sources: [Mark Seemann, Composition Root](https://blog.ploeh.dk/2011/07/28/CompositionRoot/),
+[Cosmic Python, chapter 13](https://www.cosmicpython.com/book/chapter_13_dependency_injection.html)
+and [Django repositories and services](https://dev.to/soldatov-ss/django-without-the-mess-repositories-for-data-services-for-rules-k8e).
 
 ## Access model
 

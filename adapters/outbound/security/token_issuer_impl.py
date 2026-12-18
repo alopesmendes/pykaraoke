@@ -7,7 +7,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from application.karaoke.ports.security.token_issuer import TokenIssuer, TokenPair
 
 
-class SimpleJwtTokenIssuer(TokenIssuer):
+class TokenIssuerImpl(TokenIssuer):
     @classmethod
     def issue(cls, participant_id: uuid.UUID) -> TokenPair:
         user = get_user_model().objects.get(username=str(participant_id))

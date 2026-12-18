@@ -6,9 +6,9 @@ from django.urls import reverse
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from adapters.outbound.db.karaoke.repositories.django_event_repository import DjangoEventRepository
-from adapters.outbound.db.karaoke.repositories.django_participant_repository import (
-    DjangoParticipantRepository,
+from adapters.outbound.db.karaoke.repositories.event_repository_impl import EventRepositoryImpl
+from adapters.outbound.db.karaoke.repositories.participant_repository_impl import (
+    ParticipantRepositoryImpl,
 )
 from domain.karaoke.entities.event_entity import Event
 
@@ -46,7 +46,7 @@ def as_user(tokens: dict) -> SecureAPIClient:
 def admin():
     client = SecureAPIClient()
     body = sign_up(client, "admin")
-    DjangoParticipantRepository.grant_staff("admin")
+    ParticipantRepositoryImpl.grant_staff("admin")
     return as_user(body), body["participant_id"]
 
 
@@ -95,7 +95,7 @@ def test_admin_creates_an_event(admin):
 def test_admin_event_list_keeps_closed_events_with_a_flag(admin):
     client, _ = admin
     create_event(client, starts_in=timedelta(days=10))
-    DjangoEventRepository().add(
+    EventRepositoryImpl().add(
         Event(
             id=uuid.uuid4(),
             title="Ancien",
@@ -146,7 +146,7 @@ def test_participant_sees_only_open_events(admin, marie):
     admin_client, _ = admin
     client, _ = marie
     open_event = create_event(admin_client, starts_in=timedelta(days=10))
-    DjangoEventRepository().add(
+    EventRepositoryImpl().add(
         Event(
             id=uuid.uuid4(),
             title="Ancien",
@@ -166,7 +166,7 @@ def test_participant_sees_only_open_events(admin, marie):
 def test_a_closed_event_answers_404_to_a_participant(marie):
     client, _ = marie
     closed_id = uuid.uuid4()
-    DjangoEventRepository().add(
+    EventRepositoryImpl().add(
         Event(
             id=closed_id,
             title="Ancien",

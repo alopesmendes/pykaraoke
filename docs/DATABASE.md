@@ -235,7 +235,7 @@ playlist has the same kind of fixed query count, see [API.md](API.md)):
 | Participations of the event       | one filtered `select` ordered by `signed_up_at` |
 | Names of the participants         | one `filter(id__in=...)`                    |
 
-`tests/adapters/outbound/db/karaoke/repositories/test_django_participation_repository.py` locks this in with
+`tests/adapters/outbound/db/karaoke/repositories/test_participation_repository_impl.py` locks this in with
 `django_assert_max_num_queries(3)`.
 
 ## See also

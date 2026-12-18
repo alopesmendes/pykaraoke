@@ -14,7 +14,7 @@ Permissions (git, `gh`, `.env`) live in `.claude/settings.json`; these rules cov
 
 1. **Config keys come from `.env.example`.** It is the only env file to learn from.
 2. **Business logic goes in the domain or in a use case**, never in a view, a serializer, a
-   template, an ORM model or `composition.py`. See [Architecture](#architecture).
+   template, an ORM model or `composition/`. See [Architecture](#architecture).
 3. **Every behaviour change updates the doc that owns it**: see the table in the `docs-writing`
    skill. And `CHANGELOG.md` under `## [Unreleased]`.
 4. **Every feature ends with `/learning-checklist`.** Shipped-but-not-understood is not done.
@@ -46,15 +46,15 @@ the outside world is in `adapters/`. Dependencies point inward.
 | Application       | `application/<context>/`               | domain                                  | use cases, their inputs, ports    |
 | Inbound adapters  | `adapters/inbound/api/`                | application, domain, Django, DRF        | views, serializers, urls          |
 | Outbound adapters | `adapters/outbound/{db,security,external}/` | application, domain, Django, SDKs  | models, mappers, repositories     |
-| Wiring            | `pykaraoke/composition.py`             | everything                              | builds use cases, transactions    |
+| Wiring            | `pykaraoke/composition/`               | everything                              | builds use cases, transactions    |
 
 1. **Domain and application import no Django and no DRF**, and nothing from `adapters/`.
 2. **An entity checks its own invariants in `__post_init__`**: what is always true of it, from its
    own fields only. Rules that need the clock, other records or raw input go in `rules/` or a use case.
 3. **A use case receives its ports in `__init__`** and does one thing in `execute`.
 4. **Outbound adapters map, they do not decide.** Mappers translate rows to entities, repositories query.
-5. **Inbound adapters translate, they do not decide.** A view parses input, calls one function of
-   `composition`, and renders the result. No business rule and no ORM query.
+5. **Inbound adapters translate, they do not decide.** A view parses input, calls one `composition/`
+   function with a command or query, and renders the result. No business rule and no ORM query.
 6. **The frontend decides no business rules.** A client may check input for UX, but the rule is
    enforced in domain or application, and the API returns the outcome.
 7. **Tests mirror the source folders.** `tests/domain/` and `tests/application/` run without a
@@ -72,8 +72,9 @@ the outside world is in `adapters/`. Dependencies point inward.
 | Use case       | `application/<context>/use_cases/<feature>/add_song_use_case.py` | `AddSongUseCase`                          |
 | Input          | `application/<context>/commands/<feature>/add_song_command.py`, or `queries/` | `AddSongCommand`, `GetBudgetQuery` |
 | ORM model      | `adapters/outbound/db/<context>/models/song_model.py` | `SongModel`                       |
-| Adapter        | `.../repositories/django_song_repository.py`  | `DjangoSongRepository`                    |
+| Adapter        | `.../repositories/song_repository_impl.py`  | `SongRepositoryImpl`                    |
 | Row mapper     | `.../mappers/song_mapper.py`                  | `to_song_entity()`                        |
+| Wiring         | `pykaraoke/composition/<feature>_composition.py` | `add_song(command)`; adapters in `adapter_factories.py` |
 | API files      | `song_views.py`, `song_serializers.py`, `song_responses.py`, `song_mapper.py` | one file per resource |
 | Test           | `test_add_song_use_case.py`                   | `test_<what happens>[_when_<condition>]`  |
 | Fake           | `tests/fakes/repositories/fake_song_repository.py` | `FakeSongRepository`                 |
@@ -137,7 +138,7 @@ One folder per `<context>` in domain, application and adapters.
 
 ```
 pykaraoke/                   # repository root
-    pykaraoke/               # settings, urls, composition.py, wsgi/asgi
+    pykaraoke/               # settings, urls, composition/, wsgi/asgi
     domain/<context>/        entities/  rules/  exceptions/
     application/<context>/
         ports/               repositories/  gateways/  security/

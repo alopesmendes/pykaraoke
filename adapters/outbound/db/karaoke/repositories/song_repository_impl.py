@@ -9,7 +9,7 @@ from domain.karaoke.entities.song_entity import Song, SongProvider
 from domain.karaoke.exceptions.song_exceptions import SongAlreadyAdded
 
 
-class DjangoSongRepository(SongRepository):
+class SongRepositoryImpl(SongRepository):
     @classmethod
     def add(cls, song: Song) -> None:
         try:

@@ -16,7 +16,7 @@ from adapters.inbound.api.karaoke.views.common_views import NO_STORE, refusal
 from application.karaoke.commands.events.ban_participant_command import BanParticipantCommand
 from application.karaoke.commands.events.unban_participant_command import UnbanParticipantCommand
 from domain.karaoke.exceptions.base_exceptions import KaraokeError
-from pykaraoke import composition
+from pykaraoke.composition import events_composition
 
 
 class AdminBanView(APIView):
@@ -35,7 +35,7 @@ class AdminBanView(APIView):
         serializer.is_valid(raise_exception=True)
         event_id = serializer.validated_data["event_id"]
         try:
-            composition.ban_participant(
+            events_composition.ban_participant(
                 BanParticipantCommand(
                     participant_id=participant_id,
                     event_id=event_id,
@@ -59,7 +59,7 @@ class AdminBanView(APIView):
         serializer = BanScopeSerializer(data=request.query_params)
         serializer.is_valid(raise_exception=True)
         try:
-            composition.unban_participant(
+            events_composition.unban_participant(
                 UnbanParticipantCommand(
                     participant_id=participant_id,
                     event_id=serializer.validated_data["event_id"],
