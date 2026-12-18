@@ -5,9 +5,12 @@ import pytest
 
 from domain.karaoke.entities.event_entity import Event
 from domain.karaoke.entities.participation_entity import Intent, Participation, Placement
+from domain.karaoke.exceptions.event_exceptions import InvalidEvent
 from domain.karaoke.exceptions.participation_exceptions import InviteOverflow
 from domain.karaoke.rules.event_rules import (
+    MAX_EVENT_MINUTES,
     check_invites_fit,
+    check_new_event_duration,
     is_closed,
     order_for_placement,
     priority_tier,
@@ -134,3 +137,12 @@ def test_tier_a_is_ordered_before_tier_b_then_first_come():
     ordered = order_for_placement([accepted_early, waiting_late, waiting_early])
 
     assert ordered == [waiting_early[0], waiting_late[0], accepted_early[0]]
+
+
+def test_a_new_event_may_last_exactly_the_maximum():
+    check_new_event_duration(MAX_EVENT_MINUTES)
+
+
+def test_a_new_event_longer_than_the_maximum_is_refused():
+    with pytest.raises(InvalidEvent):
+        check_new_event_duration(MAX_EVENT_MINUTES + 1)

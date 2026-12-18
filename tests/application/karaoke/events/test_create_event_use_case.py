@@ -26,6 +26,17 @@ def test_event_length_below_one_minute_is_refused(events):
         )
 
 
+def test_event_length_over_six_hours_is_refused(events):
+    with pytest.raises(InvalidEvent):
+        CreateEventUseCase(events).execute(
+            CreateEventCommand(
+                title="K", place="P", starts_at=START, capacity=3, duration_minutes=361
+            )
+        )
+
+    assert events.list_all() == []
+
+
 def test_create_event_defaults_the_deadline_to_the_day_before(events):
     event = CreateEventUseCase(events).execute(
         CreateEventCommand(title="Karaoke", place="Chez Marie", starts_at=START, capacity=5)

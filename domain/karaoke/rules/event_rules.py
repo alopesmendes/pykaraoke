@@ -5,7 +5,11 @@ from datetime import datetime, timedelta
 
 from domain.karaoke.entities.event_entity import Event
 from domain.karaoke.entities.participation_entity import Intent, Participation, Placement
+from domain.karaoke.exceptions.event_exceptions import InvalidEvent
 from domain.karaoke.exceptions.participation_exceptions import InviteOverflow
+
+MAX_EVENT_MINUTES = 360  # 6 hours
+
 
 TIER_FIRST_TIME = 0  # first time, or last signed-up event ended waiting or refused
 
@@ -16,6 +20,15 @@ TIER_HAD_PLACE = 1  # last signed-up event ended accepted
 def is_closed(event: Event, now: datetime) -> bool:
     """An event is over from its start time onwards. Closed events are hidden from participants."""
     return now >= event.starts_at
+
+
+def check_new_event_duration(minutes: int) -> None:
+    """A new karaoke night lasts at most 6 hours.
+
+    Not an entity invariant: events stored before this limit may be longer, and must still load.
+    """
+    if minutes > MAX_EVENT_MINUTES:
+        raise InvalidEvent(f"duration cannot be more than {MAX_EVENT_MINUTES} minutes")
 
 
 def default_signup_deadline(starts_at: datetime) -> datetime:

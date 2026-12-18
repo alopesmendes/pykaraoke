@@ -129,6 +129,24 @@ def test_event_with_zero_capacity_is_a_bad_request(admin):
     assert response.status_code == 400
 
 
+def test_event_longer_than_six_hours_is_a_bad_request(admin):
+    client, _ = admin
+
+    response = client.post(
+        reverse("karaoke-admin-events"),
+        {
+            "title": "Karaoke",
+            "place": "Chez Marie",
+            "starts_at": (timezone.now() + timedelta(days=5)).isoformat(),
+            "capacity": 5,
+            "duration_minutes": 361,
+        },
+        format="json",
+    )
+
+    assert response.status_code == 400
+
+
 def test_non_admin_gets_404_on_admin_routes(marie):
     client, _ = marie
 
