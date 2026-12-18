@@ -10,6 +10,8 @@ Entries are written for someone **using** the site, not for someone reading the 
 ## [Unreleased]
 
 ### Added
+- Uptime watch: every 15 minutes a check calls the dev and prod sites' `/health/` page and reports a
+  failed run if one does not answer, so an outage is noticed without someone opening the site.
 - A web interface for the karaoke nights, in French and Japanese: sign up or sign in, see the open
   events, sign up to one with your number of guests, manage the playlist and ask for duets. Staff
   get pages to create and delete events, see who is coming, change placements and ban people.

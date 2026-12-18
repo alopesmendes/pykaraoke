@@ -227,3 +227,60 @@ def test_prod_deploy_uses_the_prod_hook() -> None:
     trigger = [s for s in job["steps"] if s.get("name") == "Trigger the Render prod deploy"][0]
 
     assert trigger["env"]["DEPLOY_HOOK"] == "${{ secrets.RENDER_DEPLOY_HOOK_PROD }}"
+
+
+# --- uptime.yml -------------------------------------------------------------------------
+
+
+def uptime_job() -> dict:
+    return load("uptime.yml")["jobs"]["health"]
+
+
+def uptime_script() -> str:
+    return uptime_job()["steps"][0]["run"]
+
+
+def test_uptime_watch_runs_every_15_minutes_and_by_hand() -> None:
+    triggers = load("uptime.yml")[True]
+
+    assert triggers["schedule"] == [{"cron": "*/15 * * * *"}]
+    assert "workflow_dispatch" in triggers
+
+
+def test_uptime_watch_holds_no_token_permissions_and_no_secrets() -> None:
+    text = (WORKFLOWS / "uptime.yml").read_text()
+
+    assert load("uptime.yml")["permissions"] == {}
+    assert "secrets." not in text
+
+
+def test_uptime_watch_checks_dev_and_prod_independently_from_variables() -> None:
+    job = uptime_job()
+    text = (WORKFLOWS / "uptime.yml").read_text()
+
+    assert [entry["target"] for entry in job["strategy"]["matrix"]["include"]] == ["dev", "prod"]
+    assert job["strategy"]["fail-fast"] is False
+    assert "vars.UPTIME_URL_DEV" in text
+    assert "vars.UPTIME_URL_PROD" in text
+
+
+def test_uptime_check_retries_fails_on_error_status_and_compares_the_body() -> None:
+    script = uptime_script()
+
+    for flag in ("-f", "--max-time 30", "--retry 4", "--retry-delay 15", "--retry-all-errors"):
+        assert flag in script
+    assert """'{"status": "ok"}'""" in script
+
+
+def test_uptime_check_fails_with_a_message_when_the_url_variable_is_missing() -> None:
+    script = uptime_script()
+
+    assert 'if [ -z "$SITE_URL" ]' in script
+    assert "is not set" in script
+    assert "exit 1" in script.split("is not set", 1)[1].split("fi", 1)[0]
+
+
+def test_uptime_workflow_is_documented() -> None:
+    for doc in ("docs/CI-CD.md", ".claude/skills/github-actions/SKILL.md", "CHANGELOG.md"):
+        text = (ROOT / doc).read_text().lower()
+        assert "uptime" in text, doc

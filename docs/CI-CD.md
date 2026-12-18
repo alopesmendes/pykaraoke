@@ -1,6 +1,6 @@
 # CI/CD
 
-*Four GitHub Actions workflows: `ci.yml` checks the code, and three deploy workflows ship it. What
+*Four GitHub Actions workflows: `ci.yml` checks the code, two deploy workflows ship it, and `uptime.yml` watches the deployed site. What
 each step does, and what this pipeline does not do yet.*
 
 ## Pipeline overview
@@ -23,6 +23,7 @@ Two tag lines, one script. Dev deploys tag `vX.Y.(Z+1)-dev.N`; prod deploys tag 
 | `ci.yml` | pull request, push to `master`, weekly schedule | BUILD, LINT, TEST, ANALYSIS/SECURITY, pip-audit, coverage | none | none |
 | `deploy-dev.yml` | `workflow_run` on CI, push to `master` only | tag the tested commit, call the dev hook | `development` | `RENDER_DEPLOY_HOOK_DEV` |
 | `deploy-prod.yml` | manual (`workflow_dispatch`), `bump` input | check CI for the commit, tag, call the prod hook | `production` (reviewer) | `RENDER_DEPLOY_HOOK_PROD` |
+| `uptime.yml` | every 15 minutes, manual | call `GET /health/` on the deployed dev and prod sites, fail if one does not answer `ok` | none | none (variables `UPTIME_URL_DEV`, `UPTIME_URL_PROD`) |
 
 Deploys never run on a pull request or the weekly schedule. Dev deploys only after CI passed on
 the commit pushed to master. Prod deploys only when a person starts them, and CI must have passed
@@ -197,8 +198,12 @@ its number, so tags are never deleted.
   every deploy and spin-down. Accepted for now, not for real data.
 - **No dependency-update automation.** `pip-audit` detects known vulnerabilities; nothing (yet)
   opens a PR to fix them. No Dependabot or Renovate configuration exists.
-- **No error tracking or uptime monitoring.** The container `HEALTHCHECK` and `GET /health/`
-  exist, but nothing external watches them.
+- **No error tracking.** `uptime.yml` tells you the site is down, not why.
+- **Uptime monitoring is best-effort.** GitHub's cron can start a run several minutes late, and it
+  turns scheduled workflows off after 60 days without repository activity. `uptime.yml` also needs
+  the repository variables `UPTIME_URL_DEV` and `UPTIME_URL_PROD` (each site's public base URL);
+  until one is set, its job fails on purpose. The alert is GitHub's failed-run email, sent to whoever last edited the cron
+  line. For paging or a status page, use an external monitor instead.
 
 ## See also
 
