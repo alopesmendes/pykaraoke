@@ -57,12 +57,15 @@ Entries are written for someone **using** the site, not for someone reading the 
 - Project documentation: architecture, database, API, security, epics.
 - Learning checklists under `docs/learning/`, one per feature. Milestone 1 checklist added
   (app skeleton, settings split, Postgres, base template, i18n).
-- Claude Code workflow: 6 skills, 8 agents, committed permissions, auto-format hook.
+- Claude Code workflow: 7 skills, 5 agents, committed permissions, auto-format hook.
 
 ### Changed
 - The code behind the site is reorganised as ports and adapters, with one thing per file, and unused
   code removed. Nothing you see or use changes.
-- A karaoke night lasts at most 6 hours (it was 24).
+- A karaoke night lasts at most 6 hours (it was 24). Every way of creating an event applies the
+  limit, not only the API.
+- The temporary `/api/ping/` test endpoint is removed. It answered only while the API docs were on.
+- `make_admin` goes through the same rules as the rest of the app. Its name and use do not change.
 - Sign-up asks for a password (8 to 24 characters, with an uppercase letter, a lowercase letter, a
   digit and a special character) next to the fullname and pseudo, and sign-in
   takes the pseudo and that password. The one-time recovery code is gone, and so is its admin reset.

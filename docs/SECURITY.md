@@ -7,50 +7,51 @@
 A private site for one group of friends, holding real names and contact details. Realistic risks,
 in order:
 
-1. The link leaks (forwarded, screenshotted, indexed) and a stranger signs up or cancels seats.
+1. A password or a token leaks (shared, phished, read from a screen) and a stranger signs up,
+   cancels seats or edits someone's playlist.
 2. Personal data lingers for years after a night nobody remembers.
 3. A secret ends up committed to a public GitHub repository.
-4. Someone floods the sign-up form and fills the event with junk.
+4. Someone floods sign-up and sign-in: junk accounts, or password guessing. No rate limit exists
+   yet (see Abuse).
 
 Explicitly **not** in the threat model: a targeted attacker, insider threat, DDoS.
 
 ## Access control
 
-Access is one unguessable link per event. Participants sign in to the JSON API with a pseudo and a password. The password is stored only as a salted hash, never as typed.
+There are no event links. A participant signs up with a pseudo and a password, and the JSON API
+answers to a JWT bearer token. The password is stored only as a salted hash (Django's hasher).
 
 ```mermaid
 sequenceDiagram
-  participant U as Visitor
-  participant D as Django
-  participant S as use case
-  U->>D: GET /e/<token>/sign-up/
-  D->>D: constant-time lookup of AccessLink
-  alt token unknown or expired
-    D-->>U: 404 (never 403)
-  else valid
-    D-->>U: 200 sign-up form
-    U->>D: POST + CSRF token
-    D->>D: re-check token server-side
-    D->>S: reserve_seat(event, ...)
-    S-->>D: Participant
-    D-->>U: 302 overview + toaster
-  end
+  participant B as Browser
+  participant A as API
+  participant U as use case
+  B->>A: POST /sign-in/ with pseudo and password
+  A->>U: SignInUseCase
+  U-->>A: access and refresh token, or invalid credentials
+  A-->>B: 200 with no-store, or 401
+  B->>A: request with Authorization Bearer
+  A->>A: verify token, refuse a global ban
+  A->>U: use case, participant id taken from the token
+  U-->>A: result, or a refusal
+  A-->>B: 200, or 404 for what the caller may not see
 ```
 
 Rules:
 
-- Tokens are `secrets.token_urlsafe(32)`. Never a sequential id, never derived from event data.
-- Lookups use a constant-time comparison; a timing difference is a slow token oracle.
-- An unknown, expired, or unauthorised token gets **404, not 403**. A 403 confirms the event exists.
-- **Every state-changing request re-checks the token server-side.** The session identifies which
-  participant you are, as a convenience; it is not the security boundary.
-- Rotating an event's token revokes every copy of the old link. That is the "kick someone out"
-  mechanism.
-- Admin routes require `request.user.is_staff` via Django's real auth, and return 404 to everyone
-  else.
+- **Identity comes from the token**, never from the body or the URL (`participant_id_of`).
+- Sign-in answers a wrong pseudo, a wrong password and a global ban with the same body, and
+  hashes the password in every case, so it cannot be used to probe pseudos or measure time.
+- An unknown or closed event, and an event the caller is not going to, answer **404, not 403**.
+  A 403 confirms the event exists.
+- Admin routes require `is_staff` through Django's auth and answer **404** to everyone else, a bad
+  token included (`AdminJWTAuthentication`, `IsAdminOr404`).
+- The admin flag is set on the server with `make_admin`, never through the API.
+- Every view names its authentication and permission classes. DRF has no default permission class,
+  so a view that names none is public. Review for it.
 - A ban is checked on every participant request, not only at sign-in. An access token lasts 10
   minutes and cannot be revoked, so the ban is the only thing that stops it. A global ban answers
-  401 at sign-in with the wrong-password body, so it cannot be used to probe pseudos.
+  401 at sign-in with the wrong-password body, and revokes the refresh tokens.
 
 ### Tokens in the browser and cross-origin calls
 
@@ -91,8 +92,9 @@ job in `ci.yml` runs it on every push. Both deploy workflows wait for it.
 | `SECURE_CONTENT_TYPE_NOSNIFF`                 | `True`                                              |
 | `CSRF_TRUSTED_ORIGINS`                        | the real origins                                    |
 
-CSRF protection is on for every POST. The confirmation modal submits a real form with
-`{% csrf_token %}`, not a link.
+CSRF protection stays on for the Django admin. The API reads no cookie for authentication, only
+the bearer header, so a forged cross-site request carries no credential. That changes the day the
+tokens move to `HttpOnly` cookies: CSRF protection is then required on every write route.
 
 ## Deployment
 
@@ -111,7 +113,7 @@ on another port or host that skips Render.
 
 | Field      | Why it is collected                | Classification | Who reads it                      |
 |------------|------------------------------------|----------------|-----------------------------------|
-| `pseudo`   | shown on the overview and rosters  | pseudonymous   | participants and admins           |
+| `pseudo`   | shown in the playlist and rosters  | pseudonymous   | participants and admins           |
 | `fullname` | so the admin knows who is coming   | **PII**        | admins only, through the roster and history routes, sent with `no-store` |
 
 Rules:
@@ -123,16 +125,18 @@ Rules:
 
 ## Retention and purge
 
-| Data                                | Kept until                                   | Removed by                 |
-|-------------------------------------|----------------------------------------------|----------------------------|
-| `AccessLink.token`                  | `expires_at`                                 | purge job blanks the token |
-| `Participant.full_name`, `.contact` | `starts_at` + 7 days                         | purge job                  |
-| `SongModel` rows (`url`, `title`, owner) | `starts_at` + 7 days                     | purge job                  |
-| `DuetRequestModel` rows             | `starts_at` + 7 days                         | purge job                  |
-| `pseudo`, `status`, counts          | kept, no longer personal once names are gone | n/a                        |
+**Not built.** No purge job exists, so nothing below is removed yet. `docs/DATABASE.md` has the
+full table and the open question about `fullname`, which belongs to the person, not to an event.
 
-The purge is a Django management command (`purge_expired_data`) run on a schedule by the platform's
-cron. It is idempotent and logs counts, never values.
+| Data | Kept until | Removed by |
+|---|---|---|
+| `ParticipantModel.fullname` | 7 days after the event's `starts_at` | purge job, planned |
+| `SongModel` rows (`url`, `title`, owner) | 7 days after `starts_at` | purge job, planned |
+| `DuetRequestModel` rows | 7 days after `starts_at` | purge job, planned |
+| `pseudo`, placement, counts | kept, no longer personal once names are gone | n/a |
+
+The purge will be a Django management command (`purge_expired_data`, in `adapters/inbound/cli/`)
+run on a schedule by the platform's cron. It will be idempotent and log counts, never values.
 
 **A new PII field with no entry in this table is a blocking review finding.**
 
@@ -161,11 +165,16 @@ send no personal data: no pseudo, no name, no participant id.
 
 ## Abuse
 
-- Sign-up, status-update and cancel routes are rate-limited per IP and per token (target: 10
-  requests/minute). Without this, one link in a group chat is an open write endpoint.
-- Exceeding the limit returns 429.
-- The submit button disables on submit so a double-click cannot double-book a seat; the
-  `unique_pseudo_per_event` constraint is the real guarantee.
+**Rate limiting is not built.** Sign-up, sign-in and every write route accept any number of
+requests, so password guessing is limited only by the cost of hashing. The target is 10 requests
+a minute per IP on sign-up and sign-in, answered with 429; it is open in `docs/EPICS.md`.
+
+What exists today:
+
+- Global and per-event bans, checked on every request.
+- Database constraints against duplicates: `unique_pseudo_ci` (a pseudo, whatever its case),
+  `unique_participation_per_event` (one seat per person), `unique_song_per_event`,
+  `unique_duet_per_song`.
 
 ## Dependencies
 

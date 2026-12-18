@@ -174,8 +174,9 @@ its number, so tags are never deleted.
 
 ## What's missing
 
-- **No Postgres service container in TEST.** `DATABASE_URL` is blank (SQLite fallback) and there
-  are zero models until Milestone 2; the container arrives with the first real migration.
+- **No Postgres service container in TEST.** `DATABASE_URL` is blank, so the tests and the
+  migrations run on SQLite. There `select_for_update` does nothing, so the seat and playlist locks
+  are never exercised in CI.
 - **`test_next_version.sh` is not run by CI or `make check`.** A change to `next-version.sh` is
   only verified if someone runs it by hand.
 - **Branch protection on `master` is set by hand.** Per the maintainer: direct pushes are not
