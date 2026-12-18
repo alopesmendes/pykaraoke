@@ -1,0 +1,53 @@
+name: Uptime
+
+# Calls GET /health/ on the deployed dev and prod sites and fails the run if one does not answer.
+# A failed scheduled run is how you hear about it: GitHub emails the person who last edited the
+# cron line. It checks the sites from outside; the Dockerfile HEALTHCHECK only checks from inside
+# the container.
+on:
+  schedule:
+    # Every 15 minutes. GitHub may start a run several minutes late, so this is a rough
+    # watch, not a precise one. Render's free plan spins a service down after 15 minutes
+    # idle, so this also keeps both mostly awake.
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  health:
+    name: health (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      # One site being down must not hide the state of the other.
+      fail-fast: false
+      matrix:
+        include:
+          - target: dev
+            url_variable: UPTIME_URL_DEV
+          - target: prod
+            url_variable: UPTIME_URL_PROD
+    # One group per target, so a slow run for one site never queues behind the other.
+    concurrency:
+      group: uptime-${{ matrix.target }}
+      cancel-in-progress: false
+    steps:
+      - name: Check /health/
+        env:
+          # Repository variables, not secrets: the URLs are public. Set them in
+          # Settings -> Secrets and variables -> Actions -> Variables.
+          # Values: https://pykaraoke-dev.onrender.com and https://pykaraoke-prod.onrender.com
+          SITE_URL: ${{ matrix.target == 'prod' && vars.UPTIME_URL_PROD || vars.UPTIME_URL_DEV }}
+          VARIABLE: ${{ matrix.url_variable }}
+        run: |
+          if [ -z "$SITE_URL" ]; then
+            echo "Repository variable $VARIABLE is not set." >&2
+            exit 1
+          fi
+          # A cold Render service can take about a minute to answer, so retry on any error.
+          body="$(curl -fsS --max-time 30 --retry 4 --retry-delay 15 --retry-all-errors \
+            "${SITE_URL%/}/health/")"
+          echo "$body"
+          # A 200 from something else (a Render error page, say) must not count as up.
+          [ "$body" = '{"status": "ok"}' ] || { echo "Unexpected body" >&2; exit 1; }
