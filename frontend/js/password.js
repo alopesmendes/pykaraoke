@@ -2,7 +2,7 @@
 // The server has the final say; this only drives the live checklist.
 
 const MIN = 8;
-const MAX = 128;
+const MAX = 24;
 
 // Length is counted in characters, as Python does, not in UTF-16 units.
 export function passwordRules(password) {

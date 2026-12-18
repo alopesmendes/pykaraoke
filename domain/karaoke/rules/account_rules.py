@@ -5,7 +5,7 @@ from domain.karaoke.exceptions.participant_exceptions import InvalidParticipantD
 PASSWORD_MIN_LENGTH = 8
 
 
-PASSWORD_MAX_LENGTH = 128
+PASSWORD_MAX_LENGTH = 24
 
 
 def check_password_length(password: str) -> None:

@@ -162,7 +162,7 @@
   "signup.pseudoPlaceholder": "例：sakura_92",
   "signup.pseudoTaken": "このペンネームはすでに使われています",
   "signup.ruleDigit": "数字1文字以上",
-  "signup.ruleLength": "8〜128文字",
+  "signup.ruleLength": "8〜24文字",
   "signup.ruleLower": "小文字1文字以上",
   "signup.ruleSpecial": "記号1文字以上",
   "signup.ruleUpper": "大文字1文字以上",

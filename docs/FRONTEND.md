@@ -142,7 +142,7 @@ comparison, and FR/JA switching on every page.
 | `co_singers` | Read as strings or objects with `pseudo` | The shape was not in the API docs; check it against a real response |
 | Japanese | First draft | Needs a native review before release |
 | Design references | The Stitch HTML exports only, no screenshots | Visual checks compare against the exports. The exports load CDN assets, so the pages are rebuilt, not copied |
-| Password rules | The five rules of the API: 8 to 128 characters, upper case, lower case, digit, special character | `js/password.js` mirrors `domain/karaoke/entities.py`. The server still has the final say |
+| Password rules | The five rules of the API: 8 to 24 characters, upper case, lower case, digit, special character | `js/password.js` mirrors `domain/karaoke/rules/account_rules.py`. The server still has the final say |
 | Page title | Set through `data-i18n` after the locale loads | Until then the browser shows the default title in the HTML (`pykaraoke`) |
 
 ## See also
