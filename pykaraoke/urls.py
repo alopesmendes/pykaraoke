@@ -22,6 +22,5 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("", include("adapters.inbound.api.health.urls")),
     path("", include("adapters.inbound.api.docs.urls")),
-    path("", include("adapters.inbound.api.ping.urls")),
     path("", include("adapters.inbound.api.karaoke.urls")),
 ]
