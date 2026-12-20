@@ -159,14 +159,11 @@ def test_globally_banned_works_without_an_event(list_users, events, participants
     assert pseudos(page) == ["banned"]
 
 
-def test_globally_banned_ignores_an_unknown_event(list_users, participants, bans):
+def test_globally_banned_with_an_unknown_event_is_refused(list_users, participants, bans):
     ban(bans, add_user(participants, "banned"))
 
-    page = list_users(
-        ListUsersQuery(status=UserStatusFilter.GLOBALLY_BANNED, event_id=uuid.uuid4())
-    )
-
-    assert pseudos(page) == ["banned"]
+    with pytest.raises(EventNotFound):
+        list_users(ListUsersQuery(status=UserStatusFilter.GLOBALLY_BANNED, event_id=uuid.uuid4()))
 
 
 @pytest.mark.parametrize(
@@ -193,9 +190,73 @@ def test_an_event_status_for_an_unknown_event_is_refused(list_users, participant
         list_users(ListUsersQuery(status=UserStatusFilter.GOING, event_id=uuid.uuid4()))
 
 
-def test_an_event_without_a_status_is_ignored(list_users, participants):
+def test_an_unknown_event_is_refused_even_without_a_status(list_users, participants):
     add_user(participants, "marie")
 
-    page = list_users(ListUsersQuery(event_id=uuid.uuid4()))
+    with pytest.raises(EventNotFound):
+        list_users(ListUsersQuery(event_id=uuid.uuid4()))
 
-    assert pseudos(page) == ["marie"]
+
+def test_rows_carry_no_event_status_when_no_event_is_chosen(list_users, participants):
+    add_user(participants, "marie")
+
+    (row,) = list_users(ListUsersQuery()).items
+
+    assert row.event_status is None
+
+
+def test_rows_carry_the_status_for_the_chosen_event_with_no_status_filter(
+    list_users, events, participants, participations, bans
+):
+    event, other = add_event(events), add_event(events)
+    seat(participations, event, add_user(participants, "going"))
+    seat(participations, event, add_user(participants, "waiting"), placement=Placement.WAITING)
+    seat(
+        participations,
+        event,
+        add_user(participants, "refused"),
+        placement=Placement.REFUSED,
+    )
+    seat(
+        participations,
+        event,
+        add_user(participants, "notgoing"),
+        intent=Intent.NOT_GOING,
+        placement=Placement.REFUSED,
+    )
+    seat(participations, other, add_user(participants, "elsewhere"))
+    add_user(participants, "nobody")
+    ban(bans, add_user(participants, "eventbanned"), event)
+    ban(bans, add_user(participants, "otherban"), other)
+    ban(bans, add_user(participants, "globalban"))
+
+    rows = {
+        row.pseudo: row.event_status.value
+        for row in list_users(ListUsersQuery(event_id=event.id)).items
+    }
+
+    assert rows == {
+        "going": "going",
+        "waiting": "waiting",
+        "refused": "refused",
+        "notgoing": "not_going",
+        "elsewhere": "not_signed_up",
+        "nobody": "not_signed_up",
+        "eventbanned": "banned",
+        "otherban": "not_signed_up",
+        "globalban": "banned",
+    }
+
+
+def test_the_event_status_also_comes_with_a_status_filter(
+    list_users, events, participants, participations, bans
+):
+    event = add_event(events)
+    seat(participations, event, add_user(participants, "going"))
+    ban(bans, add_user(participants, "banned"))
+
+    going = list_users(ListUsersQuery(status=UserStatusFilter.GOING, event_id=event.id))
+    banned = list_users(ListUsersQuery(status=UserStatusFilter.GLOBALLY_BANNED, event_id=event.id))
+
+    assert [(r.pseudo, r.event_status.value) for r in going.items] == [("going", "going")]
+    assert [(r.pseudo, r.event_status.value) for r in banned.items] == [("banned", "banned")]

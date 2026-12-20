@@ -9,7 +9,7 @@ from application.karaoke.queries.users.list_users_query import ListUsersQuery
 from application.karaoke.results.users.user_row_result import UserRow
 from application.karaoke.results.users.users_page_result import UsersPage
 from application.karaoke.use_cases.events.get_event_use_case import GetEventUseCase
-from domain.karaoke.rules.user_rules import needs_event
+from domain.karaoke.rules.user_rules import event_status, needs_event
 
 
 class ListUsersUseCase:
@@ -28,31 +28,40 @@ class ListUsersUseCase:
     def execute(self, query: ListUsersQuery) -> UsersPage:
         """A fixed number of queries, whatever the page size.
 
-        A status that is about an event, with no event chosen, finds nobody. An event id that
-        is not needed (no status, or `globally_banned`) is ignored, not checked.
+        A status that is about an event, with no event chosen, finds nobody. A chosen event
+        is always checked, and every row then says where that user stands in it.
         """
         status = query.status
-        event_id = None
-        if status is not None and needs_event(status):
-            if query.event_id is None:
-                return UsersPage(count=0, page=query.page, page_size=query.page_size, items=[])
-            self._get_event.execute(GetEventQuery(event_id=query.event_id))
-            event_id = query.event_id
+        if status is not None and needs_event(status) and query.event_id is None:
+            return UsersPage(count=0, page=query.page, page_size=query.page_size, items=[])
+        event_id = query.event_id
+        if event_id is not None:
+            self._get_event.execute(GetEventQuery(event_id=event_id))
+        # Only a status about an event narrows the list by it.
+        filter_event_id = event_id if status is not None and needs_event(status) else None
 
         search = query.search.strip()
-        count = self._participants.count(status=status, event_id=event_id, search=search)
+        count = self._participants.count(status=status, event_id=filter_event_id, search=search)
         people = self._participants.list_page(
             status=status,
-            event_id=event_id,
+            event_id=filter_event_id,
             search=search,
             limit=query.page_size,
             offset=(query.page - 1) * query.page_size,
         )
         ids = [person.id for person in people]
         karaokes = self._participations.count_karaokes(ids)
-        banned = {
-            b.participant_id for b in self._bans.list_for_participants(ids) if b.event_id is None
-        }
+        bans = self._bans.list_for_participants(ids)
+        banned_globally = {b.participant_id for b in bans if b.event_id is None}
+        banned_here = {b.participant_id for b in bans if b.event_id in (None, event_id)}
+        seats = {}
+        if event_id is not None:
+            on_page = set(ids)
+            seats = {
+                p.participant_id: p
+                for p in self._participations.list_for_event(event_id)
+                if p.participant_id in on_page
+            }
         items = [
             UserRow(
                 id=person.id,
@@ -60,7 +69,13 @@ class ListUsersUseCase:
                 fullname=person.fullname,
                 created_at=person.created_at,
                 karaoke_count=karaokes.get(person.id, 0),
-                is_globally_banned=person.id in banned,
+                is_globally_banned=person.id in banned_globally,
+                event_status=None
+                if event_id is None
+                else event_status(
+                    participation=seats.get(person.id),
+                    banned_from_event=person.id in banned_here,
+                ),
             )
             for person in people
         ]

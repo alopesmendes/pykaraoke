@@ -3,6 +3,7 @@ from enum import StrEnum
 
 from domain.karaoke.entities.participation_entity import Intent, Participation, Placement
 from domain.karaoke.exceptions.participant_exceptions import CannotDeleteSelf, CannotDeleteStaff
+from domain.karaoke.rules.dashboard_rules import signup_status
 
 
 class UserStatusFilter(StrEnum):
@@ -13,6 +14,28 @@ class UserStatusFilter(StrEnum):
     WAITING = "waiting"
     BANNED_FROM_EVENT = "banned_from_event"
     GLOBALLY_BANNED = "globally_banned"
+
+
+class UserEventStatus(StrEnum):
+    """Where one user stands in one event, as a single value for the admin's list."""
+
+    GOING = "going"
+    WAITING = "waiting"
+    NOT_GOING = "not_going"
+    REFUSED = "refused"
+    BANNED = "banned"
+    NOT_SIGNED_UP = "not_signed_up"
+
+
+def event_status(
+    *, participation: Participation | None, banned_from_event: bool
+) -> UserEventStatus:
+    """A ban wins over the sign-up. `banned_from_event` is true for an event ban or a global one."""
+    if banned_from_event:
+        return UserEventStatus.BANNED
+    if participation is None:
+        return UserEventStatus.NOT_SIGNED_UP
+    return UserEventStatus(signup_status(participation).value)
 
 
 def needs_event(status: UserStatusFilter) -> bool:

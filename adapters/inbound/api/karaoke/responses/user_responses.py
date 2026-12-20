@@ -13,6 +13,7 @@ class UserRowResponse(ResponseBody):
     created_at: datetime
     karaoke_count: int
     is_globally_banned: bool
+    event_status: str | None
 
 
 @dataclass(frozen=True)

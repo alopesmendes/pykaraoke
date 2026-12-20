@@ -2,6 +2,8 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime
 
+from domain.karaoke.rules.user_rules import UserEventStatus
+
 
 @dataclass(frozen=True)
 class UserRow:
@@ -11,3 +13,4 @@ class UserRow:
     created_at: datetime
     karaoke_count: int
     is_globally_banned: bool
+    event_status: UserEventStatus | None = None

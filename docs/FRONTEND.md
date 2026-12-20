@@ -42,9 +42,16 @@ The users pages (#54):
 | Nav | Staff get a second admin pill, "Utilisateurs" (`nav.adminUsers`) |
 | Dashboard | A "Tableau de bord" grid of nine cards (icon, label, count) above the filters and the list: users (the large card), users banned from the site, open events, closed events, sign-ups going / waiting / not going / refused, event bans. The cards are `DASHBOARD_CARDS` in `js/pages/admin-participants.js`. The counts come from `GET /api/admin/dashboard/`, see [API.md](API.md) |
 | List filter | The event select defaults to `closestEvent()` in `js/ui/event-defaults.js`: the next open event, else the event closest to today |
-| Rules | The event select is a UX hint. The server decides the filter rules, see [API.md](API.md) |
+| Statut column | A site-wide ban ("Banni du site"), else the user's status in the chosen event as a chip (Vient, En attente, Ne vient pas, Refusé, Banni, Non inscrit), else "Actif". The chip comes from `event_status` in the list answer (`EVENT_CHIPS` in `js/pages/admin-participants.js`) |
+| Rules | The event select is always on and `event_id` is always sent when one is chosen. The server decides the filter rules, see [API.md](API.md) |
 | Paging | Reuses the `playlist.prev`, `playlist.next` and `playlist.pageInfo` strings |
 | Detail | The user's events, each with a placement select and a per-event ban, a site-wide ban, and a delete behind a confirmation dialog (`<dialog>`, not `confirm()`). Both pages follow the Stitch exports in `design/html/` |
+
+Preview mode (for an IDE preview with no backend): open a page with `?preview=1` and it skips sign-in and
+answers the API from sample data in `js/dev/preview.js`; `?preview=0` turns it off. It is kept for the browser tab
+(`sessionStorage`), and `previewEnabled()` in `js/config.js` refuses it on the deployed hosts. Only the header and
+the two admin users pages have sample data; any other route shows a 404 message. Writes succeed and change nothing.
+The server still checks every real request, so this changes what a page shows, not what anyone may do.
 
 The create form on `admin/events.html` starts with the API defaults: title, place, seats and length are
 `value` attributes, and `js/ui/event-defaults.js` sets the start to the coming Saturday at 18h00 in the

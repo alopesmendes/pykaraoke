@@ -31,7 +31,7 @@
 - [ ] In `manage.py shell`, print the SQL of `_filtered(UserStatusFilter.GOING, event_id, "")` with `.query`. Find the `EXISTS`.
 - [ ] Remove `.order_by()` in `count_karaokes`, run `test_count_karaokes_counts_accepted_going_participations_per_participant`, read the failure.
 - [ ] Change `matches_status` so `waiting` ignores intent. Which tests fail, and does the SQL still agree?
-- [ ] `curl` the list with `status=going` and no `event_id`, then with a made-up one. Say why one is 200 and empty, the other 404.
+- [ ] `curl` the list with `status=going` and no `event_id`, then with a made-up one. Say why one is 200 and empty, the other 404. Then call it with `event_id` and no `status`: what is `event_status` on each row, and what was it before you passed `event_id`?
 - [ ] Delete a user from `admin/participant.html`, then try their old token.
 - [ ] `curl` `GET /api/admin/dashboard/`, ban a waiting user from an event, call it again. Which two counts moved?
 

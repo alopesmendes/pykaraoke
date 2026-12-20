@@ -6,9 +6,11 @@ import pytest
 from domain.karaoke.entities.participation_entity import Intent, Participation, Placement
 from domain.karaoke.exceptions.participant_exceptions import CannotDeleteSelf, CannotDeleteStaff
 from domain.karaoke.rules.user_rules import (
+    UserEventStatus,
     UserStatusFilter,
     check_can_delete,
     counts_as_karaoke,
+    event_status,
     matches_status,
     needs_event,
 )
@@ -105,3 +107,20 @@ def test_deleting_oneself_is_refused():
 def test_deleting_another_admin_is_refused():
     with pytest.raises(CannotDeleteStaff):
         check_can_delete(target_id=uuid.uuid4(), caller_id=uuid.uuid4(), target_is_staff=True)
+
+
+@pytest.mark.parametrize(
+    ("row", "banned", "expected"),
+    [
+        (GOING_ACCEPTED, False, UserEventStatus.GOING),
+        (GOING_WAITING, False, UserEventStatus.WAITING),
+        (GOING_REFUSED, False, UserEventStatus.REFUSED),
+        (NOT_GOING, False, UserEventStatus.NOT_GOING),
+        (None, False, UserEventStatus.NOT_SIGNED_UP),
+        (GOING_ACCEPTED, True, UserEventStatus.BANNED),
+        (NOT_GOING, True, UserEventStatus.BANNED),
+        (None, True, UserEventStatus.BANNED),
+    ],
+)
+def test_event_status_is_one_value_and_a_ban_wins_over_the_sign_up(row, banned, expected):
+    assert event_status(participation=row, banned_from_event=banned) is expected

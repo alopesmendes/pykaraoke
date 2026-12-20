@@ -42,7 +42,9 @@ Every signed-in page also calls `GET /api/me/` once, at start-up, for the name a
   the 40px of the desktop export, to keep the 48px touch target.
 - **Admin users pages.** The exports show a search placeholder and sample rows; the pages fill rows from the API. The
   export's search is client-side; the page sends `search`, `status` and `event_id` to the API, which filters and counts.
-  Where the export lets a long title run on one line, the first table column wraps so the action column stays visible.
+  Where the export lets a long title run on one line, the first table column wraps so the last column stays visible.
+  The users list has no "Actions" column: the whole row opens the user (the pseudo is the link), and a "Statut" column
+  (Actif or Banni du site) replaces it, as the design owner asked.
 - **Seats.** The exports show "14 / 18 places" and an occupancy meter. The participant API returns
   only the capacity (`seats_taken` is admin-only), so the pages show "18 places" and no meter.
   The "Qui vient ?" card is the placeholder the export itself shows.

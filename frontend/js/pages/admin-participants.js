@@ -25,11 +25,6 @@ const statusSelect = document.getElementById('status');
 const eventSelect = document.getElementById('event');
 let page = 1;
 
-// Only a hint for the form: the event matters for every status but "all" and "banned from the site".
-function syncEventSelect() {
-  eventSelect.disabled = ['', 'globally_banned'].includes(statusSelect.value);
-}
-
 function cell(content, className) {
   const td = document.createElement('td');
   td.append(content);
@@ -37,22 +32,41 @@ function cell(content, className) {
   return td;
 }
 
+// How one user stands in the chosen event: a chip state, an icon and the text key.
+const EVENT_CHIPS = {
+  going: ['accepted', 'check-circle', 'intent.going'],
+  waiting: ['waiting', 'clock', 'placement.waiting'],
+  not_going: ['none', 'user-x', 'intent.not_going'],
+  refused: ['refused', 'cancel', 'placement.refused'],
+  banned: ['refused', 'block', 'admin.bannedFromThisEvent'],
+  not_signed_up: ['none', 'circle', 'placement.none'],
+};
+
+// A site-wide ban first, then the status for the chosen event, else a plain "active".
+function statusChipFor(user) {
+  if (user.is_globally_banned) return statusChip('refused', 'cancel', t('admin.bannedGlobally'));
+  const chip = EVENT_CHIPS[user.event_status];
+  if (chip) return statusChip(chip[0], chip[1], t(chip[2]));
+  return statusChip('accepted', 'check-circle', t('admin.statusActive'));
+}
+
 function row(user) {
   const tr = document.createElement('tr');
-  const name = el('div', 'cell-pseudo', el('span', 'cell-strong', user.pseudo));
-  if (user.is_globally_banned) {
-    name.append(statusChip('refused', 'cancel', t('admin.bannedGlobally')));
-  }
-  const link = document.createElement('a');
-  link.className = 'button button--text';
-  link.href = `participant.html?id=${encodeURIComponent(user.id)}`;
-  link.textContent = t('admin.details');
+  const url = `participant.html?id=${encodeURIComponent(user.id)}`;
+  // The pseudo is a real link (keyboard, screen reader); a click anywhere else on the row follows it too.
+  const link = el('a', 'cell-strong', user.pseudo);
+  link.href = url;
+  const status = statusChipFor(user);
+  tr.className = 'row-link';
+  tr.addEventListener('click', (event) => {
+    if (!event.target.closest('a')) location.assign(url);
+  });
   tr.append(
-    cell(name),
+    cell(link),
     cell(user.fullname),
     cell(String(user.karaoke_count), 'counter col-end'),
     cell(formatDate(user.created_at)),
-    cell(link, 'col-end'),
+    cell(status),
   );
   return tr;
 }
@@ -62,7 +76,7 @@ function query() {
   const search = document.getElementById('search').value.trim();
   if (search) params.set('search', search);
   if (statusSelect.value) params.set('status', statusSelect.value);
-  if (!eventSelect.disabled && eventSelect.value) params.set('event_id', eventSelect.value);
+  if (eventSelect.value) params.set('event_id', eventSelect.value);
   return params;
 }
 
@@ -129,7 +143,6 @@ async function setupFilters() {
     fill(eventSelect, events.map((e) => [e.id, `${e.title} · ${formatDate(e.starts_at)}`]));
     eventSelect.value = closestEvent(events).id;
   }
-  syncEventSelect();
 }
 
 form.addEventListener('submit', (event) => {
@@ -139,7 +152,6 @@ form.addEventListener('submit', (event) => {
 });
 for (const select of [statusSelect, eventSelect]) {
   select.addEventListener('change', () => {
-    syncEventSelect();
     page = 1;
     load();
   });

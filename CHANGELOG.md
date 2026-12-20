@@ -10,6 +10,11 @@ Entries are written for someone **using** the site, not for someone reading the 
 ## [Unreleased]
 
 ### Added
+- Admin users list (#54): each row has `event_status` (going, waiting, not going, refused, banned or not
+  signed up) for the chosen `event_id`, and the "Statut" column shows it as a chip. The event select is
+  always on, and an unknown `event_id` now answers 404 whatever the status filter.
+- Frontend preview mode: `?preview=1` on a page served from localhost skips sign-in and shows sample data for the
+  header and the admin users pages, so they can be looked at in an IDE preview with no backend (#54).
 - Admin users dashboard (#54): a page lists every account a page at a time, newest first, with a
   search on pseudo or full name and a filter by status for one night (going, not going, waiting,
   banned from the night, banned from everything). Each row shows the number of nights the person was
@@ -81,6 +86,8 @@ Entries are written for someone **using** the site, not for someone reading the 
 - Claude Code workflow: 7 skills, 5 agents, committed permissions, auto-format hook.
 
 ### Changed
+- Admin users list (#54): a row opens the user (no more "Détails" button), and a "Statut" column (Actif or
+  Banni du site) replaces the "Actions" column.
 - The two admin users pages (#54) follow the Stitch exports: count cards, a filter bar with a search icon,
   tables in a rounded card, a profile and a ban card side by side, and a confirmation dialog for deleting
   a user in place of the browser's `confirm()`. On a phone the pager puts the page count on its own line, so

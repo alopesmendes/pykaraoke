@@ -5,7 +5,7 @@
 //   The refresh token rotates, so the new pair replaces the old one.
 // - When the refresh fails, the session is cleared and the user goes to sign-in.html.
 
-import { API_BASE } from './config.js';
+import { API_BASE, PREVIEW } from './config.js';
 import { getTokens, setTokens, clearSession } from './session.js';
 
 const KIND_BY_STATUS = {
@@ -40,6 +40,7 @@ export function setSignInRedirect(fn) {
 }
 
 async function send(path, { method, body, auth }) {
+  if (PREVIEW) return (await import('./dev/preview.js')).previewResponse(path, method);
   const headers = { Accept: 'application/json' };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (auth) {

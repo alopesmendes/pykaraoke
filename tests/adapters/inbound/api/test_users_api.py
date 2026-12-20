@@ -114,7 +114,9 @@ def test_admin_reads_a_page_of_users_with_the_dashboard_fields(admin, marie):
         "created_at",
         "karaoke_count",
         "is_globally_banned",
+        "event_status",
     }
+    assert row["event_status"] is None
     assert (row["fullname"], row["karaoke_count"], row["is_globally_banned"]) == (
         "Marie Curie",
         0,
@@ -196,6 +198,32 @@ def test_status_filters_users_for_the_chosen_event(admin, marie):
     assert found("not_going") == []
 
 
+def test_rows_show_the_status_for_the_chosen_event_and_null_without_one(admin, marie):
+    client, marie_id = marie
+    bob_body = sign_up("bob")
+    bob, bob_id = as_user(bob_body), bob_body["participant_id"]
+    sign_up("carol")
+    sign_up("dave")
+    event = create_event(admin)
+    join(client, event, placement="accepted", admin_client=admin, participant_id=marie_id)
+    join(bob, event, placement="waiting", admin_client=admin, participant_id=bob_id)
+    carol_id = users(admin, search="carol").json()["results"][0]["id"]
+    admin.post(
+        reverse("karaoke-admin-bans", args=[carol_id]), {"event_id": event["id"]}, format="json"
+    )
+
+    rows = users(admin, event_id=event["id"]).json()["results"]
+    without_event = users(admin).json()["results"]
+
+    assert {r["pseudo"]: r["event_status"] for r in rows if r["pseudo"] != "admin"} == {
+        "marie": "going",
+        "bob": "waiting",
+        "carol": "banned",
+        "dave": "not_signed_up",
+    }
+    assert {r["event_status"] for r in without_event} == {None}
+
+
 def test_not_going_finds_the_user_who_said_no(admin, marie):
     client, _ = marie
     event = create_event(admin)
@@ -231,11 +259,13 @@ def test_an_event_status_without_an_event_is_an_empty_page_not_an_error(admin, m
 
 def test_an_unknown_event_is_not_found_and_a_bad_status_or_event_id_is_refused(admin):
     assert users(admin, status="going", event_id=str(uuid.uuid4())).status_code == 404
+    assert users(admin, event_id=str(uuid.uuid4())).status_code == 404
     assert users(admin, status="dancing").status_code == 400
     assert users(admin, status="going", event_id="not-a-uuid").status_code == 400
 
 
-def test_the_list_reads_the_same_number_of_queries_whatever_the_number_of_users(admin):
+@pytest.mark.parametrize("status", ["going", None])
+def test_the_list_reads_the_same_number_of_queries_whatever_the_number_of_users(admin, status):
     event = create_event(admin)
 
     def add_going_users(first: int, last: int) -> None:
@@ -251,9 +281,8 @@ def test_the_list_reads_the_same_number_of_queries_whatever_the_number_of_users(
 
     def queries_for_a_full_page() -> tuple[int, int]:
         with CaptureQueriesContext(connection) as queries:
-            response = users(
-                admin, page_size=50, status="going", event_id=event["id"], search="user"
-            )
+            params = {"page_size": 50, "event_id": event["id"], "search": "user"}
+            response = users(admin, **params, **({"status": status} if status else {}))
         return len(queries), len(response.json()["results"])
 
     add_going_users(0, 3)
@@ -263,8 +292,8 @@ def test_the_list_reads_the_same_number_of_queries_whatever_the_number_of_users(
 
     assert (few_rows, many_rows) == (3, 12)
     assert few_queries == many_queries
-    # Sign-in check, event lookup, count, page, karaoke counts, bans.
-    assert many_queries <= 8
+    # Sign-in check, event lookup, count, page, karaoke counts, bans, the event's sign-ups.
+    assert many_queries <= 9
 
 
 def test_non_admin_and_anonymous_get_404_on_the_list(marie):

@@ -123,7 +123,7 @@ whose deadline has passed. Schedule it with the platform's cron (not yet set up)
 | `karaoke-admin-bans`     | `/api/admin/participants/<participant_id>/bans/`           | POST    | `AdminBanView`       | optional `event_id`. Empty means a global ban                                   | 201 `participant_id`, `event_id` (null when global)      | 404 non-admin, 409 already banned            |
 | `karaoke-admin-bans`     | `/api/admin/participants/<participant_id>/bans/`           | DELETE  | `AdminBanView`       | optional `event_id` as a query parameter. Empty lifts the global ban            | 204                                                      | 404 no such ban, non-admin                  |
 | `karaoke-admin-history`  | `/api/admin/participants/<participant_id>/history/`        | GET     | `AdminHistoryView`   | none                                                                            | 200 list of the participant's events                     | 404 non-admin                            |
-| `karaoke-admin-users`    | `/api/admin/participants/`                                 | GET     | `AdminUsersView`     | query: `page`, `page_size`, `status`, `event_id`, `search`                      | 200 `{count, page, page_size, results}`                  | 400 bad `page`, `page_size`, `status` or `event_id`, 404 unknown `event_id` (see below), 404 non-admin |
+| `karaoke-admin-users`    | `/api/admin/participants/`                                 | GET     | `AdminUsersView`     | query: `page`, `page_size`, `status`, `event_id`, `search`                      | 200 `{count, page, page_size, results}`                  | 400 bad `page`, `page_size`, `status` or `event_id`, 404 unknown `event_id`, 404 non-admin |
 | `karaoke-admin-user`     | `/api/admin/participants/<participant_id>/`                | GET     | `AdminUserView`      | none                                                                            | 200 the user and their events                            | 404 unknown user, non-admin              |
 | `karaoke-admin-user`     | `/api/admin/participants/<participant_id>/`                | DELETE  | `AdminUserView`      | none                                                                            | 204, the user is deleted for good                        | 404 unknown user, non-admin, 409 own account or an admin |
 | `karaoke-admin-dashboard`| `/api/admin/dashboard/`                                    | GET     | `AdminDashboardView` | none                                                                            | 200 the counts (see below)                               | 404 non-admin, anonymous or bad token    |
@@ -136,7 +136,10 @@ whose deadline has passed. Schedule it with the platform's cron (not yet set up)
 ### Admin users
 
 Both routes answer with `Cache-Control: no-store`. The list is newest account first. Each result has
-`id`, `pseudo`, `fullname`, `created_at`, `karaoke_count` and `is_globally_banned`.
+`id`, `pseudo`, `fullname`, `created_at`, `karaoke_count`, `is_globally_banned` and `event_status`.
+`event_status` is where that user stands in the event in `event_id`: `going`, `waiting`, `not_going`,
+`refused`, `banned` (a ban on that event or a global one wins over the sign-up) or `not_signed_up`. It is
+`null` when no `event_id` is given.
 `karaoke_count` is the number of participations (all events, past and future) with intent going and
 placement accepted, whatever the filter.
 
@@ -152,7 +155,8 @@ placement accepted, whatever the filter.
 
 - A status that needs an event, with no `event_id`, answers 200 with an empty page (`count` 0), not an
   error. An unknown `event_id` with such a status answers 404.
-- `event_id` is ignored, not even checked, with no `status` or with `globally_banned`.
+- A given `event_id` is always checked (404 if unknown), with any `status` or none. It narrows the list only
+  for a status that needs an event; for the others it only fills `event_status`.
 - `search` is trimmed and matches `pseudo` or `fullname`, case-insensitive, "contains".
 - A page past the last is empty, and `count` still gives the total. The query count is fixed,
   whatever the page size.
