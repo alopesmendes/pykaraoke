@@ -123,11 +123,89 @@ whose deadline has passed. Schedule it with the platform's cron (not yet set up)
 | `karaoke-admin-bans`     | `/api/admin/participants/<participant_id>/bans/`           | POST    | `AdminBanView`       | optional `event_id`. Empty means a global ban                                   | 201 `participant_id`, `event_id` (null when global)      | 404 non-admin, 409 already banned            |
 | `karaoke-admin-bans`     | `/api/admin/participants/<participant_id>/bans/`           | DELETE  | `AdminBanView`       | optional `event_id` as a query parameter. Empty lifts the global ban            | 204                                                      | 404 no such ban, non-admin                  |
 | `karaoke-admin-history`  | `/api/admin/participants/<participant_id>/history/`        | GET     | `AdminHistoryView`   | none                                                                            | 200 list of the participant's events                     | 404 non-admin                            |
+| `karaoke-admin-users`    | `/api/admin/participants/`                                 | GET     | `AdminUsersView`     | query: `page`, `page_size`, `status`, `event_id`, `search`                      | 200 `{count, page, page_size, results}`                  | 400 bad `page`, `page_size`, `status` or `event_id`, 404 unknown `event_id`, 404 non-admin |
+| `karaoke-admin-user`     | `/api/admin/participants/<participant_id>/`                | GET     | `AdminUserView`      | none                                                                            | 200 the user and their events                            | 404 unknown user, non-admin              |
+| `karaoke-admin-user`     | `/api/admin/participants/<participant_id>/`                | DELETE  | `AdminUserView`      | none                                                                            | 204, the user is deleted for good                        | 404 unknown user, non-admin, 409 own account or an admin |
+| `karaoke-admin-dashboard`| `/api/admin/dashboard/`                                    | GET     | `AdminDashboardView` | none                                                                            | 200 the counts (see below)                               | 404 non-admin, anonymous or bad token    |
 
 - The roster rows carry each participant's `pseudo`, `fullname`, `intent`, `placement`, `invites`
   and `signed_up_at`. It is the only place a participant's full name leaves the server, and it is
   sent with `Cache-Control: no-store`.
 - `seats_taken` counts accepted, going participants and their invites, against `capacity`.
+
+### Admin users
+
+Both routes answer with `Cache-Control: no-store`. The list is newest account first. Each result has
+`id`, `pseudo`, `fullname`, `created_at`, `karaoke_count`, `is_globally_banned` and `event_status`.
+`event_status` is where that user stands in the event in `event_id`: `going`, `waiting`, `not_going`,
+`refused`, `banned` (a ban on that event or a global one wins over the sign-up) or `not_signed_up`. It is
+`null` when no `event_id` is given.
+`karaoke_count` is the number of participations (all events, past and future) with intent going and
+placement accepted, whatever the filter.
+
+`status` is read for the event in `event_id`:
+
+| `status`            | Matches                                                  | Needs `event_id` |
+|---------------------|----------------------------------------------------------|------------------|
+| `going`             | intent going and placement accepted                      | yes              |
+| `waiting`           | intent going and placement waiting                       | yes              |
+| `not_going`         | intent not_going                                         | yes              |
+| `banned_from_event` | a ban on that event, or a global ban                     | yes              |
+| `globally_banned`   | a global ban                                             | no               |
+
+- A status that needs an event, with no `event_id`, answers 200 with an empty page (`count` 0), not an
+  error. An unknown `event_id` with such a status answers 404.
+- A given `event_id` is always checked (404 if unknown), with any `status` or none. It narrows the list only
+  for a status that needs an event; for the others it only fills `event_status`.
+- `search` is trimmed and matches `pseudo` or `fullname`, case-insensitive, "contains".
+- A page past the last is empty, and `count` still gives the total. The query count is fixed,
+  whatever the page size.
+
+The detail (`karaoke-admin-user` GET) returns `id`, `pseudo`, `fullname`, `created_at`, `is_staff`,
+`is_globally_banned` and `events`, latest start first. Each event has `event_id`, `title`, `place`,
+`starts_at`, `intent`, `placement`, `invites` and `is_banned`.
+
+- `events` holds every event the user signed up to plus every event with a ban on them. For a ban
+  without a sign-up, `intent` and `placement` are null and `invites` is 0.
+- `is_banned` is an event ban only. A global ban shows in `is_globally_banned`.
+
+Deleting (`karaoke-admin-user` DELETE):
+
+- The caller and any admin account cannot be deleted (409), so the admins cannot lock themselves out.
+- Refresh tokens are revoked first and the sign-in account is removed: the old access token gets 401
+  and the pseudo can be taken again.
+- Participations, bans, songs (with the duet requests on them) and the duet requests the user made
+  go in one transaction. Seats freed this way promote nobody from the waiting list, like the
+  placement override. See [DATABASE.md](DATABASE.md).
+
+### Admin dashboard
+
+`GET /api/admin/dashboard/` takes no parameter and answers with `Cache-Control: no-store`. It is a
+plain query, not a database view: no migration.
+
+| Field                   | Counts                                                              |
+|-------------------------|---------------------------------------------------------------------|
+| `users`                 | every account                                                       |
+| `globally_banned_users` | users with a global ban                                             |
+| `open_events`           | events not yet started                                              |
+| `closed_events`         | events started (the same `is_closed` rule as everywhere)            |
+| `signups`               | `{going, waiting, not_going, refused}`, see below                   |
+| `event_bans`            | bans on one event. A global ban is counted in `globally_banned_users` only |
+
+Every sign-up in every event is counted in exactly one status:
+
+| Status      | When                                                    |
+|-------------|---------------------------------------------------------|
+| `not_going` | intent not going, whatever the placement                |
+| `going`     | otherwise, placement accepted                           |
+| `waiting`   | otherwise, placement waiting                            |
+| `refused`   | otherwise, placement refused (an admin override of a going sign-up counts here) |
+
+- Banning a user from an event sets their sign-up to not going and refused, so it counts in
+  `not_going`, not in `refused`. A ban moves a person from `waiting` to `not_going`.
+- The use case makes five queries (events, users, banned users, sign-ups, bans) whatever the amount
+  of data, and counts with the domain rule `signup_status`. `BanRepository.list_all` is new.
+- The detail page also uses `karaoke-admin-placement` and `karaoke-admin-bans`, unchanged.
 
 ### Participant routes
 
@@ -157,8 +235,11 @@ whose deadline has passed. Schedule it with the platform's cron (not yet set up)
 | `url`             | `karaoke-playlist` POST                | `CharField`            | ≤ 500 chars; a YouTube link                      | required                       |
 | `duration_seconds`| `karaoke-playlist` POST and PATCH      | `IntegerField`         | 10 to 1200 (checked in the domain), used only when the lookup fails | none. Required when the lookup fails |
 | `title`           | `karaoke-playlist` POST and PATCH      | `CharField`            | ≤ 200 chars                                       | the lookup's title, else the id |
-| `page`            | `karaoke-playlist` GET                 | `IntegerField`         | ≥ 1                                               | 1                              |
-| `page_size`       | `karaoke-playlist` GET                 | `IntegerField`         | 1 to 50                                           | 20                             |
+| `page`            | `karaoke-playlist` GET, `karaoke-admin-users` GET | `IntegerField` | 1 to 100000                                     | 1                              |
+| `page_size`       | `karaoke-playlist` GET, `karaoke-admin-users` GET | `IntegerField` | 1 to 50                                         | 20                             |
+| `status`          | `karaoke-admin-users` GET              | `ChoiceField`          | `going`, `not_going`, `waiting`, `banned_from_event`, `globally_banned` | none (optional)  |
+| `event_id`        | `karaoke-admin-users` GET              | `UUIDField`            | a UUID                                            | none (optional)                |
+| `search`          | `karaoke-admin-users` GET              | `CharField`            | ≤ 120 chars, trimmed                              | none (optional)                |
 | `status`          | `karaoke-duet-request` PATCH           | `ChoiceField`          | `accepted`, `declined`                            | required                       |
 | `invites`         | `karaoke-participation` POST and PATCH | `IntegerField`         | 0 to 3 (checked in the domain)                    | 0 on POST, unchanged on PATCH  |
 | `intent`          | `karaoke-participation` PATCH          | `ChoiceField`          | `going`, `not_going`                              | unchanged                      |
@@ -200,6 +281,9 @@ sign-in does not check its length, so older longer passwords still work.
 | Duet answer not accepted or declined         | 400    | A duet is accepted or declined                    |
 | Duet inbox, caller has no song in the event  | 403    | Only the singer who added this song can change it |
 | Signed-in participant no longer exists       | 401    | Sign in again                                     |
+| User not found (admin users)                 | 404    | Not found. `UserNotFound`                         |
+| Deleting your own account                    | 409    | You cannot delete your own account. `CannotDeleteSelf` |
+| Deleting an admin account                    | 409    | An admin account cannot be deleted. `CannotDeleteStaff` |
 
 The `detail` strings are English source text, translated through `gettext_lazy`.
 

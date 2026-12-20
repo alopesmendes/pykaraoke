@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="title.adminUsers">pykaraoke</title>
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
+</head>
+<body>
+  <div class="site">
+    <main class="site-main admin-page">
+      <h1 data-i18n="admin.usersTitle">Utilisateurs</h1>
+      <p id="not-found" class="error" role="alert" hidden></p>
+      <p id="error" class="error" role="alert" hidden></p>
+
+      <section class="section" aria-labelledby="dashboard-title">
+        <h2 id="dashboard-title" data-i18n="admin.dashboardTitle">Tableau de bord</h2>
+        <ul class="stats" id="stats"></ul>
+      </section>
+
+      <form class="card filters" id="filters" novalidate>
+        <div class="field filters__search">
+          <label for="search" data-i18n="admin.searchLabel">Pseudo ou nom complet</label>
+          <div class="search-field">
+            <span data-icon="search"></span>
+            <input id="search" name="search" type="search" maxlength="120" autocomplete="off" data-i18n-attr="placeholder:admin.searchPlaceholder">
+          </div>
+        </div>
+        <div class="field filters__status">
+          <label for="status" data-i18n="admin.filterStatus">Statut</label>
+          <select id="status" name="status"></select>
+        </div>
+        <div class="field filters__event">
+          <label for="event" data-i18n="admin.filterEvent">Soirée</label>
+          <select id="event" name="event"></select>
+        </div>
+        <button class="button button--filled" type="submit" data-i18n="admin.searchSubmit">Rechercher</button>
+      </form>
+
+      <section class="section" aria-labelledby="users-title">
+        <h2 id="users-title" class="results-title" aria-live="polite"></h2>
+        <p id="empty" class="hint" hidden data-i18n="admin.noUsers">Aucun utilisateur.</p>
+        <div class="table-scroll table-card" id="table-wrap">
+          <table>
+            <thead><tr>
+              <th scope="col" data-i18n="admin.fieldPseudo">Pseudo</th>
+              <th scope="col" data-i18n="field.fullname">Nom complet</th>
+              <th scope="col" class="col-end" data-i18n="admin.karaokes">Karaokés</th>
+              <th scope="col" data-i18n="admin.createdAt">Créé le</th>
+              <th scope="col" data-i18n="admin.filterStatus">Statut</th>
+            </tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <nav class="pager" aria-label="Pages">
+          <button class="button button--outline" type="button" id="prev"><span data-icon="chevron-left"></span><span data-i18n="playlist.prev">Précédent</span></button>
+          <span id="page-info" class="counter"></span>
+          <button class="button button--outline" type="button" id="next"><span data-i18n="playlist.next">Suivant</span><span data-icon="chevron-right"></span></button>
+        </nav>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="../js/pages/admin-participants.js"></script>
+</body>
+</html>

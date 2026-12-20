@@ -2,6 +2,10 @@ from rest_framework import serializers
 
 MAX_PAGE_SIZE = 50
 
+# Far more pages than there will ever be rows. A page number past the database integer range
+# overflows the offset and answers 500.
+MAX_PAGE = 100_000
+
 
 MAX_SONG_SECONDS = 24 * 3600  # a manual length is checked in the domain (10 s to 20 min)
 
@@ -24,7 +28,7 @@ class SongUpdateSerializer(serializers.Serializer):
 
 
 class PlaylistQuerySerializer(serializers.Serializer):
-    page = serializers.IntegerField(min_value=1, default=1)
+    page = serializers.IntegerField(min_value=1, max_value=MAX_PAGE, default=1)
     page_size = serializers.IntegerField(min_value=1, max_value=MAX_PAGE_SIZE, default=20)
 
 

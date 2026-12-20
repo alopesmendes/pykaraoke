@@ -13,11 +13,6 @@ from tests.fakes.security.fake_token_issuer import FakeTokenIssuer
 
 
 @pytest.fixture
-def participants():
-    return FakeParticipantRepository()
-
-
-@pytest.fixture
 def hasher():
     return FakePasswordHasher()
 
@@ -40,6 +35,11 @@ def participations(events):
 @pytest.fixture
 def bans():
     return FakeBanRepository()
+
+
+@pytest.fixture
+def participants(participations, bans):
+    return FakeParticipantRepository(participations, bans)
 
 
 @pytest.fixture

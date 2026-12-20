@@ -23,7 +23,8 @@ not: they use `css/` and plain text, so the markup is rebuilt, not copied.
 | `history.html` | no reference | `GET /api/me/participations/` |
 | `admin/events.html` | no reference | `GET` / `POST /api/admin/events/`, `DELETE /api/admin/events/<id>/` |
 | `admin/roster.html` | no reference | `GET /api/admin/events/<id>/participations/`, `PATCH .../participations/<participant_id>/` |
-| `admin/participant.html` | no reference | `GET /api/admin/participants/<id>/history/`, `POST` / `DELETE /api/admin/participants/<id>/bans/`, `GET /api/admin/events/` |
+| `admin/participants.html` | `pykaraoke_admin_utilisateurs_mobile_360.html`, `..._tablet_768.html`, `..._desktop_1280.html` | `GET /api/admin/dashboard/`, `GET /api/admin/participants/`, `GET /api/admin/events/` |
+| `admin/participant.html` | `pykaraoke_admin_participant_mobile_360.html`, `..._desktop_1280.html` | `GET` / `DELETE /api/admin/participants/<id>/`, `POST` / `DELETE /api/admin/participants/<id>/bans/`, `PATCH /api/admin/events/<id>/participations/<participant_id>/`, `GET /api/admin/events/` |
 
 Every signed-in page also calls `GET /api/me/` once, at start-up, for the name and the staff flag.
 
@@ -39,6 +40,11 @@ Every signed-in page also calls `GET /api/me/` once, at start-up, for the name a
 - **Header.** The pages follow the exports: brand, pill navigation, language, theme, and an account
   menu with sign-out; on phones a menu button opens a drawer. Navigation pills are 48px high, not
   the 40px of the desktop export, to keep the 48px touch target.
+- **Admin users pages.** The exports show a search placeholder and sample rows; the pages fill rows from the API. The
+  export's search is client-side; the page sends `search`, `status` and `event_id` to the API, which filters and counts.
+  Where the export lets a long title run on one line, the first table column wraps so the last column stays visible.
+  The users list has no "Actions" column: the whole row opens the user (the pseudo is the link), and a "Statut" column
+  (Actif or Banni du site) replaces it, as the design owner asked.
 - **Seats.** The exports show "14 / 18 places" and an occupancy meter. The participant API returns
   only the capacity (`seats_taken` is admin-only), so the pages show "18 places" and no meter.
   The "Qui vient ?" card is the placeholder the export itself shows.
@@ -49,8 +55,9 @@ Every signed-in page also calls `GET /api/me/` once, at start-up, for the name a
 
 ## Coverage
 
-- Pages with an export: 4 of 9 (sign-up, events, event detail and playlist, at two widths each).
-- Pages with no reference: 5 of 9. They follow the design system only.
+- Pages with an export: 6 of 10 (sign-up, events, event detail, playlist, and the two admin users pages).
+- Pages with no reference: 4 of 10 (sign-in, history, admin events, admin roster). They follow the design system only.
+- `pykaraoke_admin_component_sheet.html` is a reference for the admin components (chips, buttons, select, pager, toast, dialog) and belongs to no single page.
 - The comparison at 320, 768 and 1280px is done against the HTML exports, rendered in a browser,
   not against screenshots.
 

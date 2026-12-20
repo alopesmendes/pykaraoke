@@ -38,6 +38,7 @@ feature. Every feature gets one file here.
 | 18 | [Ports and adapters: one thing per file](18-hexagonal-layout.md) | 3 | todo |
 | 19 | [Remove Spotify: data migration, YouTube only](19-remove-spotify.md) | 3 | todo |
 | 20 | [Event defaults and limits: clock as input, zoneinfo, reset](20-event-defaults-and-limits.md) | 3 | todo |
+| 21 | [Admin users dashboard: paging, Exists filters, deleting a user](21-admin-users-dashboard.md) | 3 | todo |
 
 New entries are appended here by `/learning-checklist`.
 

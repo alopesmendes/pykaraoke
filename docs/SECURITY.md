@@ -114,12 +114,22 @@ on another port or host that skips Render.
 | Field      | Why it is collected                | Classification | Who reads it                      |
 |------------|------------------------------------|----------------|-----------------------------------|
 | `pseudo`   | shown in the playlist and rosters  | pseudonymous   | participants and admins           |
-| `fullname` | so the admin knows who is coming   | **PII**        | admins only, through the roster and history routes, sent with `no-store` |
+| `fullname` | so the admin knows who is coming   | **PII**        | admins only, through the roster, history, users list and user detail routes, sent with `no-store` |
 
 Rules:
 
+- **An admin can delete a user for good.** The pseudo and the full name go with everything attached
+  (sign-ups, bans, songs, duet requests), see [DATABASE.md](DATABASE.md). Refresh tokens are revoked
+  first and the sign-in account is removed, so the old access token gets 401.
+- **No lock-out.** The caller and any other admin account cannot be deleted (409).
+- The users list search is bounded to 120 characters and goes through the ORM, so it is
+  parameterized. `%` and `_` are plain characters, not wildcards.
 - **Collect the minimum.** Every new PII field must justify itself in the PR description.
 - Personal data never reaches logs, error messages, exception reports, or an analytics call.
+  One accepted exception: the users list search sends what the admin types, often a full name,
+  in the query string of a `GET`. The app writes no access log (`gunicorn` has no
+  `--access-logfile`) and Django's request logging leaves the query string out, but a platform
+  log or the dev server may keep it. Accepted for admins only (#54).
 - No third-party trackers, no CDN that sees form contents, no external font that logs IPs.
 - The database lives on a private network; it is never exposed to the public internet.
 

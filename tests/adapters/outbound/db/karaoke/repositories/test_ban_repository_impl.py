@@ -118,3 +118,49 @@ def test_deleting_an_event_removes_its_participations_and_bans():
     assert EventRepositoryImpl().get(event.id) is None
     assert ParticipationRepositoryImpl().list_for_event(event.id) == []
     assert not BanRepositoryImpl().is_banned_from(who, event.id)
+
+
+def test_list_for_participants_returns_global_and_event_bans_of_these_people_only(
+    django_assert_num_queries,
+):
+    repo = BanRepositoryImpl()
+    marie, bob, other = make_person("marie"), make_person("bob"), make_person("other")
+    event = make_event()
+    repo.add(Ban(participant_id=marie, event_id=None, created_at=START))
+    repo.add(Ban(participant_id=marie, event_id=event.id, created_at=START))
+    repo.add(Ban(participant_id=bob, event_id=event.id, created_at=START))
+    repo.add(Ban(participant_id=other, event_id=None, created_at=START))
+
+    with django_assert_num_queries(1):
+        found = repo.list_for_participants([marie, bob])
+
+    assert {(b.participant_id, b.event_id) for b in found} == {
+        (marie, None),
+        (marie, event.id),
+        (bob, event.id),
+    }
+    assert len(found) == 3
+    assert repo.list_for_participants([]) == []
+
+
+def test_list_all_returns_global_and_event_bans_in_one_query(django_assert_num_queries):
+    repo = BanRepositoryImpl()
+    marie, bob = make_person("marie"), make_person("bob")
+    event = make_event()
+    repo.add(Ban(participant_id=marie, event_id=None, created_at=START))
+    repo.add(Ban(participant_id=marie, event_id=event.id, created_at=START))
+    repo.add(Ban(participant_id=bob, event_id=event.id, created_at=START))
+
+    with django_assert_num_queries(1):
+        found = repo.list_all()
+
+    assert {(b.participant_id, b.event_id) for b in found} == {
+        (marie, None),
+        (marie, event.id),
+        (bob, event.id),
+    }
+    assert len(found) == 3
+
+
+def test_list_all_is_empty_without_bans():
+    assert BanRepositoryImpl().list_all() == []

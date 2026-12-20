@@ -170,3 +170,51 @@ def test_roster_reads_a_fixed_number_of_queries(django_assert_max_num_queries):
         ).execute(ListEventRosterQuery(event_id=event.id))
 
     assert len(roster.rows) == 10
+
+
+def test_count_karaokes_counts_accepted_going_participations_per_participant():
+    repo = ParticipationRepositoryImpl()
+    marie, bob, nobody = make_person("marie"), make_person("bob"), make_person("nobody")
+    for who, intent, placement in [
+        (marie, Intent.GOING, Placement.ACCEPTED),
+        (marie, Intent.GOING, Placement.ACCEPTED),
+        (marie, Intent.GOING, Placement.WAITING),
+        (marie, Intent.NOT_GOING, Placement.REFUSED),
+        (bob, Intent.GOING, Placement.ACCEPTED),
+        (bob, Intent.GOING, Placement.REFUSED),
+    ]:
+        repo.add(
+            Participation(
+                id=uuid.uuid4(),
+                event_id=make_event().id,
+                participant_id=who,
+                intent=intent,
+                placement=placement,
+                invites=0,
+                signed_up_at=START,
+            )
+        )
+
+    assert repo.count_karaokes([marie, bob, nobody]) == {marie: 2, bob: 1}
+    assert repo.count_karaokes([bob]) == {bob: 1}
+    assert repo.count_karaokes([]) == {}
+
+
+def test_count_karaokes_reads_one_query(django_assert_num_queries):
+    repo = ParticipationRepositoryImpl()
+    people = [make_person(f"user{n}") for n in range(5)]
+    for who in people:
+        repo.add(
+            Participation(
+                id=uuid.uuid4(),
+                event_id=make_event().id,
+                participant_id=who,
+                intent=Intent.GOING,
+                placement=Placement.ACCEPTED,
+                invites=0,
+                signed_up_at=START,
+            )
+        )
+
+    with django_assert_num_queries(1):
+        repo.count_karaokes(people)

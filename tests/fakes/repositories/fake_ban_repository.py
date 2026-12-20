@@ -1,4 +1,5 @@
 import uuid
+from collections.abc import Iterable
 
 from application.karaoke.ports.repositories.ban_repository import BanRepository
 from domain.karaoke.entities.ban_entity import Ban
@@ -35,3 +36,10 @@ class FakeBanRepository(BanRepository):
 
     def delete_for_event(self, event_id: uuid.UUID) -> None:
         self.bans = [b for b in self.bans if b.event_id != event_id]
+
+    def list_for_participants(self, participant_ids: Iterable[uuid.UUID]) -> list[Ban]:
+        wanted = set(participant_ids)
+        return [b for b in self.bans if b.participant_id in wanted]
+
+    def list_all(self) -> list[Ban]:
+        return list(self.bans)

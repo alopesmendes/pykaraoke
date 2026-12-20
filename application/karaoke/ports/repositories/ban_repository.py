@@ -1,5 +1,6 @@
 import uuid
 from abc import ABC, abstractmethod
+from collections.abc import Iterable
 
 from domain.karaoke.entities.ban_entity import Ban
 
@@ -24,3 +25,11 @@ class BanRepository(ABC):
     @abstractmethod
     def delete_for_event(self, event_id: uuid.UUID) -> None:
         """Remove the per-event bans of this event."""
+
+    @abstractmethod
+    def list_for_participants(self, participant_ids: Iterable[uuid.UUID]) -> list[Ban]:
+        """Return every ban, global or per event, of these participants, in one query."""
+
+    @abstractmethod
+    def list_all(self) -> list[Ban]:
+        """Return every ban, global and per event, in one query."""

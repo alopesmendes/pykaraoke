@@ -75,10 +75,12 @@ frontend/
 - **Type and spacing** use `clamp()` and the system font stack. The reference typefaces are Alata
   (headings), Instrument Sans (UI and body) and Source Code Pro (durations and counters). Load
   them only if they are added to the project; the stack falls back cleanly.
-- **One breakpoint at 48rem.** Below it the header shows a menu button that opens a drawer with
-  the navigation; above it the navigation is a row of pills in the header, and the content is
-  two columns on the event and playlist pages. Grids use `repeat(auto-fit, minmax(min(100%, 18rem), 1fr))`. Forms and dialogs use
-  `width: min(100%, 36rem)`. Admin tables scroll inside their own wrapper.
+- **One breakpoint at 48rem, and one for the header at 56rem.** Below 56rem the header shows a menu
+  button that opens a drawer with the navigation; above it the navigation is a row of pills, which
+  never wrap, in a header bar up to 80rem wide. From 48rem the content is two columns on the event
+  and playlist pages. Grids use `repeat(auto-fit, minmax(min(100%, 18rem), 1fr))`. Forms and dialogs use
+  `width: min(100%, 36rem)`. Admin tables scroll inside their own wrapper. The admin count cards and the pager switch at 40rem, and the
+  admin filter bar goes to one row at 56rem.
 - **No inline styles.** No `<style>` blocks and no `style=` attributes, except the progress width,
   which is set through a CSS custom property.
 - **Motion** is short (100ms for state changes, 250ms to enter a surface, 150ms to leave it) and

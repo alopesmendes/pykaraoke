@@ -141,3 +141,26 @@ test('a plain address or a script URL is not a place link', () => {
   assert.equal(placeUrl('Chez Marie, 12 rue Truc'), null);
   assert.equal(placeUrl('javascript:alert(1)'), null);
 });
+
+test('closestEvent picks the next open event, whatever the order of the list', () => {
+  const now = new Date('2027-01-10T12:00:00Z');
+  const events = [
+    { id: 'past', starts_at: '2027-01-01T20:00:00Z', is_closed: true },
+    { id: 'later', starts_at: '2027-02-01T20:00:00Z', is_closed: false },
+    { id: 'next', starts_at: '2027-01-15T20:00:00Z', is_closed: false },
+  ];
+  assert.equal(defaults.closestEvent(events, now).id, 'next');
+});
+
+test('closestEvent falls back to the event closest to today when every event is closed', () => {
+  const now = new Date('2027-01-10T12:00:00Z');
+  const events = [
+    { id: 'old', starts_at: '2026-06-01T20:00:00Z', is_closed: true },
+    { id: 'recent', starts_at: '2027-01-08T20:00:00Z', is_closed: true },
+  ];
+  assert.equal(defaults.closestEvent(events, now).id, 'recent');
+});
+
+test('closestEvent is null when there is no event', () => {
+  assert.equal(defaults.closestEvent([]), null);
+});

@@ -1,5 +1,7 @@
 // Session: the token pair in localStorage. Readable by any script on the page (see frontend/README.md).
 
+import { PREVIEW } from './config.js';
+
 const KEY = 'pykaraoke.tokens';
 
 export function getTokens() {
@@ -16,7 +18,7 @@ export function clearSession() {
 }
 
 export function isSignedIn() {
-  return getTokens() !== null;
+  return PREVIEW || getTokens() !== null;
 }
 
 // The user chose to sign out. Clears the tokens and returns to sign-in.

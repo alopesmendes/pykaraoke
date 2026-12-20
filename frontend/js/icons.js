@@ -7,6 +7,11 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 // Each shape is "tag:values". circle = cx,cy,r. rect = x,y,w,h,rx. line = x1,y1,x2,y2.
 const SHAPES = {
   mic: ['rect:9,3,6,11,3', 'path:M5 11a7 7 0 0 0 14 0M12 18v3'],
+  search: ['circle:11,11,7', 'path:M20 20l-4-4'],
+  block: ['circle:12,12,9', 'path:M5.6 5.6l12.8 12.8'],
+  'calendar-check': ['rect:3,5,18,16,2', 'path:M3 10h18M8 3v4M16 3v4M9.5 15l2 2 3.5-4'],
+  'user-x': ['circle:9,8,3.5', 'path:M2.5 20v-1a6 6 0 0 1 6-6h1a6 6 0 0 1 6 6v1M17 9l4 4M21 9l-4 4'],
+  gavel: ['path:M14 3l7 7-3.5 3.5-7-7zM10.5 9.5L3 17l4 4 7.5-7.5M13 21h8'],
   calendar: ['rect:3,5,18,16,2', 'path:M3 10h18M8 3v4M16 3v4'],
   'calendar-x': ['rect:3,5,18,16,2', 'path:M3 10h18M8 3v4M16 3v4M10 14l4 4M14 14l-4 4'],
   history: ['path:M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2'],

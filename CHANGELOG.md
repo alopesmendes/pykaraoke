@@ -10,6 +10,24 @@ Entries are written for someone **using** the site, not for someone reading the 
 ## [Unreleased]
 
 ### Added
+- Admin users list (#54): each row has `event_status` (going, waiting, not going, refused, banned or not
+  signed up) for the chosen `event_id`, and the "Statut" column shows it as a chip. The event select is
+  always on, and an unknown `event_id` now answers 404 whatever the status filter.
+- Frontend preview mode: `?preview=1` on a page served from localhost skips sign-in and shows sample data for the
+  header and the admin users pages, so they can be looked at in an IDE preview with no backend (#54).
+- Admin users dashboard (#54): a page lists every account a page at a time, newest first, with a
+  search on pseudo or full name and a filter by status for one night (going, not going, waiting,
+  banned from the night, banned from everything). Each row shows the number of nights the person was
+  accepted to. A user page shows their nights with placement, guests and ban, and lets the admin
+  change a placement, ban or unban per night or site-wide, and delete the account for good. Staff
+  see a second pill, "Utilisateurs", in the menu. Routes: `GET /api/admin/participants/`, and `GET`
+  and `DELETE /api/admin/participants/<id>/`. French and Japanese strings included.
+- Admin dashboard counts (#54): above the users list, a "Tableau de bord" row of cards shows how many
+  users, users banned from the site, open and closed events, sign-ups going, waiting, not going and
+  refused, and event bans there are. Banning someone from a night counts their sign-up as not going.
+  Route: `GET /api/admin/dashboard/` (admin only). French and Japanese strings included.
+- Deleting a user removes their sign-in, sign-ups, bans, songs and duet requests, and revokes their
+  tokens. An admin cannot delete themselves or another admin (409).
 - The place of a night is a link when it is a web address (a Google Maps link): click it on the event
   page or in the admin list to open it in a new tab.
 - Creating a karaoke night needs almost nothing: every field but the sign-up deadline has a default.
@@ -68,6 +86,18 @@ Entries are written for someone **using** the site, not for someone reading the 
 - Claude Code workflow: 7 skills, 5 agents, committed permissions, auto-format hook.
 
 ### Changed
+- Admin users list (#54): a row opens the user (no more "Détails" button), and a "Statut" column (Actif or
+  Banni du site) replaces the "Actions" column.
+- The two admin users pages (#54) follow the Stitch exports: count cards, a filter bar with a search icon,
+  tables in a rounded card, a profile and a ban card side by side, and a confirmation dialog for deleting
+  a user in place of the browser's `confirm()`. On a phone the pager puts the page count on its own line, so
+  "Précédent" and "Suivant" no longer break mid-word (this also fixes the playlist pager).
+- The site header bar is up to 80rem wide (the content stays at 64rem), and the navigation pills
+  never wrap onto two lines. The row of pills starts at 56rem instead of 48rem; below that the
+  menu button and drawer are used. A long pseudo is cut with an ellipsis in the account button (#54).
+- `admin/participant.html` shows the user's events with placement and ban controls instead of the
+  history table and the scope form (#54). The unused strings `admin.scope`, `admin.globalBan` and
+  `admin.history` are removed.
 - A karaoke night has at most 20 seats. Nights stored with more keep them.
 - A participant brings at most 3 guests (it was 32767), and the add-guest button stops at 3. Guests
   already registered above that number are kept until the count is changed.
@@ -124,6 +154,8 @@ Entries are written for someone **using** the site, not for someone reading the 
   vulnerabilities reported by `pip-audit`.
 
 ### Fixed
+- `page` on the playlist and the users list is capped at 100000. A page number past the database
+  integer range answered 500 instead of 400 (#54).
 - Lint and security workflows failed at dependency install because `uv` picked Python 3.15. They
   now pin Python 3.13, matching the Docker image.
 - Security workflow ran the Django deploy check against the dev settings and failed on HTTPS and

@@ -3,6 +3,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Iterable
 
 from domain.karaoke.entities.participant_entity import Participant
+from domain.karaoke.rules.user_rules import UserStatusFilter
 
 
 class ParticipantRepository(ABC):
@@ -29,4 +30,38 @@ class ParticipantRepository(ABC):
         """Give the participant the admin role. Match the pseudo whatever its case.
 
         Return False if no participant has this pseudo.
+        """
+
+    @abstractmethod
+    def list_page(
+        self,
+        *,
+        status: UserStatusFilter | None,
+        event_id: uuid.UUID | None,
+        search: str,
+        limit: int,
+        offset: int,
+    ) -> list[Participant]:
+        """Return one page of participants, newest first, narrowed by `status` and `search`.
+
+        `status` follows `matches_status` for the event `event_id`; `GLOBALLY_BANNED` and None
+        ignore the event. `search` is a case-insensitive "contains" on pseudo or fullname,
+        and an empty string matches everyone.
+        """
+
+    @abstractmethod
+    def count(
+        self, *, status: UserStatusFilter | None, event_id: uuid.UUID | None, search: str
+    ) -> int:
+        """Return how many participants `list_page` would find in total."""
+
+    @abstractmethod
+    def is_staff(self, participant_id: uuid.UUID) -> bool:
+        """True if the participant has the admin role."""
+
+    @abstractmethod
+    def delete(self, participant_id: uuid.UUID) -> None:
+        """Remove the participant, their sign-in account and everything that points at them.
+
+        That is their participations, bans, songs and duet requests.
         """

@@ -1,4 +1,4 @@
-/* Base layer: type scale, spacing, shape, layout and the one breakpoint (48rem).
+/* Base layer: type scale, spacing, shape, layout and the one breakpoint (48rem; the header switches at 56rem, see components.css).
    Colours come from tokens.css. Load tokens.css before this file. */
 
 /* ---- Font stack: system fonts only, so no font file ships with the site ---- */
@@ -38,6 +38,7 @@
   --gutter: clamp(1rem, 0.75rem + 1vw, 2rem);          /* 16px to 32px */
   --section: clamp(2rem, 1.5rem + 2vw, 3rem);          /* 32px to 48px */
   --content-max: 64rem;
+  --header-max: 80rem;  /* the header bar is wider than the content column */
   --touch-min: 3rem;    /* 48px minimum target height */
 }
 

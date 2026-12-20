@@ -1,0 +1,372 @@
+<!DOCTYPE html><html lang="fr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>pykaraoke — Participant (Admin Mobile 360)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary-0': '#000000',
+        'primary-10': '#002021',
+        'primary-20': '#043638',
+        'primary-30': '#224D4F',
+        'primary-40': '#3B6567',
+        'primary-50': '#547E80',
+        'primary-60': '#6D989A',
+        'primary-70': '#88B3B5',
+        'primary-80': '#A2CED1',
+        'primary-90': '#BEEBED',
+        'primary-95': '#CCF9FB',
+        'primary-99': '#F2FFFF',
+        'primary-100': '#FFFFFF',
+        'secondary-0': '#000000',
+        'secondary-10': '#0F1E1F',
+        'secondary-20': '#243334',
+        'secondary-30': '#3A4A4A',
+        'secondary-40': '#516162',
+        'secondary-50': '#6A7A7B',
+        'secondary-60': '#839494',
+        'secondary-70': '#9EAEAF',
+        'secondary-80': '#B9CACA',
+        'secondary-90': '#D5E6E6',
+        'secondary-95': '#E3F4F5',
+        'secondary-99': '#F2FFFF',
+        'secondary-100': '#FFFFFF',
+        'tertiary-0': '#000000',
+        'tertiary-10': '#221B00',
+        'tertiary-20': '#39300C',
+        'tertiary-30': '#514620',
+        'tertiary-40': '#695E35',
+        'tertiary-50': '#83764C',
+        'tertiary-60': '#9E9063',
+        'tertiary-70': '#B9AB7B',
+        'tertiary-80': '#D5C695',
+        'tertiary-90': '#F2E2AF',
+        'tertiary-95': '#FFF0C4',
+        'tertiary-99': '#FFFBFF',
+        'tertiary-100': '#FFFFFF',
+        'neutral-0': '#000000',
+        'neutral-10': '#1A1C1C',
+        'neutral-20': '#2F3131',
+        'neutral-30': '#454747',
+        'neutral-40': '#5D5F5E',
+        'neutral-50': '#767777',
+        'neutral-60': '#909191',
+        'neutral-70': '#AAABAB',
+        'neutral-80': '#C6C7C6',
+        'neutral-90': '#E2E2E2',
+        'neutral-95': '#F0F1F0',
+        'neutral-99': '#FCFCFC',
+        'neutral-100': '#FFFFFF',
+        'neutral-variant-0': '#000000',
+        'neutral-variant-10': '#151D1D',
+        'neutral-variant-20': '#2A3232',
+        'neutral-variant-30': '#404848',
+        'neutral-variant-40': '#586060',
+        'neutral-variant-50': '#717979',
+        'neutral-variant-60': '#8A9292',
+        'neutral-variant-70': '#A5ADAD',
+        'neutral-variant-80': '#C0C8C8',
+        'neutral-variant-90': '#DCE4E4',
+        'neutral-variant-95': '#EAF2F2',
+        'neutral-variant-99': '#F6FEFE',
+        'neutral-variant-100': '#FFFFFF',
+        'error-0': '#000000',
+        'error-10': '#410002',
+        'error-20': '#690005',
+        'error-30': '#93000A',
+        'error-40': '#BA1A1A',
+        'error-50': '#DE3730',
+        'error-60': '#FF5449',
+        'error-70': '#FF897D',
+        'error-80': '#FFB4AB',
+        'error-90': '#FFDAD6',
+        'error-95': '#FFEDEA',
+        'error-99': '#FFFBFF',
+        'error-100': '#FFFFFF',
+        'light-primary': '#3B6567',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#CAF7F9',
+        'light-on-primary-container': '#043638',
+        'light-secondary': '#516162',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#D2E3E3',
+        'light-on-secondary-container': '#243334',
+        'light-tertiary': '#695E35',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFEEBA',
+        'light-on-tertiary-container': '#39300C',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F9F9F9',
+        'light-on-background': '#1A1C1C',
+        'light-surface': '#F9F9F9',
+        'light-surface-dim': '#D9DADA',
+        'light-surface-bright': '#F9F9F9',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F3F4F3',
+        'light-surface-container': '#EDEEED',
+        'light-surface-container-high': '#E8E8E8',
+        'light-surface-container-highest': '#E2E2E2',
+        'light-on-surface': '#1A1C1C',
+        'light-surface-variant': '#DCE4E4',
+        'light-on-surface-variant': '#404848',
+        'light-outline': '#717979',
+        'light-outline-variant': '#C0C8C8',
+        'light-inverse-surface': '#2F3131',
+        'light-inverse-on-surface': '#F0F1F0',
+        'light-inverse-primary': '#A2CED1',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#A2CED1',
+        'dark-on-primary': '#043638',
+        'dark-primary-container': '#224D4F',
+        'dark-on-primary-container': '#CAF7F9',
+        'dark-secondary': '#B9CACA',
+        'dark-on-secondary': '#243334',
+        'dark-secondary-container': '#3A4A4A',
+        'dark-on-secondary-container': '#D5E6E6',
+        'dark-tertiary': '#D5C695',
+        'dark-on-tertiary': '#39300C',
+        'dark-tertiary-container': '#514620',
+        'dark-on-tertiary-container': '#FFEEBA',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#111414',
+        'dark-on-background': '#E2E2E2',
+        'dark-surface': '#111414',
+        'dark-surface-dim': '#111414',
+        'dark-surface-bright': '#373A39',
+        'dark-surface-container-lowest': '#0C0F0F',
+        'dark-surface-container-low': '#1A1C1C',
+        'dark-surface-container': '#1E2020',
+        'dark-surface-container-high': '#282A2A',
+        'dark-surface-container-highest': '#333535',
+        'dark-on-surface': '#E2E2E2',
+        'dark-surface-variant': '#404848',
+        'dark-on-surface-variant': '#C0C8C8',
+        'dark-outline': '#8A9292',
+        'dark-outline-variant': '#404848',
+        'dark-inverse-surface': '#E2E2E2',
+        'dark-inverse-on-surface': '#2F3131',
+        'dark-inverse-primary': '#3B6567',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '0px', fontWeight: '400' }],
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '0px', fontWeight: '400' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '0px', fontWeight: '400' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '0px', fontWeight: '400' }],
+        'headline-md': ['28px', { lineHeight: '36px', letterSpacing: '0px', fontWeight: '400' }],
+        'headline-sm': ['24px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-lg': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0.15px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0.25px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.25px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'mono-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '250ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+
+  <div class="min-h-[884px] flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Mobile Header (64px) -->
+    <header class="sticky top-0 z-20 bg-light-surface dark:bg-dark-surface border-b border-light-outline-variant dark:border-dark-outline-variant">
+      <div class="px-4 h-16 flex items-center justify-between gap-2">
+        <a href="../events-list-web-mobile/EventsListWebMobile.html" class="flex items-center gap-2.5 min-w-0">
+          <span class="inline-flex items-center justify-center w-10 h-10 rounded-md bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container shrink-0">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">mic_external_on</span>
+          </span>
+          <span class="font-headline text-headline-sm whitespace-nowrap" data-design-text-token="headline-sm">pykaraoke</span>
+        </a>
+
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="lang-toggle" type="button" aria-label="Changer de langue" class="inline-flex items-center justify-center gap-1 min-h-[48px] px-2.5 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-md whitespace-nowrap">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">translate</span>
+            <span data-design-text-token="label-md">FR</span>
+          </button>
+          <button id="theme-toggle" type="button" aria-label="Basculer le thème clair ou sombre" class="inline-flex items-center justify-center w-12 h-12 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <span id="theme-icon" class="material-symbols-outlined text-[22px]" aria-hidden="true">dark_mode</span>
+          </button>
+          <button id="mobile-menu-btn" type="button" aria-expanded="false" aria-controls="mobile-nav-drawer" aria-label="Ouvrir le menu" class="inline-flex items-center justify-center w-12 h-12 rounded-full">
+            <span id="mobile-menu-icon" class="material-symbols-outlined text-[24px]" aria-hidden="true">menu</span>
+          </button>
+        </div>
+      </div>
+
+      <nav id="mobile-nav-drawer" aria-label="Navigation du site" hidden class="border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low px-4 py-3 flex flex-col gap-1">
+        <a href="../events-list-web-mobile/EventsListWebMobile.html" class="flex items-center gap-3 min-h-[48px] px-4 rounded-full font-label text-label-lg whitespace-nowrap"><span class="material-symbols-outlined text-[20px]">calendar_today</span><span data-design-text-token="label-lg">Événements</span></a>
+        <a href="#history" class="flex items-center gap-3 min-h-[48px] px-4 rounded-full font-label text-label-lg whitespace-nowrap"><span class="material-symbols-outlined text-[20px]">history</span><span data-design-text-token="label-lg">Mon historique</span></a>
+        <a href="#admin" class="flex items-center gap-3 min-h-[48px] px-4 rounded-full font-label text-label-lg whitespace-nowrap"><span class="material-symbols-outlined text-[20px]">group</span><span data-design-text-token="label-lg">Administration</span></a>
+        <a href="../admin-users-mobile/AdminUsersMobile.html" aria-current="page" class="flex items-center gap-3 min-h-[48px] px-4 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-lg whitespace-nowrap"><span class="material-symbols-outlined text-[20px]">person</span><span data-design-text-token="label-lg">Utilisateurs</span></a>
+      </nav>
+    </header>
+
+    <main class="flex-1 w-full px-4 pt-6 pb-24 flex flex-col gap-6">
+      <div class="flex flex-col gap-2">
+        <a href="../admin-users-mobile/AdminUsersMobile.html" class="inline-flex items-center gap-1.5 self-start min-h-[48px] px-2 -ml-2 rounded-full text-light-primary dark:text-dark-primary font-label text-label-lg whitespace-nowrap">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+          <span data-design-text-token="label-lg">Tous les utilisateurs</span>
+        </a>
+        <h1 class="font-headline text-display-md-mobile" data-design-text-token="display-md-mobile">@user2</h1>
+      </div>
+
+      <section class="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-4 flex flex-col gap-3">
+        <h2 class="font-headline text-headline-sm" data-design-text-token="headline-sm">Profil</h2>
+        <dl class="flex flex-col gap-3">
+          <div><dt class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-md">Nom complet</dt><dd class="font-body text-body-lg" data-design-text-token="body-lg">Utilisateur Numéro 2</dd></div>
+          <div><dt class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-md">Créé le</dt><dd class="font-body text-body-lg tabular-nums" data-design-text-token="body-lg">3 janv. 2027 12:00</dd></div>
+        </dl>
+      </section>
+
+      <section class="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-4 flex flex-col gap-4">
+        <h2 class="font-headline text-headline-sm" data-design-text-token="headline-sm">Bannissement</h2>
+        <div>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container font-label text-label-md whitespace-nowrap">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">cancel</span>
+            <span data-design-text-token="label-md">Banni du site</span>
+          </span>
+        </div>
+        <button type="button" class="w-full inline-flex items-center justify-center min-h-[48px] px-6 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-lg whitespace-nowrap">
+          <span data-design-text-token="label-lg">Lever le bannissement</span>
+        </button>
+      </section>
+
+      <section class="flex flex-col gap-3">
+        <h2 class="font-headline text-headline-sm" data-design-text-token="headline-sm">Soirées de cet utilisateur</h2>
+        <div class="w-full overflow-x-auto rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant">
+          <table class="w-full text-left border-collapse">
+            <thead class="bg-light-surface-container dark:bg-dark-surface-container border-b border-light-outline-variant dark:border-dark-outline-variant">
+              <tr>
+                <th scope="col" class="px-3.5 py-3 font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant whitespace-nowrap" data-design-text-token="label-md">Titre</th>
+                <th scope="col" class="px-3.5 py-3 font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant whitespace-nowrap" data-design-text-token="label-md">Début</th>
+                <th scope="col" class="px-3.5 py-3 font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant whitespace-nowrap" data-design-text-token="label-md">Je viens</th>
+                <th scope="col" class="px-3.5 py-3 font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-right whitespace-nowrap" data-design-text-token="label-md">Invités</th>
+                <th scope="col" class="px-3.5 py-3 font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant whitespace-nowrap" data-design-text-token="label-md">Placement</th>
+                <th scope="col" class="px-3.5 py-3 font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant whitespace-nowrap" data-design-text-token="label-md">Bannissement</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
+              <tr>
+                <td class="px-3.5 py-2.5 font-title text-title-sm whitespace-nowrap" data-design-text-token="title-sm">Soirée J-Pop &amp; Années 90</td>
+                <td class="px-3.5 py-2.5 font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums whitespace-nowrap" data-design-text-token="body-md">19 déc. 2026 20:30</td>
+                <td class="px-3.5 py-2.5 font-body text-body-md whitespace-nowrap" data-design-text-token="body-md">Vient</td>
+                <td class="px-3.5 py-2.5 font-mono text-mono-sm text-right tabular-nums whitespace-nowrap" data-design-text-token="mono-sm">1</td>
+                <td class="px-3.5 py-2 whitespace-nowrap"><select class="min-h-[48px] px-3 rounded-md border border-light-outline dark:border-dark-outline bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-body-md"><option selected>Accepté</option><option>En attente</option><option>Refusé</option></select></td>
+                <td class="px-3.5 py-2 whitespace-nowrap"><button type="button" class="inline-flex items-center justify-center min-h-[48px] px-3 rounded-full text-light-primary dark:text-dark-primary font-label text-label-lg whitespace-nowrap"><span data-design-text-token="label-lg">Bannir</span></button></td>
+              </tr>
+              <tr>
+                <td class="px-3.5 py-2.5 font-title text-title-sm whitespace-nowrap" data-design-text-token="title-sm">Nouvel An Karaoké</td>
+                <td class="px-3.5 py-2.5 font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums whitespace-nowrap" data-design-text-token="body-md">31 déc. 2026 21:00</td>
+                <td class="px-3.5 py-2.5 font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant whitespace-nowrap" data-design-text-token="body-md">Non inscrit</td>
+                <td class="px-3.5 py-2.5 font-mono text-mono-sm text-right tabular-nums whitespace-nowrap" data-design-text-token="mono-sm">0</td>
+                <td class="px-3.5 py-2.5 font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant whitespace-nowrap" data-design-text-token="body-md">—</td>
+                <td class="px-3.5 py-2 whitespace-nowrap"><div class="flex items-center gap-2"><span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container font-label text-label-md whitespace-nowrap"><span class="material-symbols-outlined text-[14px]">cancel</span><span data-design-text-token="label-md">Banni</span></span><button type="button" class="inline-flex items-center justify-center min-h-[48px] px-3 rounded-full text-light-primary dark:text-dark-primary font-label text-label-lg whitespace-nowrap"><span data-design-text-token="label-lg">Lever le bannissement</span></button></div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-4 flex flex-col gap-3">
+        <h2 class="font-headline text-headline-sm" data-design-text-token="headline-sm">Suppression</h2>
+        <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-md">Supprime le compte et toutes ses données associées.</p>
+        <button type="button" class="w-full inline-flex items-center justify-center min-h-[48px] px-6 rounded-full bg-light-error dark:bg-dark-error text-light-on-error dark:text-dark-on-error font-label text-label-lg whitespace-nowrap">
+          <span data-design-text-token="label-lg">Supprimer cet utilisateur</span>
+        </button>
+      </section>
+    </main>
+
+    <footer class="border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low px-4 py-4 flex flex-col gap-2 text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+      <span data-design-text-token="body-sm">pykaraoke · Soirées privées sur invitation</span>
+      <div class="flex items-center gap-4"><a href="../events-list-web-mobile/EventsListWebMobile.html" class="whitespace-nowrap" data-design-text-token="body-sm">Événements</a><a href="#history" class="whitespace-nowrap" data-design-text-token="body-sm">Mon historique</a></div>
+    </footer>
+  </div>
+
+  <script>
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      const isDark = document.documentElement.classList.toggle('dark');
+      document.getElementById('theme-icon').textContent = isDark ? 'light_mode' : 'dark_mode';
+    });
+    const mobBtn = document.getElementById('mobile-menu-btn');
+    const mobDrawer = document.getElementById('mobile-nav-drawer');
+    const mobIcon = document.getElementById('mobile-menu-icon');
+    mobBtn.addEventListener('click', () => {
+      const open = mobDrawer.hidden;
+      mobDrawer.hidden = !open;
+      mobBtn.setAttribute('aria-expanded', String(open));
+      mobIcon.textContent = open ? 'close' : 'menu';
+    });
+  </script>
+
+
+</body></html>
