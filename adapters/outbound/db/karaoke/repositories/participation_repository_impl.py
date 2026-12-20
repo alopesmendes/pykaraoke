@@ -1,7 +1,9 @@
 import uuid
+from collections.abc import Iterable
 from datetime import datetime
 
 from django.db import IntegrityError, transaction
+from django.db.models import Count
 
 from adapters.outbound.db.karaoke.mappers.participation_mapper import (
     to_participation_entity,
@@ -9,7 +11,7 @@ from adapters.outbound.db.karaoke.mappers.participation_mapper import (
 )
 from adapters.outbound.db.karaoke.models.participation_model import ParticipationModel
 from application.karaoke.ports.repositories.participation_repository import ParticipationRepository
-from domain.karaoke.entities.participation_entity import Participation
+from domain.karaoke.entities.participation_entity import Intent, Participation, Placement
 from domain.karaoke.exceptions.participation_exceptions import AlreadySignedUp
 
 
@@ -61,3 +63,18 @@ class ParticipationRepositoryImpl(ParticipationRepository):
             .first()
         )
         return None if row is None else to_participation_entity(row)
+
+    def count_karaokes(self, participant_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, int]:
+        # Same rule as `counts_as_karaoke`. order_by() clears Meta.ordering, which would
+        # otherwise join the group by.
+        rows = (
+            ParticipationModel.objects.filter(
+                participant_id__in=list(participant_ids),
+                intent=Intent.GOING,
+                placement=Placement.ACCEPTED,
+            )
+            .order_by()
+            .values("participant_id")
+            .annotate(total=Count("id"))
+        )
+        return {row["participant_id"]: row["total"] for row in rows}

@@ -12,6 +12,7 @@ Run it: [frontend/README.md](../frontend/README.md). Design references: [fronten
 |---|---|
 | Folder layout, tokens, CSS, API wrapper, session, i18n, UI helpers | Built (#43) |
 | Nine pages and the entry page | Built (#43), tested in jsdom only |
+| Admin users pages (#54) | Built. **Not run in a real browser yet**: only node tests, the i18n check and a syntax check |
 | Locales (fr, ja) and the key check | Built. The Japanese is a first draft |
 | Browser run (Tests checklist in #43) | **Not done** |
 | 320, 768 and 1280px comparison | **Not done**: to be run in a browser against the HTML exports in `frontend/design/html/` |
@@ -29,9 +30,21 @@ Run it: [frontend/README.md](../frontend/README.md). Design references: [fronten
 | `history.html` | signed in | `GET /api/me/participations/` |
 | `admin/events.html` | staff | `GET` / `POST /api/admin/events/`, `DELETE /api/admin/events/<id>/` |
 | `admin/roster.html?id=` | staff | the roster and placement routes |
-| `admin/participant.html?id=` | staff | history, bans, and the event list for the scope |
+| `admin/participants.html` | staff | `GET /api/admin/participants/`, `GET /api/admin/events/`, `GET /api/admin/dashboard/` |
+| `admin/participant.html?id=` | staff | `GET` / `DELETE /api/admin/participants/<id>/`, the placement route and the ban routes |
 
 The full route list is in [API.md](API.md).
+
+The users pages (#54):
+
+| Part | Behaviour |
+|---|---|
+| Nav | Staff get a second admin pill, "Utilisateurs" (`nav.adminUsers`) |
+| Dashboard | A "Tableau de bord" grid of nine cards (icon, label, count) above the filters and the list: users (the large card), users banned from the site, open events, closed events, sign-ups going / waiting / not going / refused, event bans. The cards are `DASHBOARD_CARDS` in `js/pages/admin-participants.js`. The counts come from `GET /api/admin/dashboard/`, see [API.md](API.md) |
+| List filter | The event select defaults to `closestEvent()` in `js/ui/event-defaults.js`: the next open event, else the event closest to today |
+| Rules | The event select is a UX hint. The server decides the filter rules, see [API.md](API.md) |
+| Paging | Reuses the `playlist.prev`, `playlist.next` and `playlist.pageInfo` strings |
+| Detail | The user's events, each with a placement select and a per-event ban, a site-wide ban, and a delete behind a confirmation dialog (`<dialog>`, not `confirm()`). Both pages follow the Stitch exports in `design/html/` |
 
 The create form on `admin/events.html` starts with the API defaults: title, place, seats and length are
 `value` attributes, and `js/ui/event-defaults.js` sets the start to the coming Saturday at 18h00 in the
@@ -71,7 +84,7 @@ flowchart TD
   | Module | Holds |
   |---|---|
   | `dom.js` | `pageUrl`, `queryParam`, `el`, `span`, `actionButton`, status chips |
-  | `layout.js` | `boot()`, `bootPublic()`, the site header (brand, pill navigation, language and theme buttons, account menu, drawer on phones) and footer |
+  | `layout.js` | `boot()`, `bootPublic()`, the site header (brand, pill navigation, language and theme buttons, account menu, drawer below 56rem) and footer |
   | `theme.js` | light and dark |
   | `format.js` | `formatDate`, `formatDay`, `formatTime`, `formatCountdown`, `formatSpan`, `formatDuration` (`m:ss`) |
   | `feedback.js` | inline messages, error mapping, `refuseNonStaff`, toasts (an `aria-live` region), the native `<dialog>` helper that returns focus |

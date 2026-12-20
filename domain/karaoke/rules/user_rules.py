@@ -1,0 +1,57 @@
+import uuid
+from enum import StrEnum
+
+from domain.karaoke.entities.participation_entity import Intent, Participation, Placement
+from domain.karaoke.exceptions.participant_exceptions import CannotDeleteSelf, CannotDeleteStaff
+
+
+class UserStatusFilter(StrEnum):
+    """What the admin's user list can be narrowed to. All but `GLOBALLY_BANNED` need an event."""
+
+    GOING = "going"
+    NOT_GOING = "not_going"
+    WAITING = "waiting"
+    BANNED_FROM_EVENT = "banned_from_event"
+    GLOBALLY_BANNED = "globally_banned"
+
+
+def needs_event(status: UserStatusFilter) -> bool:
+    return status is not UserStatusFilter.GLOBALLY_BANNED
+
+
+def counts_as_karaoke(participation: Participation) -> bool:
+    """A karaoke the user is going to: they said yes and hold a seat."""
+    return participation.intent is Intent.GOING and participation.placement is Placement.ACCEPTED
+
+
+def matches_status(
+    status: UserStatusFilter,
+    *,
+    participation: Participation | None,
+    banned_from_event: bool,
+    globally_banned: bool,
+) -> bool:
+    """Does a user, seen through one event, match this filter?
+
+    `participation` is theirs in the chosen event, if any. `banned_from_event` is true for a
+    ban on that event or a global one, as `BanRepository.is_banned_from` answers.
+    """
+    if status is UserStatusFilter.GLOBALLY_BANNED:
+        return globally_banned
+    if status is UserStatusFilter.BANNED_FROM_EVENT:
+        return banned_from_event or globally_banned
+    if participation is None:
+        return False
+    if status is UserStatusFilter.GOING:
+        return counts_as_karaoke(participation)
+    if status is UserStatusFilter.WAITING:
+        return participation.intent is Intent.GOING and participation.placement is Placement.WAITING
+    return participation.intent is Intent.NOT_GOING
+
+
+def check_can_delete(*, target_id: uuid.UUID, caller_id: uuid.UUID, target_is_staff: bool) -> None:
+    """An admin can delete neither themselves nor another admin, so the site is never locked out."""
+    if target_id == caller_id:
+        raise CannotDeleteSelf(str(target_id))
+    if target_is_staff:
+        raise CannotDeleteStaff(str(target_id))

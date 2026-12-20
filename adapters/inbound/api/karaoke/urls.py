@@ -4,11 +4,13 @@ from rest_framework_simplejwt.views import TokenRefreshView
 from adapters.inbound.api.karaoke.views import (
     account_views,
     ban_views,
+    dashboard_views,
     duet_views,
     event_views,
     participant_views,
     participation_views,
     song_views,
+    user_views,
 )
 
 urlpatterns = [
@@ -82,6 +84,21 @@ urlpatterns = [
         "api/admin/events/<uuid:event_id>/",
         event_views.AdminEventView.as_view(),
         name="karaoke-admin-event",
+    ),
+    path(
+        "api/admin/dashboard/",
+        dashboard_views.AdminDashboardView.as_view(),
+        name="karaoke-admin-dashboard",
+    ),
+    path(
+        "api/admin/participants/",
+        user_views.AdminUsersView.as_view(),
+        name="karaoke-admin-users",
+    ),
+    path(
+        "api/admin/participants/<uuid:participant_id>/",
+        user_views.AdminUserView.as_view(),
+        name="karaoke-admin-user",
     ),
     path(
         "api/admin/participants/<uuid:participant_id>/bans/",

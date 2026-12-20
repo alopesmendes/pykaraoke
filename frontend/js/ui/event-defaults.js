@@ -18,3 +18,13 @@ export function toDatetimeLocal(date) {
   const day = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
   return `${day}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
+
+// The event an admin most likely means: the next one still open, else the one closest to today.
+// `events` come from GET /api/admin/events/, each with `starts_at` and `is_closed`. Null when empty.
+export function closestEvent(events, now = new Date()) {
+  const start = (event) => new Date(event.starts_at).getTime();
+  const open = events.filter((event) => !event.is_closed).sort((a, b) => start(a) - start(b));
+  if (open.length > 0) return open[0];
+  const distance = (event) => Math.abs(start(event) - now.getTime());
+  return events.reduce((best, event) => (!best || distance(event) < distance(best) ? event : best), null);
+}

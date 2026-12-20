@@ -18,7 +18,12 @@ from domain.karaoke.exceptions.event_exceptions import (
     EventStarted,
     InvalidEvent,
 )
-from domain.karaoke.exceptions.participant_exceptions import ParticipantNotFound
+from domain.karaoke.exceptions.participant_exceptions import (
+    CannotDeleteSelf,
+    CannotDeleteStaff,
+    ParticipantNotFound,
+    UserNotFound,
+)
 from domain.karaoke.exceptions.participation_exceptions import (
     AlreadySignedUp,
     InvalidInvites,
@@ -42,6 +47,9 @@ def refusal(exc: KaraokeError) -> Response:
     status_code, message = {
         EventNotFound: (status.HTTP_404_NOT_FOUND, _("Not found")),
         ParticipantNotFound: (status.HTTP_401_UNAUTHORIZED, _("Sign in again")),
+        UserNotFound: (status.HTTP_404_NOT_FOUND, _("Not found")),
+        CannotDeleteSelf: (status.HTTP_409_CONFLICT, _("You cannot delete your own account")),
+        CannotDeleteStaff: (status.HTTP_409_CONFLICT, _("An admin account cannot be deleted")),
         EventClosed: (status.HTTP_404_NOT_FOUND, _("Not found")),
         ParticipationNotFound: (status.HTTP_404_NOT_FOUND, _("Not found")),
         AlreadySignedUp: (status.HTTP_409_CONFLICT, _("You already signed up to this event")),

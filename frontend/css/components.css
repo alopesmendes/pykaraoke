@@ -122,7 +122,7 @@
   justify-content: space-between;
   gap: var(--space-sm);
   width: 100%;
-  max-width: var(--content-max);
+  max-width: var(--header-max);
   height: 4rem;
   margin-inline: auto;
   padding-inline: var(--page-margin);
@@ -142,7 +142,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-sm);
-  min-width: 0;
+  flex-shrink: 0;
   color: var(--md-sys-color-on-surface);
   font-size: var(--headline-sm);
   text-decoration: none;
@@ -182,6 +182,7 @@
   font: inherit;
   font-size: var(--label-lg);
   font-weight: 600;
+  white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
 }
@@ -211,6 +212,13 @@
   font-size: var(--label-md);
   font-weight: 600;
   cursor: pointer;
+}
+
+.account__button > span {
+  max-width: 10rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .account__button:hover { background: var(--md-sys-color-surface-container-low); }
@@ -281,11 +289,16 @@
   border-top: 1px solid var(--md-sys-color-outline-variant);
 }
 
-@media (min-width: 48rem) {
+/* The header needs about 830px for the staff pills in French, so the row of pills starts at 56rem.
+   Between 48rem and 56rem the menu button and drawer stay. */
+@media (min-width: 56rem) {
   .site-nav { display: flex; }
   .account { display: block; }
   .menu-toggle,
   .drawer { display: none !important; }
+}
+
+@media (min-width: 48rem) {
   .site-header__bar { padding-inline: var(--space-lg); }
   .site-main { padding-inline: var(--space-lg); }
 }
@@ -932,16 +945,222 @@ th { font-size: var(--label-lg); font-weight: 600; }
 
 .pager {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-md);
   margin-top: var(--space-sm);
 }
 
+/* On a phone the page count sits on its own line and the two buttons share the next one. */
+.pager .button { flex: 1 1 8rem; white-space: nowrap; }
+.pager .counter { order: -1; flex-basis: 100%; text-align: center; }
+
+@media (min-width: 40rem) {
+  .pager { flex-wrap: nowrap; }
+  .pager .button { flex: 0 0 auto; }
+  .pager .counter { order: 0; flex-basis: auto; }
+}
+
 .list-row-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-sm);
+}
+
+/* ---- Admin: stat cards, filter bar, search field, table card, title row ---- */
+/* Stat card: an icon tile, a label and a figure. On a phone the label sits under the tile and figure. */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stat {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: "tile . value" "label label label";
+  align-items: center;
+  gap: var(--space-sm) var(--space-md);
+  min-width: 0;
+  padding: var(--space-md);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--shape-lg);
+  background: var(--md-sys-color-surface-container-low);
+  color: var(--md-sys-color-on-surface);
+}
+
+.stat--lead {
+  grid-column: 1 / -1;
+  border-color: transparent;
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+
+.stat__tile {
+  grid-area: tile;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--shape-default);
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+
+.stat__tile .icon { width: 1.125rem; height: 1.125rem; }
+.stat__tile[data-tone="error"] { background: var(--md-sys-color-error-container); color: var(--md-sys-color-on-error-container); }
+.stat__tile[data-tone="secondary"] { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.stat__tile[data-tone="tertiary"] { background: var(--md-sys-color-tertiary-container); color: var(--md-sys-color-on-tertiary-container); }
+.stat--lead .stat__tile { background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 70%, transparent); }
+
+.stat__label {
+  grid-area: label;
+  font-size: var(--body-sm);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.stat--lead .stat__label { color: inherit; font-size: var(--title-md); font-weight: 600; }
+
+.stat__value {
+  grid-area: value;
+  font-size: var(--headline-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat--lead .stat__value { font-size: var(--headline-md); }
+
+/* Filter bar: stacked on a phone, one row from 56rem. */
+.filters {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.filters .field { margin-block: 0; }
+
+.search-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-field .icon {
+  position: absolute;
+  inset-inline-start: 0.875rem;
+  color: var(--md-sys-color-on-surface-variant);
+  pointer-events: none;
+}
+
+.field .search-field input { padding-inline-start: 2.75rem; }
+
+/* Table card: the wrapper scrolls sideways on a phone, the page never does. */
+.table-card {
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--shape-lg);
+  background: var(--md-sys-color-surface-container-low);
+}
+
+.table-card thead { background: var(--md-sys-color-surface-container); }
+
+.table-card th {
+  font-size: var(--label-md);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.table-card th,
+.table-card td { white-space: nowrap; }
+
+.table-card tbody tr:last-child td { border-bottom: 0; }
+.table-card .col-end { text-align: end; }
+
+/* A select inside a row (the placement) is as tall as a button. */
+.table-card select {
+  min-height: var(--touch-min);
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--md-sys-color-outline);
+  border-radius: var(--shape-md);
+  font: inherit;
+  background: var(--md-sys-color-surface-container-lowest);
+  color: var(--md-sys-color-on-surface);
+}
+
+.table-card .list-row-actions { flex-wrap: nowrap; align-items: center; }
+
+/* The first column (a title) may wrap, so the action columns keep their room. */
+.table-card td:first-child { white-space: normal; min-width: 9rem; }
+.table-card .button--text { padding-inline: var(--space-sm); }
+
+/* Admin pages: section headings one step smaller than the page title. */
+.admin-page h2 { font-size: var(--headline-sm); }
+.cell-strong { font-weight: 600; }
+
+.results-title {
+  margin: 0 0 var(--space-md);
+  font-size: var(--title-lg);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.cell-pseudo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+/* Page title with a status chip beside it. */
+.title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.title-row h1 { margin: 0; }
+
+.card-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-lg);
+}
+
+.panel .details { margin: 0; }
+
+@media (min-width: 40rem) {
+  .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+  .stat {
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas: "tile label value";
+  }
+
+  .stat--lead { grid-column: auto; }
+  .stat__tile { width: 2.5rem; height: 2.5rem; }
+  .stat__tile .icon { width: 1.25rem; height: 1.25rem; }
+  .stat__label { font-size: var(--body-md); }
+  .stat--lead .stat__label { font-size: var(--title-md); }
+  .stat__value { font-size: var(--headline-sm); }
+  .stat--lead .stat__value { font-size: var(--headline-md); }
+}
+
+@media (min-width: 48rem) {
+  .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 56rem) {
+  .filters {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    align-items: end;
+  }
+
+  .filters__search { grid-column: span 4; }
+  .filters__status,
+  .filters__event { grid-column: span 3; }
+  .filters .button { grid-column: span 2; }
 }
 
 /* ---- Public pages (sign-in, sign-up): a centred card between header and footer ---- */

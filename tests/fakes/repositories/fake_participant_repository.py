@@ -4,13 +4,18 @@ from collections.abc import Iterable
 from application.karaoke.ports.repositories.participant_repository import ParticipantRepository
 from domain.karaoke.entities.participant_entity import Participant
 from domain.karaoke.exceptions.participant_exceptions import PseudoTaken
+from domain.karaoke.rules.user_rules import UserStatusFilter, matches_status
 
 
 class FakeParticipantRepository(ParticipantRepository):
-    def __init__(self):
+    """`participations` and `bans` are only needed to filter a user list by status."""
+
+    def __init__(self, participations=None, bans=None):
         self.participants: dict[str, Participant] = {}
         self.hashes: dict[str, str] = {}
         self.admins: set[str] = set()
+        self._participations = participations
+        self._bans = bans
 
     def add_with_password(self, participant: Participant, password_hash: str) -> None:
         key = participant.pseudo.lower()
@@ -35,3 +40,58 @@ class FakeParticipantRepository(ParticipantRepository):
             return False
         self.admins.add(key)
         return True
+
+    def list_page(
+        self,
+        *,
+        status: UserStatusFilter | None,
+        event_id: uuid.UUID | None,
+        search: str,
+        limit: int,
+        offset: int,
+    ) -> list[Participant]:
+        found = self._found(status, event_id, search)
+        return found[offset : offset + limit]
+
+    def count(
+        self, *, status: UserStatusFilter | None, event_id: uuid.UUID | None, search: str
+    ) -> int:
+        return len(self._found(status, event_id, search))
+
+    def is_staff(self, participant_id: uuid.UUID) -> bool:
+        person = self.get_many([participant_id]).get(participant_id)
+        return person is not None and person.pseudo.lower() in self.admins
+
+    def delete(self, participant_id: uuid.UUID) -> None:
+        person = self.get_many([participant_id]).get(participant_id)
+        if person is not None:
+            del self.participants[person.pseudo.lower()]
+            self.admins.discard(person.pseudo.lower())
+
+    def _found(
+        self, status: UserStatusFilter | None, event_id: uuid.UUID | None, search: str
+    ) -> list[Participant]:
+        needle = search.lower()
+        people = [
+            p
+            for p in self.participants.values()
+            if needle in p.pseudo.lower() or needle in p.fullname.lower()
+        ]
+        if status is not None:
+            people = [p for p in people if self._matches(status, event_id, p)]
+        return sorted(people, key=lambda p: (-p.created_at.timestamp(), str(p.id)))
+
+    def _matches(
+        self, status: UserStatusFilter, event_id: uuid.UUID | None, p: Participant
+    ) -> bool:
+        participation = (
+            self._participations.get(event_id, p.id)
+            if event_id is not None and self._participations
+            else None
+        )
+        return matches_status(
+            status,
+            participation=participation,
+            banned_from_event=event_id is not None and self._bans.is_banned_from(p.id, event_id),
+            globally_banned=self._bans.is_globally_banned(p.id),
+        )

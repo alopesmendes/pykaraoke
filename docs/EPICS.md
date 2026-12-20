@@ -106,6 +106,7 @@ The routes are a JSON API, not HTML pages (see [API.md](API.md)).*
 - [ ] `django_assert_num_queries` tests on both overviews
 - [ ] Accessibility pass on modal and toaster
 - [x] Static frontend in `frontend/`: Material 3, French and Japanese, no build step (#43). See `docs/FRONTEND.md`
+- [x] Admin users dashboard: paginated list with search and status filters per event, user detail with per-event placement and ban, global ban, deletion of users (#54)
 - [ ] Learning checklist for the milestone
 
 ---

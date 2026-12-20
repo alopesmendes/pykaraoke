@@ -10,40 +10,65 @@
 </head>
 <body>
   <div class="site">
-    <main class="site-main">
-      <p><a href="events.html" data-i18n="admin.backToEvents">← Toutes les soirées</a></p>
-      <h1 data-i18n="admin.participantTitle">Participant</h1>
+    <main class="site-main admin-page">
+      <a class="back-link" href="participants.html"><span data-icon="arrow-left"></span><span data-i18n="admin.backToUsers">Tous les utilisateurs</span></a>
+      <div class="title-row">
+        <h1 id="title" data-i18n="admin.participantTitle">Participant</h1>
+        <span id="staff-badge" hidden></span>
+      </div>
       <p id="not-found" class="error" role="alert" hidden></p>
       <p id="error" class="error" role="alert" hidden></p>
 
-      <section class="section" aria-labelledby="history-title">
-        <h2 id="history-title" data-i18n="admin.history">Historique</h2>
-        <div class="table-scroll">
+      <div class="card-grid">
+        <section class="panel" aria-labelledby="profile-title">
+          <h2 id="profile-title" data-i18n="admin.profile">Profil</h2>
+          <dl class="details" id="profile"></dl>
+        </section>
+
+        <section class="panel" aria-labelledby="ban-title">
+          <h2 id="ban-title" data-i18n="admin.ban">Bannissement</h2>
+          <p id="global-state"></p>
+          <div><button class="button button--tonal" type="button" id="global-ban"></button></div>
+        </section>
+      </div>
+
+      <section class="section" aria-labelledby="events-title">
+        <h2 id="events-title" data-i18n="admin.userEvents">Soirées de cet utilisateur</h2>
+        <p id="empty" class="hint" hidden data-i18n="admin.noUserEvents">Cet utilisateur n’est lié à aucune soirée.</p>
+        <div class="table-scroll table-card" id="table-wrap">
           <table>
             <thead><tr>
               <th scope="col" data-i18n="admin.fieldTitle">Titre</th>
               <th scope="col" data-i18n="event.starts">Début</th>
-              <th scope="col" data-i18n="admin.placement">Placement</th>
               <th scope="col" data-i18n="event.intent">Je viens</th>
+              <th scope="col" class="col-end" data-i18n="admin.invites">Invités</th>
+              <th scope="col" data-i18n="admin.placement">Placement</th>
+              <th scope="col" data-i18n="admin.ban">Bannissement</th>
             </tr></thead>
             <tbody id="rows"></tbody>
           </table>
         </div>
       </section>
 
-      <section class="section card" aria-labelledby="ban-title">
-        <h2 id="ban-title" data-i18n="admin.ban">Bannissement</h2>
-        <form class="form" id="ban-form">
-          <div class="field">
-            <label for="scope" data-i18n="admin.scope">Portée</label>
-            <select id="scope" name="event_id"></select>
-          </div>
+      <section class="panel" aria-labelledby="delete-title">
+        <div class="stack-tight">
+          <h2 id="delete-title" data-i18n="admin.deleteUserTitle">Suppression</h2>
+          <p class="muted" data-i18n="admin.deleteUserHint">Supprime le compte, ses inscriptions, bannissements, chansons et demandes de duo.</p>
+        </div>
+        <p id="staff-note" hidden data-i18n="admin.staffCannotBeDeleted">Un compte administrateur ne peut pas être supprimé.</p>
+        <div><button class="button button--danger" type="button" id="delete" hidden data-i18n="admin.deleteUser">Supprimer cet utilisateur</button></div>
+      </section>
+
+      <dialog id="delete-dialog" role="alertdialog" aria-labelledby="delete-dialog-title" aria-describedby="delete-dialog-body">
+        <form method="dialog">
+          <h2 id="delete-dialog-title"></h2>
+          <p id="delete-dialog-body" data-i18n="admin.confirmDeleteBody">Ses inscriptions, bannissements, chansons et demandes de duo seront supprimés. Cette action est irréversible.</p>
           <div class="dialog-actions">
-            <button class="button button--tonal" type="submit" name="action" value="unban" data-i18n="admin.unban">Lever le bannissement</button>
-            <button class="button button--filled" type="submit" name="action" value="ban" data-i18n="admin.banSubmit">Bannir</button>
+            <button class="button button--text" value="cancel" data-i18n="common.cancel">Annuler</button>
+            <button class="button button--danger" value="confirm" data-i18n="admin.delete">Supprimer</button>
           </div>
         </form>
-      </section>
+      </dialog>
     </main>
   </div>
   <script type="module" src="../js/pages/admin-participant.js"></script>

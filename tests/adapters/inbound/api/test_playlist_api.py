@@ -323,7 +323,9 @@ def test_playlist_page_past_the_end_is_empty(event, marie):
     assert response.json()["results"] == []
 
 
-@pytest.mark.parametrize("query", [{"page_size": 0}, {"page_size": 51}, {"page": 0}])
+@pytest.mark.parametrize(
+    "query", [{"page_size": 0}, {"page_size": 51}, {"page": 0}, {"page": 10**30}]
+)
 def test_playlist_bad_page_arguments_are_refused(event, marie, query):
     assert marie[0].get(playlist_url(event["id"]), query).status_code == 400
 

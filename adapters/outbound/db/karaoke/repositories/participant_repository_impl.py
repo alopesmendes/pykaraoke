@@ -3,13 +3,18 @@ from collections.abc import Iterable
 
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
+from django.db.models import Exists, OuterRef, Q, QuerySet
 from django.db.models.functions import Lower
 
 from adapters.outbound.db.karaoke.mappers.participant_mapper import to_participant_entity
+from adapters.outbound.db.karaoke.models.ban_model import BanModel
 from adapters.outbound.db.karaoke.models.participant_model import ParticipantModel
+from adapters.outbound.db.karaoke.models.participation_model import ParticipationModel
 from application.karaoke.ports.repositories.participant_repository import ParticipantRepository
 from domain.karaoke.entities.participant_entity import Participant
+from domain.karaoke.entities.participation_entity import Intent, Placement
 from domain.karaoke.exceptions.participant_exceptions import PseudoTaken
+from domain.karaoke.rules.user_rules import UserStatusFilter
 
 
 class ParticipantRepositoryImpl(ParticipantRepository):
@@ -57,3 +62,58 @@ class ParticipantRepositoryImpl(ParticipantRepository):
             return False
         get_user_model().objects.filter(username=str(person.id)).update(is_staff=True)
         return True
+
+    def list_page(
+        self,
+        *,
+        status: UserStatusFilter | None,
+        event_id: uuid.UUID | None,
+        search: str,
+        limit: int,
+        offset: int,
+    ) -> list[Participant]:
+        people = _filtered(status, event_id, search).order_by("-created_at", "id")
+        return [to_participant_entity(row) for row in people[offset : offset + limit]]
+
+    def count(
+        self, *, status: UserStatusFilter | None, event_id: uuid.UUID | None, search: str
+    ) -> int:
+        return _filtered(status, event_id, search).count()
+
+    def is_staff(self, participant_id: uuid.UUID) -> bool:
+        return get_user_model().objects.filter(username=str(participant_id), is_staff=True).exists()
+
+    def delete(self, participant_id: uuid.UUID) -> None:
+        # Participations, bans, songs and duet requests point at the participant with
+        # on_delete=CASCADE, so the database removes them in the same transaction.
+        with transaction.atomic():
+            ParticipantModel.objects.filter(id=participant_id).delete()
+            get_user_model().objects.filter(username=str(participant_id)).delete()
+
+
+def _filtered(
+    status: UserStatusFilter | None, event_id: uuid.UUID | None, search: str
+) -> QuerySet[ParticipantModel]:
+    """The SQL twin of `matches_status`, plus the search. Keep the two in step."""
+    people = ParticipantModel.objects.all()
+    if search:
+        people = people.filter(Q(pseudo__icontains=search) | Q(fullname__icontains=search))
+    if status is None:
+        return people
+
+    bans = BanModel.objects.filter(participant=OuterRef("pk"))
+    if status is UserStatusFilter.GLOBALLY_BANNED:
+        return people.filter(Exists(bans.filter(event__isnull=True)))
+    if event_id is None:
+        return people.none()
+    if status is UserStatusFilter.BANNED_FROM_EVENT:
+        return people.filter(Exists(bans.filter(Q(event__isnull=True) | Q(event_id=event_id))))
+
+    here = ParticipationModel.objects.filter(participant=OuterRef("pk"), event_id=event_id)
+    if status is UserStatusFilter.GOING:
+        here = here.filter(intent=Intent.GOING, placement=Placement.ACCEPTED)
+    elif status is UserStatusFilter.WAITING:
+        here = here.filter(intent=Intent.GOING, placement=Placement.WAITING)
+    else:
+        here = here.filter(intent=Intent.NOT_GOING)
+    return people.filter(Exists(here))

@@ -1,4 +1,5 @@
 import uuid
+from collections.abc import Iterable
 
 from django.db import IntegrityError, transaction
 from django.db.models import Q
@@ -39,3 +40,16 @@ class BanRepositoryImpl(BanRepository):
 
     def delete_for_event(self, event_id: uuid.UUID) -> None:
         BanModel.objects.filter(event_id=event_id).delete()
+
+    def list_for_participants(self, participant_ids: Iterable[uuid.UUID]) -> list[Ban]:
+        rows = BanModel.objects.filter(participant_id__in=list(participant_ids))
+        return [
+            Ban(participant_id=row.participant_id, event_id=row.event_id, created_at=row.created_at)
+            for row in rows
+        ]
+
+    def list_all(self) -> list[Ban]:
+        return [
+            Ban(participant_id=row.participant_id, event_id=row.event_id, created_at=row.created_at)
+            for row in BanModel.objects.all()
+        ]

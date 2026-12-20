@@ -1,0 +1,165 @@
+// Admin: a row of count cards, then every user a page at a time, with a search and a status filter for one event.
+// The server filters and counts; this page only asks and shows.
+import { api } from '../api.js';
+import { boot } from '../ui/layout.js';
+import { refuseNonStaff, adminErrorMessage, showMessage } from '../ui/feedback.js';
+import { el, statusChip } from '../ui/dom.js';
+import { icon } from '../icons.js';
+import { formatDate } from '../ui/format.js';
+import { closestEvent } from '../ui/event-defaults.js';
+import { t } from '../i18n.js';
+
+const PAGE_SIZE = 20;
+const STATUSES = [
+  ['', 'admin.statusAll'],
+  ['going', 'admin.statusGoing'],
+  ['not_going', 'admin.statusNotGoing'],
+  ['waiting', 'admin.statusWaiting'],
+  ['banned_from_event', 'admin.statusBannedFromEvent'],
+  ['globally_banned', 'admin.statusGloballyBanned'],
+];
+
+const error = document.getElementById('error');
+const form = document.getElementById('filters');
+const statusSelect = document.getElementById('status');
+const eventSelect = document.getElementById('event');
+let page = 1;
+
+// Only a hint for the form: the event matters for every status but "all" and "banned from the site".
+function syncEventSelect() {
+  eventSelect.disabled = ['', 'globally_banned'].includes(statusSelect.value);
+}
+
+function cell(content, className) {
+  const td = document.createElement('td');
+  td.append(content);
+  if (className) td.className = className;
+  return td;
+}
+
+function row(user) {
+  const tr = document.createElement('tr');
+  const name = el('div', 'cell-pseudo', el('span', 'cell-strong', user.pseudo));
+  if (user.is_globally_banned) {
+    name.append(statusChip('refused', 'cancel', t('admin.bannedGlobally')));
+  }
+  const link = document.createElement('a');
+  link.className = 'button button--text';
+  link.href = `participant.html?id=${encodeURIComponent(user.id)}`;
+  link.textContent = t('admin.details');
+  tr.append(
+    cell(name),
+    cell(user.fullname),
+    cell(String(user.karaoke_count), 'counter col-end'),
+    cell(formatDate(user.created_at)),
+    cell(link, 'col-end'),
+  );
+  return tr;
+}
+
+function query() {
+  const params = new URLSearchParams({ page, page_size: PAGE_SIZE });
+  const search = document.getElementById('search').value.trim();
+  if (search) params.set('search', search);
+  if (statusSelect.value) params.set('status', statusSelect.value);
+  if (!eventSelect.disabled && eventSelect.value) params.set('event_id', eventSelect.value);
+  return params;
+}
+
+async function load() {
+  showMessage(error, '');
+  try {
+    const data = await api(`/api/admin/participants/?${query()}`);
+    const pages = Math.max(1, Math.ceil(data.count / PAGE_SIZE));
+    document.getElementById('rows').replaceChildren(...data.results.map(row));
+    document.getElementById('users-title').textContent = t('admin.totalUsers', { count: data.count });
+    document.getElementById('empty').hidden = data.results.length > 0;
+    document.getElementById('table-wrap').hidden = data.results.length === 0;
+    document.getElementById('page-info').textContent = t('playlist.pageInfo', { page, pages });
+    document.getElementById('prev').disabled = page <= 1;
+    document.getElementById('next').disabled = page >= pages;
+  } catch (err) {
+    showMessage(error, adminErrorMessage(err));
+  }
+}
+
+// One card per count, in this order: a label key, an icon, a tone for the icon tile, and how to read the
+// figure from the API answer. The first card is the large one.
+const DASHBOARD_CARDS = [
+  ['admin.dashUsers', 'group', 'primary', (d) => d.users],
+  ['admin.dashGloballyBanned', 'block', 'error', (d) => d.globally_banned_users],
+  ['admin.dashOpenEvents', 'calendar-check', 'primary', (d) => d.open_events],
+  ['admin.dashClosedEvents', 'calendar-x', 'secondary', (d) => d.closed_events],
+  ['admin.dashGoing', 'check-circle', 'primary', (d) => d.signups.going],
+  ['admin.dashWaiting', 'clock', 'tertiary', (d) => d.signups.waiting],
+  ['admin.dashNotGoing', 'user-x', 'secondary', (d) => d.signups.not_going],
+  ['admin.dashRefused', 'cancel', 'error', (d) => d.signups.refused],
+  ['admin.dashEventBans', 'gavel', 'error', (d) => d.event_bans],
+];
+
+function dashboardCard([key, iconName, tone, get], data, index) {
+  const tile = el('span', 'stat__tile', icon(iconName));
+  tile.dataset.tone = tone;
+  const label = el('span', 'stat__label', t(key));
+  const value = el('span', 'stat__value', String(get(data)));
+  return el('li', index === 0 ? 'stat stat--lead' : 'stat', tile, label, value);
+}
+
+async function loadDashboard() {
+  try {
+    const data = await api('/api/admin/dashboard/');
+    document.getElementById('stats').replaceChildren(
+      ...DASHBOARD_CARDS.map((card, index) => dashboardCard(card, data, index)),
+    );
+  } catch (err) {
+    showMessage(error, adminErrorMessage(err));
+  }
+}
+
+function fill(select, options) {
+  select.replaceChildren(...options.map(([value, label]) => new Option(label, value)));
+}
+
+async function setupFilters() {
+  fill(statusSelect, STATUSES.map(([value, key]) => [value, t(key)]));
+  const events = await api('/api/admin/events/');
+  if (events.length === 0) {
+    fill(eventSelect, [['', t('admin.noEvents')]]);
+  } else {
+    fill(eventSelect, events.map((e) => [e.id, `${e.title} · ${formatDate(e.starts_at)}`]));
+    eventSelect.value = closestEvent(events).id;
+  }
+  syncEventSelect();
+}
+
+form.addEventListener('submit', (event) => {
+  event.preventDefault();
+  page = 1;
+  load();
+});
+for (const select of [statusSelect, eventSelect]) {
+  select.addEventListener('change', () => {
+    syncEventSelect();
+    page = 1;
+    load();
+  });
+}
+document.getElementById('prev').addEventListener('click', () => {
+  page -= 1;
+  load();
+});
+document.getElementById('next').addEventListener('click', () => {
+  page += 1;
+  load();
+});
+
+const profile = await boot();
+if (profile && !refuseNonStaff(profile)) {
+  await loadDashboard();
+  try {
+    await setupFilters();
+  } catch (err) {
+    showMessage(error, adminErrorMessage(err));
+  }
+  await load();
+}

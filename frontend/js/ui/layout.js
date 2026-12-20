@@ -53,7 +53,10 @@ function navItems(isStaff) {
     { href: pageUrl('events.html'), key: 'nav.events', icon: 'calendar' },
     { href: pageUrl('history.html'), key: 'nav.history', icon: 'history' },
   ];
-  if (isStaff) items.push({ href: pageUrl('admin/events.html'), key: 'nav.admin', icon: 'group' });
+  if (isStaff) {
+    items.push({ href: pageUrl('admin/events.html'), key: 'nav.admin', icon: 'group' });
+    items.push({ href: pageUrl('admin/participants.html'), key: 'nav.adminUsers', icon: 'user' });
+  }
   return items;
 }
 

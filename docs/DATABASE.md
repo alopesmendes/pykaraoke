@@ -218,6 +218,26 @@ Constraints:
 | `SongModel` rows                | until the owner stops going, or the event is deleted | withdrawal, event delete | kept |
 | `DuetRequestModel` rows         | until its song goes, or the event is deleted | withdrawal, event delete   | kept              |
 
+### Deleting a participant
+
+An admin can delete a participant for good (`DELETE /api/admin/participants/<id>/`, see
+[API.md](API.md)). No table or column was added: the deletion relies on `on_delete=CASCADE`.
+
+| Removed row                                   | Through                                              |
+|-----------------------------------------------|------------------------------------------------------|
+| The `ParticipantModel` row and its auth user  | deleted directly                                     |
+| Their `ParticipationModel` rows               | cascade from the participant                         |
+| Their `BanModel` rows, global and per event   | cascade from the participant                         |
+| Their `SongModel` rows                        | cascade from the participant                         |
+| `DuetRequestModel` rows on those songs        | cascade from the song                                |
+| `DuetRequestModel` rows they made             | cascade from the requester                           |
+
+- It runs in one transaction, so a failure leaves everything in place.
+- Seats freed this way promote nobody from the waiting list, like the admin placement override.
+- Refresh tokens are revoked before the delete.
+- The delete removes `pseudo` and `fullname` with the row. Until the purge command exists, it is the only
+  way a name leaves the database.
+
 The purge is a management command run on a schedule. Adding a PII field without adding it to the
 purge is a security finding. See [SECURITY.md](SECURITY.md).
 

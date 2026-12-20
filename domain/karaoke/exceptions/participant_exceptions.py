@@ -15,3 +15,15 @@ class InvalidCredentials(KaraokeError):
 
 class ParticipantNotFound(KaraokeError):
     """The token names a participant who no longer exists."""
+
+
+class UserNotFound(KaraokeError):
+    """No participant has this id. Raised for an admin looking a user up."""
+
+
+class CannotDeleteSelf(KaraokeError):
+    """An admin cannot delete their own account."""
+
+
+class CannotDeleteStaff(KaraokeError):
+    """An admin account cannot be deleted. Remove the role on the server first."""

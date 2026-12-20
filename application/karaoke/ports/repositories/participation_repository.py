@@ -1,5 +1,6 @@
 import uuid
 from abc import ABC, abstractmethod
+from collections.abc import Iterable
 from datetime import datetime
 
 from domain.karaoke.entities.participation_entity import Participation
@@ -37,3 +38,10 @@ class ParticipationRepository(ABC):
     @abstractmethod
     def last_before(self, participant_id: uuid.UUID, starts_at: datetime) -> Participation | None:
         """Return the participation in the latest event starting before `starts_at`, or None."""
+
+    @abstractmethod
+    def count_karaokes(self, participant_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, int]:
+        """Return how many karaokes each participant is going to, in one query.
+
+        A karaoke counts when `counts_as_karaoke` says so. Participants with none are left out.
+        """

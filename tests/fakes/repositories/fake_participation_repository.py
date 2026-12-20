@@ -1,8 +1,10 @@
 import uuid
+from collections.abc import Iterable
 from datetime import datetime
 
 from application.karaoke.ports.repositories.participation_repository import ParticipationRepository
 from domain.karaoke.entities.participation_entity import Participation
+from domain.karaoke.rules.user_rules import counts_as_karaoke
 from tests.fakes.repositories.fake_event_repository import FakeEventRepository
 
 
@@ -43,3 +45,11 @@ class FakeParticipationRepository(ParticipationRepository):
         if not earlier:
             return None
         return max(earlier, key=lambda pair: pair[0])[1]
+
+    def count_karaokes(self, participant_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, int]:
+        wanted = set(participant_ids)
+        counts: dict[uuid.UUID, int] = {}
+        for p in self.rows.values():
+            if p.participant_id in wanted and counts_as_karaoke(p):
+                counts[p.participant_id] = counts.get(p.participant_id, 0) + 1
+        return counts
