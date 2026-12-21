@@ -10,7 +10,7 @@ class PseudoTaken(KaraokeError):
 
 
 class InvalidValidationCode(KaraokeError):
-    """A validation code is wrong: its typed format, or a stored field that breaks its rule."""
+    """The validation code is invalid (length)."""
 
 
 class InvalidCredentials(KaraokeError):
