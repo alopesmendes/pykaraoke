@@ -1,6 +1,10 @@
 import re
 
-from domain.karaoke.exceptions.participant_exceptions import InvalidEmail, InvalidPhoneNumber
+from domain.karaoke.exceptions.participant_exceptions import (
+    InvalidEmail,
+    InvalidPhoneNumber,
+    InvalidValidationCode,
+)
 
 EMAIL_MAX_LENGTH = 254
 
@@ -13,6 +17,9 @@ FRENCH_MOBILE_PATTERN = re.compile(r"(?:0|\+33)([67][0-9]{8})")
 
 # The spaces, dots and dashes people type between digits. Removed before matching.
 SEPARATORS = re.compile(r"[\s.\-]")
+
+# A typed code: exactly six ASCII digits. [0-9] rather than \d, which also matches other scripts.
+CODE_PATTERN = re.compile(r"[0-9]{6}")
 
 
 def check_email(email) -> None:
@@ -29,3 +36,8 @@ def normalise_phone_number(raw: str) -> str:
     if match is None:
         raise InvalidPhoneNumber()
     return f"+33{match.group(1)}"
+
+
+def check_code_format(code: str) -> None:
+    if CODE_PATTERN.fullmatch(code) is None:
+        raise InvalidValidationCode()
