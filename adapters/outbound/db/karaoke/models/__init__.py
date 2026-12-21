@@ -6,6 +6,7 @@ from adapters.outbound.db.karaoke.models.event_model import EventModel
 from adapters.outbound.db.karaoke.models.participant_model import ParticipantModel
 from adapters.outbound.db.karaoke.models.participation_model import ParticipationModel
 from adapters.outbound.db.karaoke.models.song_model import SongModel
+from adapters.outbound.db.karaoke.models.verification_code_model import VerificationCodeModel
 
 __all__ = [
     "ParticipantModel",
@@ -14,4 +15,5 @@ __all__ = [
     "BanModel",
     "SongModel",
     "DuetRequestModel",
+    "VerificationCodeModel",
 ]

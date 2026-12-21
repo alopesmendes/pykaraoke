@@ -11,6 +11,7 @@ class ParticipantModel(models.Model):
     fullname = models.CharField(max_length=FULLNAME_MAX_LENGTH)
     pseudo = models.CharField(max_length=PSEUDO_MAX_LENGTH)
     created_at = models.DateTimeField()
+    verified_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         constraints = [models.UniqueConstraint(Lower("pseudo"), name="unique_pseudo_ci")]
