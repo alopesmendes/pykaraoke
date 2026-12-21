@@ -9,6 +9,10 @@ class PseudoTaken(KaraokeError):
     """Another participant already uses this pseudo."""
 
 
+class InvalidValidationCode(KaraokeError):
+    """The validation code is invalid (length)."""
+
+
 class InvalidCredentials(KaraokeError):
     """Pseudo or password is wrong. Never says which."""
 
@@ -27,3 +31,11 @@ class CannotDeleteSelf(KaraokeError):
 
 class CannotDeleteStaff(KaraokeError):
     """An admin account cannot be deleted. Remove the role on the server first."""
+
+
+class InvalidEmail(KaraokeError):
+    """An email address is not valid."""
+
+
+class InvalidPhoneNumber(KaraokeError):
+    """A phone number is not valid."""
