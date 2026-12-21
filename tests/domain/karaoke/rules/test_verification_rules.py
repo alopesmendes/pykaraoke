@@ -1,7 +1,15 @@
 import pytest
 
-from domain.karaoke.exceptions.participant_exceptions import InvalidEmail, InvalidPhoneNumber
-from domain.karaoke.rules.verification_rules import check_email, normalise_phone_number
+from domain.karaoke.exceptions.participant_exceptions import (
+    InvalidEmail,
+    InvalidPhoneNumber,
+    InvalidValidationCode,
+)
+from domain.karaoke.rules.verification_rules import (
+    check_code_format,
+    check_email,
+    normalise_phone_number,
+)
 
 
 @pytest.mark.parametrize("email", ["marie@example.com", "a.b+tag@sub.example.fr"])
@@ -56,3 +64,17 @@ def test_normalise_phone_number_accepts_a_french_mobile(raw: str, expected: str)
 def test_normalise_phone_number_refuses_anything_else(raw: str) -> None:
     with pytest.raises(InvalidPhoneNumber):
         normalise_phone_number(raw)
+
+
+@pytest.mark.parametrize("code", ["000000", "123456", "907314"])
+def test_check_code_format_accepts_six_digits(code: str) -> None:
+    check_code_format(code)
+
+
+@pytest.mark.parametrize(
+    "code",
+    ["", "12345", "1234567", "12 456", "12a456", "123456\n", "١٢٣٤٥٦"],
+)
+def test_check_code_format_refuses_anything_else(code: str) -> None:
+    with pytest.raises(InvalidValidationCode):
+        check_code_format(code)
