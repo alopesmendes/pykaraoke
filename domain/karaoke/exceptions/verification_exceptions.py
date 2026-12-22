@@ -1,0 +1,23 @@
+from datetime import datetime
+
+from domain.karaoke.exceptions.base_exceptions import KaraokeError
+
+
+class AlreadyVerified(KaraokeError):
+    """The account is already verified, so there is no code to send."""
+
+
+class NoResendLeft(KaraokeError):
+    """The first code and its three re-sends are used up. Only an admin can verify the account."""
+
+
+class CodeTooSoon(KaraokeError):
+    """A code was sent less than a minute ago. `retry_at` is the earliest the next one may go"""
+
+    def __init__(self, retry_at: datetime) -> None:
+        super().__init__(retry_at)
+        self.retry_at = retry_at
+
+
+class SiteLimitReached(KaraokeError):
+    """Too many codes went out today for the whole site. Try again later, or ask an admin."""

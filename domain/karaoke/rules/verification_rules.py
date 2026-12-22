@@ -1,9 +1,18 @@
 import re
+import secrets
+from datetime import timedelta
 
+from domain.karaoke.entities.verification_channel_entity import VerificationChannel
+from domain.karaoke.entities.verification_code_entity import VerificationCode
 from domain.karaoke.exceptions.participant_exceptions import (
     InvalidEmail,
     InvalidPhoneNumber,
     InvalidValidationCode,
+)
+from domain.karaoke.exceptions.verification_exceptions import (
+    CodeTooSoon,
+    NoResendLeft,
+    SiteLimitReached,
 )
 
 EMAIL_MAX_LENGTH = 254
@@ -20,6 +29,12 @@ SEPARATORS = re.compile(r"[\s.\-]")
 
 # A typed code: exactly six ASCII digits. [0-9] rather than \d, which also matches other scripts.
 CODE_PATTERN = re.compile(r"[0-9]{6}")
+
+CODE_LIFETIME = timedelta(minutes=10)
+RESEND_WAIT = timedelta(seconds=60)
+MAX_CODES = 4  # the first code and three re-sends
+SITE_WINDOW = timedelta(hours=24)
+SITE_DAILY_LIMITS = {VerificationChannel.EMAIL: 100, VerificationChannel.SMS: 20}
 
 
 def check_email(email) -> None:
@@ -41,3 +56,19 @@ def normalise_phone_number(raw: str) -> str:
 def check_code_format(code: str) -> None:
     if CODE_PATTERN.fullmatch(code) is None:
         raise InvalidValidationCode()
+
+
+def new_code() -> str:
+    return f"{secrets.randbelow(1_000_000):06d}"
+
+
+def check_can_issue(
+    issued: list[VerificationCode], *, channel: VerificationChannel, now, sent_today: int
+) -> None:
+    """`ìssued` holds every code of the participant, oldest first."""
+    if len(issued) >= MAX_CODES:
+        raise NoResendLeft()
+    if issued and now < issued[-1].sent_at + RESEND_WAIT:
+        raise CodeTooSoon(issued[-1].sent_at + RESEND_WAIT)
+    if sent_today >= SITE_DAILY_LIMITS[channel]:
+        raise SiteLimitReached()
