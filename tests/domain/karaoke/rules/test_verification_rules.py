@@ -8,6 +8,7 @@ from domain.karaoke.exceptions.participant_exceptions import (
 from domain.karaoke.rules.verification_rules import (
     check_code_format,
     check_email,
+    new_code,
     normalise_phone_number,
 )
 
@@ -78,3 +79,8 @@ def test_check_code_format_accepts_six_digits(code: str) -> None:
 def test_check_code_format_refuses_anything_else(code: str) -> None:
     with pytest.raises(InvalidValidationCode):
         check_code_format(code)
+
+
+def test_new_code_is_always_six_digits():
+    for _ in range(200):
+        check_code_format(new_code())
