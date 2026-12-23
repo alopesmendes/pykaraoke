@@ -51,7 +51,7 @@ def marie(participants):
 
 @pytest.fixture
 def send(participants, codes, hasher):
-    use_case = IssueCodeUseCase(participants, codes, hasher)
+    use_case = IssueCodeUseCase(participants, codes, hasher, [VerificationChannel.EMAIL])
 
     def _send(person, *, now=NOW):
         return use_case.execute(

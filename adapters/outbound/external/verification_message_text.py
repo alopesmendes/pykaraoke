@@ -32,7 +32,7 @@ class EmailText:
     body: str
 
 
-def _pick(table: dict, language: str):
+def _pick(table: dict[str, tuple[str, str]], language: str) -> tuple[str, str]:
     # "ja-JP" and "JA" both mean "ja". An unknown language gets French.
     return table.get(language.split("-")[0].lower(), table[DEFAULT_LANGUAGE])
 

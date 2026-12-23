@@ -3,6 +3,10 @@ from datetime import datetime
 from domain.karaoke.exceptions.base_exceptions import KaraokeError
 
 
+class InvalidVerificationCode(KaraokeError):
+    """A stored code breaks an invariant of the entity. Corrupt data, not a typed code."""
+
+
 class AlreadyVerified(KaraokeError):
     """The account is already verified, so there is no code to send."""
 

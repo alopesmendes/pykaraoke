@@ -26,7 +26,8 @@ def email_keys(settings):
 
 def test_in_production_with_no_keys_email_is_off_and_does_not_fall_back_to_the_console():
     assert available_channels() == []
-    assert verification_code_sender(EMAIL) is None
+    with pytest.raises(ValueError):
+        verification_code_sender(EMAIL)
 
 
 @pytest.mark.usefixtures("email_keys")
@@ -41,7 +42,8 @@ def test_email_stays_off_when_the_key_or_the_sender_is_missing(settings, missing
     setattr(settings, missing, "")
 
     assert available_channels() == []
-    assert verification_code_sender(EMAIL) is None
+    with pytest.raises(ValueError):
+        verification_code_sender(EMAIL)
 
 
 def test_with_debug_on_email_falls_back_to_django_mail(settings):
@@ -64,4 +66,5 @@ def test_sms_is_not_offered_yet(settings, debug):
     settings.DEBUG = debug
 
     assert SMS not in available_channels()
-    assert verification_code_sender(SMS) is None
+    with pytest.raises(ValueError):
+        verification_code_sender(SMS)

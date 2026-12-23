@@ -1,3 +1,4 @@
+from http.client import BadStatusLine, LineTooLong
 from urllib.error import URLError
 
 import pytest
@@ -42,7 +43,10 @@ def test_the_body_is_a_plain_text_email_to_one_person():
     assert "htmlContent" not in body
 
 
-@pytest.mark.parametrize("failure", [TimeoutError(), URLError("down"), OSError("reset")])
+@pytest.mark.parametrize(
+    "failure",
+    [TimeoutError(), URLError("down"), OSError("reset"), BadStatusLine("x"), LineTooLong("x")],
+)
 def test_a_provider_failure_becomes_code_not_sent_without_the_contact(failure):
     with pytest.raises(CodeNotSent) as refused:
         sender(FakePostJson(failure)).send(CONTACT, CODE, "fr")

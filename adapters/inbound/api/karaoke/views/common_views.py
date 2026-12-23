@@ -43,7 +43,11 @@ NO_STORE = {"Cache-Control": "no-store"}
 
 
 def refusal(exc: KaraokeError) -> Response:
-    """Turn a domain refusal into the status and message the API promises."""
+    """Turn a domain refusal into the status and message the API promises.
+
+    Verification refusals also carry a `code` and sometimes `Retry-After`, so verification_views.py
+    keeps its own table. Route a new verification exception there.
+    """
     status_code, message = {
         EventNotFound: (status.HTTP_404_NOT_FOUND, _("Not found")),
         ParticipantNotFound: (status.HTTP_401_UNAUTHORIZED, _("Sign in again")),

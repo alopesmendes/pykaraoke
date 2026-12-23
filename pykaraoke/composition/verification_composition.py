@@ -25,7 +25,6 @@ from application.karaoke.use_cases.accounts.issue_code_use_case import IssueCode
 from application.karaoke.use_cases.accounts.send_code_use_case import SendCodeUseCase
 from application.karaoke.use_cases.accounts.validate_account_use_case import ValidateAccountUseCase
 from domain.karaoke.entities.verification_channel_entity import VerificationChannel
-from domain.karaoke.exceptions.verification_exceptions import ChannelUnavailable
 from pykaraoke.composition import adapter_factories
 from pykaraoke.composition.adapter_factories import (
     participant_repository,
@@ -41,16 +40,15 @@ def issue_code(command: IssueCodeCommand, language: str) -> IssuedCode:
     The send stays outside the transaction, so a slow provider holds no database lock. If it
     fails, the row stays: a timeout may have delivered the code, and the limits count it.
     """
-    # A channel that is off is refused before anything is saved, so no re-send is used up.
-    sender = verification_code_sender(command.channel)
-    if sender is None:
-        raise ChannelUnavailable()
     # The transaction is what lets the use case lock the participant row.
     with transaction.atomic():
         issued = IssueCodeUseCase(
-            participant_repository(), verification_code_repository(), password_hasher()
+            participant_repository(),
+            verification_code_repository(),
+            password_hasher(),
+            available_channels(),
         ).execute(command)
-    SendCodeUseCase(sender).execute(
+    SendCodeUseCase(verification_code_sender(command.channel)).execute(
         SendCodeCommand(contact=issued.contact, code=issued.code, language=language)
     )
     return issued

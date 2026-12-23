@@ -16,6 +16,7 @@ from domain.karaoke.exceptions.participant_exceptions import (
 )
 from domain.karaoke.exceptions.verification_exceptions import (
     AlreadyVerified,
+    ChannelUnavailable,
     CodeTooSoon,
     NoResendLeft,
     SiteLimitReached,
@@ -40,8 +41,18 @@ def marie(participants):
     return person
 
 
-def issue(participants, codes, hasher, person, *, channel=EMAIL, contact=EMAIL_CONTACT, now=NOW):
-    return IssueCodeUseCase(participants, codes, hasher).execute(
+def issue(
+    participants,
+    codes,
+    hasher,
+    person,
+    *,
+    channel=EMAIL,
+    contact=EMAIL_CONTACT,
+    now=NOW,
+    channels=(EMAIL, SMS),
+):
+    return IssueCodeUseCase(participants, codes, hasher, channels).execute(
         IssueCodeCommand(participant_id=person.id, channel=channel, contact=contact, now=now)
     )
 
@@ -186,3 +197,21 @@ def test_codes_older_than_a_day_do_not_count_towards_the_site_limit(
     issue(participants, codes, hasher, marie, channel=SMS, contact=SMS_CONTACT)
 
     assert len(codes.rows) == 21
+
+
+def test_a_channel_that_is_off_is_refused_before_anything_is_saved(
+    participants, codes, hasher, marie
+):
+    with pytest.raises(ChannelUnavailable):
+        issue(participants, codes, hasher, marie, channels=())
+
+    assert codes.list_for(marie.id) == []
+
+
+def test_only_the_listed_channels_are_open(participants, codes, hasher, marie):
+    with pytest.raises(ChannelUnavailable):
+        issue(
+            participants, codes, hasher, marie, channel=SMS, contact=SMS_CONTACT, channels=(EMAIL,)
+        )
+
+    assert issue(participants, codes, hasher, marie, channels=(EMAIL,)).channel is EMAIL

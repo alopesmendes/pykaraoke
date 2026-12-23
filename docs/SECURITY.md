@@ -182,7 +182,8 @@ The verification code goes out through one more call:
 - Brevo's HTTPS API, `api.brevo.com`, with the email address, the code and the sender. It is the one call
   that sends personal data (the address) outside the site, and only once per code.
 - The URL is fixed in code, never typed by a person. The timeout is 5 seconds. Any answer other than 2xx
-  is a failure, and the answer body is never read or kept, because it could echo the address.
+  is a failure, a redirect included, so the API key is never sent to another host. The answer body
+  is never read or kept, because it could echo the address.
 - A failure counts as a code sent (a timeout may have delivered it) and answers 503 `code_not_sent`
   without the address in the message.
 - Render's free plan blocks SMTP (ports 25, 465, 587), so Django's SMTP backend cannot send in production.
@@ -240,8 +241,15 @@ What exists today:
   Known gaps of the verification step:
 
   - Issuing a code locks the participant row first, so two simultaneous requests cannot both pass the
-    4-code limit. The lock does nothing on SQLite, and has never run on Postgres. The race test is
-    skipped on SQLite, so run it against Postgres before relying on it.
+    4-code limit. The lock does nothing on SQLite and has never run on Postgres. The only race test
+    covers confirming (`count_try`), and it is skipped on SQLite. No test runs two simultaneous
+    `issue_code` calls, so write one and run both against Postgres before relying on the lock.
+  - The site-wide count (100 emails a day) is not under a shared lock. Simultaneous requests from
+    several accounts can each see 99 and pass the limit by the number of requests.
+  - Sign-up has no limit, so a script can make accounts and ask for one code each, using up the 100
+    emails a day. Real friends are then blocked until an admin validates them, and the site's Brevo
+    sender emails the addresses the script chose, with a fixed text. The per-IP limit above is the
+    fix, and a per-recipient limit would need a keyed hash of the address, which is personal data.
   - The 403 `account_unverified` answer has no `Cache-Control: no-store`, unlike the verification routes.
   - Every participant request makes one extra database query, to read `verified_at`.
   - There is no limit per IP address or per recipient. The site-wide limit is the only bound on someone

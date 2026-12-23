@@ -37,7 +37,7 @@ SITE_WINDOW = timedelta(hours=24)
 SITE_DAILY_LIMITS = {VerificationChannel.EMAIL: 100, VerificationChannel.SMS: 20}
 
 
-def check_email(email) -> None:
+def check_email(email: str) -> None:
     if len(email) > EMAIL_MAX_LENGTH:
         raise InvalidEmail("email is too long")
     if EMAIL_PATTERN.fullmatch(email) is None:
@@ -63,9 +63,9 @@ def new_code() -> str:
 
 
 def check_can_issue(
-    issued: list[VerificationCode], *, channel: VerificationChannel, now, sent_today: int
+    issued: list[VerificationCode], *, channel: VerificationChannel, now: datetime, sent_today: int
 ) -> None:
-    """`ìssued` holds every code of the participant, oldest first."""
+    """`issued` holds every code of the participant, oldest first."""
     if len(issued) >= MAX_CODES:
         raise NoResendLeft()
     if issued and now < issued[-1].sent_at + RESEND_WAIT:

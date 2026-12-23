@@ -5,7 +5,7 @@ import pytest
 
 from domain.karaoke.entities.verification_channel_entity import VerificationChannel
 from domain.karaoke.entities.verification_code_entity import MAX_FAILED_TRIES, VerificationCode
-from domain.karaoke.exceptions.participant_exceptions import InvalidValidationCode
+from domain.karaoke.exceptions.verification_exceptions import InvalidVerificationCode
 
 SENT_AT = datetime(2027, 1, 1, 12, 0, tzinfo=UTC)
 
@@ -48,12 +48,12 @@ def test_code_keeps_its_channel_and_hash():
     ids=["empty hash", "negative tries", "naive sent_at"],
 )
 def test_code_refuses_an_impossible_state(broken):
-    with pytest.raises(InvalidValidationCode):
+    with pytest.raises(InvalidVerificationCode):
         code(**broken)
 
 
 def test_code_accepts_up_to_the_try_limit_and_no_more():
     assert code(failed_tries=MAX_FAILED_TRIES).failed_tries == MAX_FAILED_TRIES
 
-    with pytest.raises(InvalidValidationCode):
+    with pytest.raises(InvalidVerificationCode):
         code(failed_tries=MAX_FAILED_TRIES + 1)

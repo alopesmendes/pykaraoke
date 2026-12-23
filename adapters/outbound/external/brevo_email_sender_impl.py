@@ -3,6 +3,8 @@
 The sender address must be a verified sender in the Brevo account.
 """
 
+from http.client import HTTPException
+
 from adapters.outbound.external.json_post import PostJson, post_json
 from adapters.outbound.external.verification_message_text import SITE, email_text
 from application.karaoke.ports.gateways.verification_code_sender import VerificationCodeSender
@@ -37,6 +39,6 @@ class BrevoEmailSenderImpl(VerificationCodeSender):
                     "textContent": text.body,
                 },
             )
-        except (OSError, ValueError) as exc:
+        except (OSError, ValueError, HTTPException) as exc:
             # The message never holds the contact or the code.
             raise CodeNotSent("the email provider did not take the code") from exc

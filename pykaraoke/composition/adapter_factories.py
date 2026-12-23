@@ -91,14 +91,14 @@ def available_channels() -> list[VerificationChannel]:
     return [VerificationChannel.EMAIL] if _email_configured() or settings.DEBUG else []
 
 
-def verification_code_sender(channel: VerificationChannel) -> VerificationCodeSender | None:
-    """The sender for this channel, or None when the channel is off.
+def verification_code_sender(channel: VerificationChannel) -> VerificationCodeSender:
+    """The sender for a channel that `available_channels()` lists. Any other channel is a bug.
 
     The Django mail sender is for development. With DEBUG off it is never returned: the console
     mail backend would write the code and the address to the logs.
     """
     if channel not in available_channels():
-        return None
+        raise ValueError(f"the {channel.value} channel is off")
     if _email_configured():
         return BrevoEmailSenderImpl(
             api_key=settings.BREVO_API_KEY, sender_email=settings.EMAIL_FROM
