@@ -8,4 +8,5 @@ def to_participant_entity(row: ParticipantModel) -> Participant:
         fullname=row.fullname,
         pseudo=row.pseudo,
         created_at=row.created_at,
+        verified_at=row.verified_at,
     )

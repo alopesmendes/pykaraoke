@@ -18,3 +18,15 @@ class VerificationCodeRepository(ABC):
     @abstractmethod
     def count_sent_since(self, channel: VerificationChannel, since: datetime) -> int:
         """Count the codes sent on this channel since `since`, for every participant."""
+
+    @abstractmethod
+    def count_try(self, code: VerificationCode, *, limit: int) -> bool:
+        """Count one try against this code, if it has had fewer than `limit` so far.
+
+        Return False and change nothing when the limit is reached. The check and the count are
+        one step, so callers running at the same time share `limit` tries between them.
+        """
+
+    @abstractmethod
+    def delete_verified_before(self, before: datetime) -> None:
+        """Delete the codes sent before `before` that belong to verified accounts."""

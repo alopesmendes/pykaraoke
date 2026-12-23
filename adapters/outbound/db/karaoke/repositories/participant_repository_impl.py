@@ -1,5 +1,6 @@
 import uuid
 from collections.abc import Iterable
+from datetime import datetime
 
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
@@ -79,6 +80,12 @@ class ParticipantRepositoryImpl(ParticipantRepository):
         self, *, status: UserStatusFilter | None, event_id: uuid.UUID | None, search: str
     ) -> int:
         return _filtered(status, event_id, search).count()
+
+    def mark_verified(self, participant_id: uuid.UUID, verified_at: datetime) -> None:
+        # The filter keeps the first date: a second call finds no row to update.
+        ParticipantModel.objects.filter(id=participant_id, verified_at__isnull=True).update(
+            verified_at=verified_at
+        )
 
     def is_staff(self, participant_id: uuid.UUID) -> bool:
         return get_user_model().objects.filter(username=str(participant_id), is_staff=True).exists()

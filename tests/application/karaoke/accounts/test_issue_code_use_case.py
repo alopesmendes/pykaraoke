@@ -20,9 +20,6 @@ from domain.karaoke.exceptions.verification_exceptions import (
     NoResendLeft,
     SiteLimitReached,
 )
-from tests.fakes.repositories.fake_verification_code_repository import (
-    FakeVerificationCodeRepository,
-)
 
 NOW = datetime(2027, 1, 1, 12, 0, tzinfo=UTC)
 EMAIL = VerificationChannel.EMAIL
@@ -34,11 +31,6 @@ SMS_CONTACT = "06 12 34 56 78"
 @pytest.fixture(autouse=True)
 def fixed_code(monkeypatch):
     monkeypatch.setattr(issue_code_use_case, "new_code", lambda: "123456")
-
-
-@pytest.fixture
-def codes():
-    return FakeVerificationCodeRepository()
 
 
 @pytest.fixture

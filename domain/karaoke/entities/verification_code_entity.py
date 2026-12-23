@@ -5,7 +5,8 @@ from datetime import datetime
 from domain.karaoke.entities.verification_channel_entity import VerificationChannel
 from domain.karaoke.exceptions.participant_exceptions import InvalidValidationCode
 
-MAX_FAILED_TRIES = 3
+# The most tries one code allows. The use case and the repository count against it.
+MAX_FAILED_TRIES = 5
 
 
 @dataclass(frozen=True)

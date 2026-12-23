@@ -1,5 +1,7 @@
 import uuid
 from collections.abc import Iterable
+from dataclasses import replace
+from datetime import datetime
 
 from application.karaoke.ports.repositories.participant_repository import ParticipantRepository
 from domain.karaoke.entities.participant_entity import Participant
@@ -57,6 +59,11 @@ class FakeParticipantRepository(ParticipantRepository):
         self, *, status: UserStatusFilter | None, event_id: uuid.UUID | None, search: str
     ) -> int:
         return len(self._found(status, event_id, search))
+
+    def mark_verified(self, participant_id: uuid.UUID, verified_at: datetime) -> None:
+        person = self.get_many([participant_id]).get(participant_id)
+        if person is not None and person.verified_at is None:
+            self.participants[person.pseudo.lower()] = replace(person, verified_at=verified_at)
 
     def is_staff(self, participant_id: uuid.UUID) -> bool:
         person = self.get_many([participant_id]).get(participant_id)

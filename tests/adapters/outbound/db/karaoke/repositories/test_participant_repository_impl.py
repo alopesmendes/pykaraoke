@@ -305,3 +305,15 @@ def test_delete_of_an_unknown_participant_does_nothing():
     ParticipantRepositoryImpl().delete(uuid.uuid4())
 
     assert ParticipantRepositoryImpl().get_many([who]) != {}
+
+
+def test_mark_verified_sets_the_date_once_and_the_mapper_reads_it():
+    repo = ParticipantRepositoryImpl()
+    participant = make_participant("Marie")
+    repo.add_with_password(participant, "a" * 64)
+    first = datetime(2027, 1, 1, 12, 0, tzinfo=UTC)
+
+    repo.mark_verified(participant.id, first)
+    repo.mark_verified(participant.id, first + timedelta(days=1))
+
+    assert repo.get_many([participant.id])[participant.id].verified_at == first

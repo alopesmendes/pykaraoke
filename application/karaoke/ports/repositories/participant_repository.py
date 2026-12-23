@@ -1,6 +1,7 @@
 import uuid
 from abc import ABC, abstractmethod
 from collections.abc import Iterable
+from datetime import datetime
 
 from domain.karaoke.entities.participant_entity import Participant
 from domain.karaoke.rules.user_rules import UserStatusFilter
@@ -54,6 +55,10 @@ class ParticipantRepository(ABC):
         self, *, status: UserStatusFilter | None, event_id: uuid.UUID | None, search: str
     ) -> int:
         """Return how many participants `list_page` would find in total."""
+
+    @abstractmethod
+    def mark_verified(self, participant_id: uuid.UUID, verified_at: datetime) -> None:
+        """Set the verification date. An account already verified keeps its first date."""
 
     @abstractmethod
     def is_staff(self, participant_id: uuid.UUID) -> bool:

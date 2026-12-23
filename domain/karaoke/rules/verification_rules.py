@@ -1,6 +1,6 @@
 import re
 import secrets
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from domain.karaoke.entities.verification_channel_entity import VerificationChannel
 from domain.karaoke.entities.verification_code_entity import VerificationCode
@@ -72,3 +72,7 @@ def check_can_issue(
         raise CodeTooSoon(issued[-1].sent_at + RESEND_WAIT)
     if sent_today >= SITE_DAILY_LIMITS[channel]:
         raise SiteLimitReached()
+
+
+def is_expired(code: VerificationCode, now: datetime) -> bool:
+    return now >= code.sent_at + CODE_LIFETIME

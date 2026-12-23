@@ -1,5 +1,10 @@
+import uuid
+from datetime import UTC, datetime, timedelta
+
 import pytest
 
+from domain.karaoke.entities.verification_channel_entity import VerificationChannel
+from domain.karaoke.entities.verification_code_entity import VerificationCode
 from domain.karaoke.exceptions.participant_exceptions import (
     InvalidEmail,
     InvalidPhoneNumber,
@@ -8,6 +13,7 @@ from domain.karaoke.exceptions.participant_exceptions import (
 from domain.karaoke.rules.verification_rules import (
     check_code_format,
     check_email,
+    is_expired,
     new_code,
     normalise_phone_number,
 )
@@ -84,3 +90,24 @@ def test_check_code_format_refuses_anything_else(code: str) -> None:
 def test_new_code_is_always_six_digits():
     for _ in range(200):
         check_code_format(new_code())
+
+
+@pytest.mark.parametrize(
+    ("age", "expired"),
+    [
+        (timedelta(minutes=9, seconds=59), False),
+        (timedelta(minutes=10), True),
+        (timedelta(minutes=11), True),
+    ],
+    ids=["a second before", "exactly ten minutes", "later"],
+)
+def test_is_expired_counts_ten_minutes_from_sending(age, expired):
+    sent_at = datetime(2027, 1, 1, 12, 0, tzinfo=UTC)
+    sent = VerificationCode(
+        participant_id=uuid.uuid4(),
+        channel=VerificationChannel.EMAIL,
+        code_hash="h",
+        sent_at=sent_at,
+    )
+
+    assert is_expired(sent, sent_at + age) is expired
