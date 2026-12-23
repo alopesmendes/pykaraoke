@@ -13,7 +13,7 @@ Run it: [frontend/README.md](../frontend/README.md). Design references: [fronten
 | Folder layout, tokens, CSS, API wrapper, session, i18n, UI helpers | Built (#43) |
 | Nine pages and the entry page | Built (#43), tested in jsdom only |
 | Admin users pages (#54) | Built. **Not run in a real browser yet**: only node tests, the i18n check and a syntax check |
-| Verification page and admin validation (#56) | Built. Run in headless Chrome against a mock API (31 checks, French and Japanese, 390px and 1280px). **Not run against the real API yet** |
+| Verification page and admin validation (#56) | Built. `npm run e2e` runs it in headless Chrome against a mock API (39 checks, French and Japanese, 390px and 1280px). **Not run against the real API yet** |
 | Locales (fr, ja) and the key check | Built. The Japanese is a first draft |
 | Browser run (Tests checklist in #43) | **Not done** |
 | 320, 768 and 1280px comparison | **Not done**: to be run in a browser against the HTML exports in `frontend/design/html/` |
@@ -178,6 +178,7 @@ Re-run `node frontend/scripts/make-tokens.mjs` only when the seed or the scheme 
 |---|---|---|
 | Unit tests | `npm test` (in `frontend/`) | `api.js`: Bearer, renewal, sign-out, error mapping, no `fetch` in pages. `i18n.js`, `ui/format.js` (dates, countdown), `session.js`, `password.js` (the five password rules), and that every page's stylesheets and scripts exist |
 | Keys | `npm run i18n` (in `frontend/`) | Keys used in code and pages exist in both locales |
+| Browser | `npm run e2e` (in `frontend/`) | `verify.html` and the admin validation UI in headless Chrome, against a mock API. See below |
 | Tokens | `node frontend/scripts/make-tokens.mjs` | Contrast of every text pair |
 | Gate | `make check` | Repository lint and tests (the frontend is not part of the Python tests) |
 
@@ -185,7 +186,16 @@ The pages were also opened in headless Chrome against a mock API, outside the re
 event detail, playlist, sign-in, sign-up, history and an admin page, in French and Japanese, dark
 and light, with the phone drawer, the account menu and the cancel dialog open. That run found a
 bug that unit tests had missed (the admin pages pointed at the wrong script path), which
-`scripts/paths.test.mjs` now guards. The mock is not kept in the repo.
+`scripts/paths.test.mjs` now guards. That mock is not kept in the repo.
+
+`scripts/verify-page.e2e.mjs` (#56) is kept. It starts a static server and a mock API, drives Chrome over
+the DevTools pipe (nothing to install) and prints one PASS or FAIL per check. It covers what the node tests
+cannot: Escape keeping the dialog open, the resend countdown, a reload reopening a live code, the
+redirects, the screens for no re-send left and for no way to receive a code, and the admin chip, filter and
+validate button. It is not in `npm test` because it needs Chrome and takes about 40 seconds. Set
+`CHROME_PATH` when Chrome is not in a usual place, and pass `-- --shots <dir>` to save screenshots. A check
+that passes first time proves little: break the page on purpose (remove the Escape handlers in
+`verify.js`) and see it fail.
 
 Still to do, from the Tests checklist in issue #43: a browser run of every page against
 `make dev` with no console errors, the full sign-up to duet flow, the 320, 768 and 1280px
