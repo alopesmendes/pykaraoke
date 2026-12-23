@@ -13,7 +13,7 @@ class VerificationCode:
     participant_id: uuid.UUID
     channel: VerificationChannel
     code_hash: str
-    sent_at: datetime.datetime
+    sent_at: datetime
     failed_tries: int = 0
 
     def __post_init__(self) -> None:
