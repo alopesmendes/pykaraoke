@@ -87,7 +87,7 @@ The routes are a JSON API, not HTML pages (see [API.md](API.md)).*
 - [x] Scheduled placement command `place_due_events` (#38). Cron scheduling still to set up
 - [ ] Refresh token route and token rotation (#28)
 - [ ] Rate limiting on write routes (sign-up, sign-in, sign-up to events)
-- [ ] Confirmation email or SMS
+- [x] Account verification: a 6-digit code by email, or validation by an admin (#56). SMS is #58
 - [x] Remove the temporary `ping` endpoint (#47)
 - [ ] Learning checklist for the milestone
 

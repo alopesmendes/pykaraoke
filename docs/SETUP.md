@@ -42,6 +42,7 @@ already has a working local default:
 | `DATABASE_URL` | blank → SQLite | you want Postgres, see step 5 |
 | `EMAIL_URL` | blank → console backend | you want mailpit, see step 5 |
 | `YOUTUBE_API_KEY` | blank → type song lengths by hand | you want the playlist to look lengths up on YouTube |
+| `BREVO_API_KEY`, `EMAIL_FROM` | blank → the code is printed to the terminal in dev, and email is off in production | you want real verification emails, see [Verification emails](#verification-emails) |
 
 `.env` is gitignored and `.claude/settings.json` denies Claude from ever reading it. Real
 secrets never need to pass through an AI session.
@@ -121,6 +122,29 @@ make check
 Runs lint, tests, and the security audit. The same gates CI runs in the LINT, TEST and
 ANALYSIS/SECURITY jobs of `ci.yml`. See [CI-CD.md](CI-CD.md) for what each one actually checks.
 
+## Verification emails
+
+A new account must type a 6-digit code before it can use the site. In dev you need nothing: with
+`DEBUG` on and no key, the code is printed in the terminal running `make dev` (or goes to mailpit when
+`EMAIL_URL` is set). Production sends through [Brevo](https://www.brevo.com/) over HTTPS, because
+Render's free plan blocks the SMTP ports.
+
+| Step | What to do | Why |
+|---|---|---|
+| 1 | Create a Brevo account (the free plan sends 300 emails a day) | The site's own cap is 100 a day, so it stays inside the plan |
+| 2 | Add and verify a sender address in Brevo | `EMAIL_FROM` must be a verified sender, or Brevo refuses the send |
+| 3 | Create an API key in the Brevo account | It is `BREVO_API_KEY` |
+| 4 | In Brevo's security settings, turn the authorised IP list **off** | Render's outgoing addresses change, so a list would block the site at random |
+| 5 | Set `BREVO_API_KEY` and `EMAIL_FROM` as Render environment variables, on dev and prod | Never in the repo or in `.env.example` |
+| 6 | Sign up with a real address on dev and check the email arrives | The only test that reaches the provider is yours |
+
+- Until step 5, production offers no way to receive a code, and an admin validates each new account
+  (`POST /api/admin/participants/<id>/verification/`, or the "Valider le compte" button).
+- The first admin of a fresh site: `python manage.py make_admin <pseudo>` also validates the account.
+- Without an own domain, Brevo may replace a free sender address (a Gmail one, say) with one on its
+  domain, and the email is more likely to land in spam. An own domain fixes it.
+- Existing accounts count as verified: migration `0007` sets `verified_at` for them.
+
 ## Static files
 
 | Setting                   | Value                           | Meaning                                                 |
@@ -146,6 +170,7 @@ pipeline fails locally before CI.
 |------------------------------------------------------------------------|----------------------------------------------------------------------------------|------------------------------------------------------------------------------|
 | `ImproperlyConfigured: Set the DJANGO_SECRET_KEY environment variable` | no `.env`, or it wasn't copied from `.env.example`                               | step 2                                                                       |
 | `OperationalError: connection to server ... refused` on `migrate`      | `.env` has a `DATABASE_URL` pointing at Postgres, but `make db-up` was never run | run `make db-up`, or blank `DATABASE_URL` to fall back to SQLite             |
+| A new account is stuck on the verification page and no code comes | `BREVO_API_KEY` or `EMAIL_FROM` is missing in production, or the sender is not verified in Brevo, or Brevo's authorised IP list is on | [Verification emails](#verification-emails); meanwhile an admin validates the account |
 | `ModuleNotFoundError` after pulling new changes                        | dependencies changed and `.venv` is stale                                        | `make install` again                                                         |
 | A commit is rejected or silently rewritten                             | the local git hooks (`pre-commit`, `prepare-commit-msg`) are doing their job     | see [CONTRIBUTING.md](../CONTRIBUTING.md) for the commit format they enforce |
 
