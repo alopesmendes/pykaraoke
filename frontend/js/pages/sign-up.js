@@ -43,7 +43,8 @@ form.addEventListener('submit', async (event) => {
       auth: false,
     });
     setTokens({ access: res.access_token, refresh: res.refresh_token });
-    location.replace(pageUrl('events.html'));
+    // A new account is not verified: the code comes first.
+    location.replace(pageUrl('verify.html'));
   } catch (err) {
     if (err.status === 409) pseudoError.hidden = false;
     else showMessage(error, errorMessage(err));

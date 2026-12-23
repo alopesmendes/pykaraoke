@@ -45,8 +45,8 @@ class ParticipantRepository(ABC):
     ) -> list[Participant]:
         """Return one page of participants, newest first, narrowed by `status` and `search`.
 
-        `status` follows `matches_status` for the event `event_id`; `GLOBALLY_BANNED` and None
-        ignore the event. `search` is a case-insensitive "contains" on pseudo or fullname,
+        `status` follows `matches_status` for the event `event_id`; `GLOBALLY_BANNED`, `UNVERIFIED`
+        and None ignore the event. `search` is a case-insensitive "contains" on pseudo or fullname,
         and an empty string matches everyone.
         """
 

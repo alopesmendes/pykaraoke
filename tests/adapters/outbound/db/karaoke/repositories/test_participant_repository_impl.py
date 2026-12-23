@@ -193,6 +193,14 @@ def test_globally_banned_needs_no_event_and_leaves_out_event_bans():
     assert page(status=UserStatusFilter.GLOBALLY_BANNED) == ["banned"]
 
 
+def test_unverified_needs_no_event_and_finds_only_accounts_with_no_verification_date():
+    add_user("waiting")
+    verified = add_user("verified")
+    ParticipantRepositoryImpl().mark_verified(verified, NOW)
+
+    assert page(status=UserStatusFilter.UNVERIFIED) == ["waiting"]
+
+
 def test_an_event_status_without_an_event_finds_nobody():
     add_user("marie")
 

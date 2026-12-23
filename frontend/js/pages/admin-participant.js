@@ -38,6 +38,10 @@ const ban = (eventId) => change(
   () => api(bansUrl, { method: 'POST', body: { event_id: eventId } }),
   'admin.banDone',
 );
+const validateAccount = () => change(
+  () => api(`${userUrl}verification/`, { method: 'POST' }),
+  'admin.validateDone',
+);
 const unban = (eventId) => change(
   () => api(eventId ? `${bansUrl}?event_id=${encodeURIComponent(eventId)}` : bansUrl, { method: 'DELETE' }),
   'admin.unbanDone',
@@ -113,6 +117,15 @@ function render() {
   badge.hidden = !user.is_staff;
   badge.replaceChildren(...(user.is_staff ? [statusChip('accepted', 'check-circle', t('account.staff'))] : []));
   document.getElementById('profile').replaceChildren(...profileRows());
+
+  document.getElementById('verification-state').replaceChildren(
+    user.is_verified
+      ? statusChip('accepted', 'check-circle', t('admin.verified'))
+      : statusChip('waiting', 'clock', t('admin.unverified')),
+  );
+  const validate = document.getElementById('validate');
+  validate.hidden = user.is_verified;
+  validate.onclick = validateAccount;
 
   const globalState = document.getElementById('global-state');
   globalState.replaceChildren(

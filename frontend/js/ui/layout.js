@@ -17,9 +17,33 @@ export async function boot() {
     return null;
   }
   const me = await api('/api/me/');
+  // The API refuses every other route until the account is verified, so go and verify it.
+  if (me.is_verified === false) {
+    location.replace(pageUrl('verify.html'));
+    return null;
+  }
   const site = document.querySelector('.site');
   site.prepend(buildHeader(me));
   site.append(buildFooter());
+  applyIcons();
+  return me;
+}
+
+// The verification page: signed in, not verified yet. A verified account has nothing to do here.
+// The header is static markup, as on the public pages. Returns the profile, or null after a redirect.
+export async function bootVerify() {
+  initTheme();
+  await initLang();
+  if (!isSignedIn()) {
+    location.replace(pageUrl('sign-in.html'));
+    return null;
+  }
+  const me = await api('/api/me/');
+  if (me.is_verified !== false) {
+    location.replace(pageUrl('events.html'));
+    return null;
+  }
+  document.querySelector('.page-tools')?.append(...headerTools());
   applyIcons();
   return me;
 }

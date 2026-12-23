@@ -159,6 +159,17 @@ def test_globally_banned_works_without_an_event(list_users, events, participants
     assert pseudos(page) == ["banned"]
 
 
+def test_unverified_works_without_an_event_and_counts_only_those_accounts(list_users, participants):
+    add_user(participants, "waiting", age_days=1)
+    verified = add_user(participants, "verified", age_days=2)
+    participants.mark_verified(verified, START)
+
+    page = list_users(ListUsersQuery(status=UserStatusFilter.UNVERIFIED))
+
+    assert pseudos(page) == ["waiting"]
+    assert page.count == 1
+
+
 def test_globally_banned_with_an_unknown_event_is_refused(list_users, participants, bans):
     ban(bans, add_user(participants, "banned"))
 

@@ -105,4 +105,5 @@ class FakeParticipantRepository(ParticipantRepository):
             participation=participation,
             banned_from_event=event_id is not None and self._bans.is_banned_from(p.id, event_id),
             globally_banned=self._bans.is_globally_banned(p.id),
+            verified=p.verified_at is not None,
         )

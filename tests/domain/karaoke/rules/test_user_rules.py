@@ -34,12 +34,13 @@ GOING_REFUSED = participation(Intent.GOING, Placement.REFUSED)
 NOT_GOING = participation(Intent.NOT_GOING, Placement.REFUSED)
 
 
-def match(status, row, *, banned_from_event=False, globally_banned=False) -> bool:
+def match(status, row, *, banned_from_event=False, globally_banned=False, verified=True) -> bool:
     return matches_status(
         status,
         participation=row,
         banned_from_event=banned_from_event,
         globally_banned=globally_banned,
+        verified=verified,
     )
 
 
@@ -82,11 +83,21 @@ def test_globally_banned_ignores_the_participation_and_the_event_ban():
     assert not match(UserStatusFilter.GLOBALLY_BANNED, GOING_ACCEPTED, banned_from_event=True)
 
 
-def test_only_globally_banned_works_without_an_event():
-    assert not needs_event(UserStatusFilter.GLOBALLY_BANNED)
-    assert all(
-        needs_event(s) for s in UserStatusFilter if s is not UserStatusFilter.GLOBALLY_BANNED
+def test_unverified_matches_an_account_with_no_verification_date():
+    assert match(UserStatusFilter.UNVERIFIED, None, verified=False)
+    assert not match(UserStatusFilter.UNVERIFIED, None, verified=True)
+
+
+def test_unverified_ignores_the_participation_and_the_bans():
+    assert match(
+        UserStatusFilter.UNVERIFIED, GOING_ACCEPTED, banned_from_event=True, verified=False
     )
+
+
+def test_only_the_site_wide_statuses_work_without_an_event():
+    site_wide = {UserStatusFilter.GLOBALLY_BANNED, UserStatusFilter.UNVERIFIED}
+    assert not any(needs_event(s) for s in site_wide)
+    assert all(needs_event(s) for s in UserStatusFilter if s not in site_wide)
 
 
 def test_a_karaoke_is_an_accepted_going_participation():

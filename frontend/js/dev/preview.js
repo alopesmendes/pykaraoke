@@ -12,6 +12,7 @@ const USERS = Array.from({ length: 45 }, (_, i) => ({
   karaoke_count: i % 7,
   is_globally_banned: i % 9 === 2,
   is_staff: i === 0,
+  is_verified: i % 6 !== 5,
 }));
 
 const EVENTS = [
@@ -35,7 +36,8 @@ function userPage(params) {
   const page = Number(params.get('page') ?? 1);
   const matching = USERS.filter(
     (u) => `${u.pseudo} ${u.fullname}`.toLowerCase().includes(search)
-      && (params.get('status') !== 'globally_banned' || u.is_globally_banned),
+      && (params.get('status') !== 'globally_banned' || u.is_globally_banned)
+      && (params.get('status') !== 'unverified' || !u.is_verified),
   );
   const eventStatuses = ['going', 'waiting', 'not_going', 'refused', 'not_signed_up'];
   const results = matching.slice((page - 1) * size, page * size).map((u) => ({
@@ -56,10 +58,35 @@ function userDetail(user) {
   };
 }
 
-function answer(path, method) {
+// The verification routes, so verify.html can be seen. Like every write here, a code is accepted
+// whatever is typed and nothing is kept.
+function verificationAnswer(pathname, method) {
+  if (pathname === '/api/me/verification/confirm/') return { status: 204, body: null };
+  if (pathname !== '/api/me/verification/') return null;
+  if (method === 'POST') {
+    return {
+      status: 202,
+      body: {
+        expires_at: new Date(Date.now() + 10 * 60_000).toISOString(),
+        resend_at: new Date(Date.now() + 60_000).toISOString(),
+        resends_left: 3,
+      },
+    };
+  }
+  return { status: 200, body: { channels: ['email'], expires_at: null, resend_at: null, resends_left: 3 } };
+}
+
+// The caller counts as unverified on verify.html only, because any other page would send an
+// unverified account there.
+function answer(path, method, page) {
   const url = new URL(path, 'http://preview.invalid');
+  const verification = verificationAnswer(url.pathname, method);
+  if (verification) return verification;
   if (method !== 'GET') return { status: 200, body: {} };
-  if (url.pathname === '/api/me/') return { status: 200, body: { pseudo: 'camille_l', fullname: 'Camille Laurent', is_staff: true } };
+  if (url.pathname === '/api/me/') {
+    const verified = !page.endsWith('/verify.html');
+    return { status: 200, body: { pseudo: 'camille_l', fullname: 'Camille Laurent', is_staff: true, is_verified: verified } };
+  }
   if (url.pathname === '/api/admin/dashboard/') return { status: 200, body: DASHBOARD };
   if (url.pathname === '/api/admin/events/') return { status: 200, body: EVENTS };
   if (url.pathname === '/api/admin/participants/') return { status: 200, body: userPage(url.searchParams) };
@@ -71,7 +98,10 @@ function answer(path, method) {
   return { status: 404, body: { detail: 'Preview mode has no sample data for this route.' } };
 }
 
-export function previewResponse(path, method = 'GET') {
-  const { status, body } = answer(path, method);
-  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+// `page` is the path of the page asking, for the one answer that depends on it.
+export function previewResponse(path, method = 'GET', page = globalThis.location?.pathname ?? '') {
+  const { status, body } = answer(path, method, page);
+  // A 204 has no body, and the Response constructor refuses one.
+  const text = body === null ? null : JSON.stringify(body);
+  return new Response(text, { status, headers: { 'Content-Type': 'application/json' } });
 }

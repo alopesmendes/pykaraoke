@@ -7,13 +7,17 @@ from domain.karaoke.rules.dashboard_rules import signup_status
 
 
 class UserStatusFilter(StrEnum):
-    """What the admin's user list can be narrowed to. All but `GLOBALLY_BANNED` need an event."""
+    """What the admin's user list can be narrowed to.
+
+    `GLOBALLY_BANNED` and `UNVERIFIED` are about the site, so they need no event. The rest do.
+    """
 
     GOING = "going"
     NOT_GOING = "not_going"
     WAITING = "waiting"
     BANNED_FROM_EVENT = "banned_from_event"
     GLOBALLY_BANNED = "globally_banned"
+    UNVERIFIED = "unverified"
 
 
 class UserEventStatus(StrEnum):
@@ -39,7 +43,7 @@ def event_status(
 
 
 def needs_event(status: UserStatusFilter) -> bool:
-    return status is not UserStatusFilter.GLOBALLY_BANNED
+    return status not in (UserStatusFilter.GLOBALLY_BANNED, UserStatusFilter.UNVERIFIED)
 
 
 def counts_as_karaoke(participation: Participation) -> bool:
@@ -53,12 +57,16 @@ def matches_status(
     participation: Participation | None,
     banned_from_event: bool,
     globally_banned: bool,
+    verified: bool,
 ) -> bool:
     """Does a user, seen through one event, match this filter?
 
     `participation` is theirs in the chosen event, if any. `banned_from_event` is true for a
-    ban on that event or a global one, as `BanRepository.is_banned_from` answers.
+    ban on that event or a global one, as `BanRepository.is_banned_from` answers. `verified` is
+    whether the account has a verification date.
     """
+    if status is UserStatusFilter.UNVERIFIED:
+        return not verified
     if status is UserStatusFilter.GLOBALLY_BANNED:
         return globally_banned
     if status is UserStatusFilter.BANNED_FROM_EVENT:

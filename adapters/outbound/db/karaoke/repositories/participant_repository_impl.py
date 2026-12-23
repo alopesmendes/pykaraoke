@@ -115,6 +115,8 @@ def _filtered(
     bans = BanModel.objects.filter(participant=OuterRef("pk"))
     if status is UserStatusFilter.GLOBALLY_BANNED:
         return people.filter(Exists(bans.filter(event__isnull=True)))
+    if status is UserStatusFilter.UNVERIFIED:
+        return people.filter(verified_at__isnull=True)
     if event_id is None:
         return people.none()
     if status is UserStatusFilter.BANNED_FROM_EVENT:

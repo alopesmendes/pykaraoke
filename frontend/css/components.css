@@ -933,6 +933,41 @@ th { font-size: var(--label-lg); font-weight: 600; }
   margin-top: var(--space-lg);
 }
 
+/* ---- Verification: the code field, the resend row and the "ask an admin" block ---- */
+.code-input {
+  text-align: center;
+  font-size: var(--headline-sm);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.4em;
+}
+
+.dialog-actions--start { justify-content: flex-start; }
+
+.verify-resend {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-sm);
+  margin-top: var(--space-lg);
+}
+
+.verify-resend .hint { margin: 0; }
+
+.verify-help {
+  display: grid;
+  gap: var(--space-sm);
+  margin-top: var(--space-md);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.verify-help .hint { margin: 0; }
+
+.verify-help__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
 .details {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);

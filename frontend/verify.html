@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="title.verify">pykaraoke</title>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+  <div class="site">
+    <header class="site-header">
+      <div class="site-header__bar">
+        <span class="brand">
+          <span class="brand__mark"><span data-icon="mic"></span></span>
+          <span>pykaraoke</span>
+        </span>
+        <div class="site-header__end page-tools"></div>
+      </div>
+    </header>
+
+    <main class="site-main auth-page">
+      <section class="auth-card" aria-labelledby="verify-title">
+        <div>
+          <h1 id="verify-title" data-i18n="verify.title">Vérifiez votre compte</h1>
+          <p data-i18n="verify.intro">Pour accéder au site, recevez un code à 6 chiffres sur votre adresse e-mail.</p>
+        </div>
+
+        <form id="send-form" class="form" novalidate hidden>
+          <div class="field">
+            <label for="email" data-i18n="verify.emailLabel">Adresse e-mail</label>
+            <input id="email" name="email" type="email" autocomplete="email" inputmode="email" required aria-describedby="email-hint">
+            <span id="email-hint" class="hint" data-i18n="verify.emailHint">Elle sert une seule fois à envoyer le code, puis elle est oubliée : nous ne l'enregistrons pas.</span>
+          </div>
+          <p id="send-notice" class="hint" hidden></p>
+          <p id="send-error" class="error" role="alert" hidden></p>
+          <button class="button button--filled" type="submit" data-i18n="verify.send">Envoyer le code</button>
+        </form>
+
+        <p id="unavailable" class="error" role="alert" hidden data-i18n="verify.unavailable">L'envoi de code n'est pas disponible pour le moment.</p>
+        <p id="page-error" class="error" role="alert" hidden></p>
+
+        <div id="page-help" class="verify-help"></div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__bar">
+        <p data-i18n="footer.tagline">pykaraoke · Soirées privées sur invitation</p>
+        <p data-i18n="footer.members">Accès réservé aux membres</p>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Blocking: Escape does not close it (verify.js puts it back). The way out is the buttons inside. -->
+  <dialog id="code-dialog" aria-labelledby="code-dialog-title" aria-describedby="code-dialog-body">
+    <form id="code-form" class="form" novalidate>
+      <h2 id="code-dialog-title" data-i18n="verify.modalTitle">Saisissez votre code</h2>
+      <p id="code-dialog-body" data-i18n="verify.modalBody">Nous avons envoyé un code à 6 chiffres. Il est valable 10 minutes.</p>
+
+      <div class="field">
+        <label for="code" data-i18n="verify.codeLabel">Code à 6 chiffres</label>
+        <input id="code" class="code-input" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required>
+      </div>
+      <p id="code-notice" class="hint" hidden></p>
+      <p id="code-error" class="error" role="alert" hidden></p>
+
+      <div class="dialog-actions dialog-actions--start">
+        <button id="confirm" class="button button--filled" type="submit" data-i18n="verify.confirm">Valider</button>
+      </div>
+
+      <div class="verify-resend">
+        <button id="resend" class="button button--tonal" type="button"></button>
+        <p id="resend-note" class="hint"></p>
+        <button id="change-email" class="button button--text" type="button" data-i18n="verify.changeEmail">Changer d'adresse</button>
+      </div>
+
+      <div id="dialog-help" class="verify-help"></div>
+    </form>
+  </dialog>
+  <script type="module" src="js/pages/verify.js"></script>
+</body>
+</html>

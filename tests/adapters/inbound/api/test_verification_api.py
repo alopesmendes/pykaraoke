@@ -418,3 +418,11 @@ def test_the_admin_list_and_detail_say_who_is_not_verified(admin, marie_body):
         "marie": False,
     }
     assert detail["is_verified"] is False
+
+
+def test_the_admin_list_can_be_narrowed_to_the_accounts_not_yet_verified(admin, marie_body):
+    response = admin.get(reverse("karaoke-admin-users"), {"status": "unverified"})
+
+    assert response.status_code == 200
+    assert [row["pseudo"] for row in response.json()["results"]] == ["marie"]
+    assert response.json()["count"] == 1
