@@ -17,6 +17,7 @@ not: they use `css/` and plain text, so the markup is rebuilt, not copied.
 | `index.html` | no reference | none (redirects) |
 | `sign-in.html` | no reference | `POST /sign-in/` |
 | `sign-up.html` | `create_account_web_mobile.html`, `create_account_web_desktop.html` | `POST /sign-up/` |
+| `verify.html` | `pykaraoke_v_rifier_compte_email_mobile_360.html`, `..._desktop_1280.html` (the email form), `pykaraoke_saisissez_votre_code_mobile_360.html`, `..._desktop_1280.html` (the code dialog), `pykaraoke_envoi_indisponible_mobile_360.html`, `..._desktop_1280.html` (no way to send a code) | `GET /api/me/`, `GET` / `POST /api/me/verification/`, `POST /api/me/verification/confirm/` |
 | `events.html` | `events_web_mobile.html`, `events_web_desktop.html` | `GET /api/events/`, `GET /api/me/participations/` |
 | `event.html` | `event_detail_web_mobile.html`, `event_detail_web_desktop.html` | `GET /api/events/<id>/`, `GET` / `POST` / `PATCH /api/events/<id>/participation/` |
 | `playlist.html` | `playlist_web_mobile.html`, `playlist_web_desktop.html` | `GET /api/events/<id>/`, the playlist, budget, duet and inbox routes |
@@ -40,6 +41,7 @@ Every signed-in page also calls `GET /api/me/` once, at start-up, for the name a
 - **Header.** The pages follow the exports: brand, pill navigation, language, theme, and an account
   menu with sign-out; on phones a menu button opens a drawer. Navigation pills are 48px high, not
   the 40px of the desktop export, to keep the 48px touch target.
+- **Verification page.** The three states are one page, `verify.html`: the form, the dialog over it, and the "no way to send" screen. The dialog is a native `<dialog>` opened with `showModal()`, so Escape is refused in script, and "Changer d'adresse" is a button that closes it, not the export's link. The placeholder (`prenom@exemple.fr`) is a string in both locales. The mail badge is shown on the form and hidden on the unavailable screen, as in the exports. Fonts and icons differ as above.
 - **Admin users pages.** The exports show a search placeholder and sample rows; the pages fill rows from the API. The
   export's search is client-side; the page sends `search`, `status` and `event_id` to the API, which filters and counts.
   Where the export lets a long title run on one line, the first table column wraps so the last column stays visible.
@@ -55,8 +57,8 @@ Every signed-in page also calls `GET /api/me/` once, at start-up, for the name a
 
 ## Coverage
 
-- Pages with an export: 6 of 10 (sign-up, events, event detail, playlist, and the two admin users pages).
-- Pages with no reference: 4 of 10 (sign-in, history, admin events, admin roster). They follow the design system only.
+- Pages with an export: 7 of 11 (sign-up, events, event detail, playlist, verify, and the two admin users pages).
+- Pages with no reference: 4 of 11 (sign-in, history, admin events, admin roster). They follow the design system only.
 - `pykaraoke_admin_component_sheet.html` is a reference for the admin components (chips, buttons, select, pager, toast, dialog) and belongs to no single page.
 - The comparison at 320, 768 and 1280px is done against the HTML exports, rendered in a browser,
   not against screenshots.

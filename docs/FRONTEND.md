@@ -13,7 +13,7 @@ Run it: [frontend/README.md](../frontend/README.md). Design references: [fronten
 | Folder layout, tokens, CSS, API wrapper, session, i18n, UI helpers | Built (#43) |
 | Nine pages and the entry page | Built (#43), tested in jsdom only |
 | Admin users pages (#54) | Built. **Not run in a real browser yet**: only node tests, the i18n check and a syntax check |
-| Verification page and admin validation (#56) | Built. `npm run e2e` runs it in headless Chrome against a mock API (39 checks, French and Japanese, 390px and 1280px). **Not run against the real API yet** |
+| Verification page and admin validation (#56) | Built. `npm run e2e` runs it in headless Chrome against a mock API (47 checks, French and Japanese, 390px and 1280px). **Not run against the real API yet** |
 | Locales (fr, ja) and the key check | Built. The Japanese is a first draft |
 | Browser run (Tests checklist in #43) | **Not done** |
 | 320, 768 and 1280px comparison | **Not done**: to be run in a browser against the HTML exports in `frontend/design/html/` |
@@ -72,6 +72,7 @@ flowchart TD
 | Address | Kept in a page variable only, because the server stores none. After a reload the person types it again |
 | Reload | A live code (`expires_at` in the future) reopens the dialog |
 | Help | "Un problème ? Contactez un administrateur…" with a button that asks `/api/me/` again and goes on when an admin has validated the account. Built once by `fillHelp()` and used in the page and the dialog |
+| Design | Follows the Stitch exports for the email form, the code dialog and the no-way-to-send screen (see [design/README.md](../frontend/design/README.md)). Notes are an icon and a text (`.note`, with `--error` and `--banner`), buttons in the dialog are full width, and "ask an admin" has a `--primary` variant for the screen where no code can be sent |
 | Errors | `js/verification.js` maps the API `code` to a text key (`errorKey`). A 429 is not a distinct `kind` in `api.js`, so the page reads `err.code`, never the status |
 | Admin | The users list has a "Non vérifié" chip and an `unverified` filter. The user page has a "Vérification" panel with a "Valider le compte" button, shown only while the account is unverified |
 

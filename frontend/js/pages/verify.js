@@ -3,10 +3,11 @@
 // seconds from the dates the server gives. The address is kept in memory only, so a re-send in the same
 // visit can reuse it; after a reload the person types it again.
 import { api } from '../api.js';
+import { icon } from '../icons.js';
 import { signOut } from '../session.js';
 import { bootVerify } from '../ui/layout.js';
-import { showMessage, errorMessage } from '../ui/feedback.js';
-import { actionButton, el, pageUrl } from '../ui/dom.js';
+import { errorMessage } from '../ui/feedback.js';
+import { actionButton, el, pageUrl, span } from '../ui/dom.js';
 import { currentLang, t } from '../i18n.js';
 import { errorKey, hasLiveCode, isCodeShape, resendState } from '../verification.js';
 
@@ -25,7 +26,8 @@ const codeNotice = byId('code-notice');
 const codeError = byId('code-error');
 const confirmButton = byId('confirm');
 const resendButton = byId('resend');
-const resendNote = byId('resend-note');
+const resendCount = byId('resend-note');
+const noResend = byId('no-resend');
 
 let status = null; // the last answer of GET /api/me/verification/
 let contact = ''; // the address, in memory only
@@ -34,28 +36,45 @@ let timer = null;
 
 const goHome = () => location.replace(pageUrl('events.html'));
 
+// Every note is an icon and a `.note__text`. Setting the text shows it, an empty text hides it.
+function showNote(note, text) {
+  note.querySelector('.note__text').textContent = text ?? '';
+  note.hidden = !text;
+}
+
 function errorText(err) {
   const key = errorKey(err);
   return key ? t(key) : errorMessage(err);
 }
 
-// "A problem? Contact an admin", a button that asks again, and sign-out. Built twice: the dialog covers the page.
-function fillHelp(slot) {
-  const answer = el('p', 'hint');
+// "A problem? Contact an admin", a button that asks again, and sign-out. Built twice, because the dialog
+// covers the page. `primary` is the screen where no code can be sent: it is then the way forward.
+function fillHelp(slot, { primary = false } = {}) {
+  slot.classList.toggle('verify-help--primary', primary);
+  const answer = el('p', 'note', icon('info'), el('span', 'note__text'));
   answer.setAttribute('role', 'status');
   answer.hidden = true;
-  const check = actionButton(t('verify.checkAgain'), 'button--tonal', async () => {
-    showMessage(answer, '');
-    try {
-      const me = await api('/api/me/');
-      if (me.is_verified) goHome();
-      else showMessage(answer, t('verify.notYet'));
-    } catch (err) {
-      showMessage(answer, errorMessage(err));
-    }
-  });
-  const out = actionButton(t('account.signOut'), 'button--text', signOut, 'logout');
-  slot.replaceChildren(el('p', 'hint', t('verify.problem')), el('div', 'verify-help__actions', check, out), answer);
+  const check = actionButton(
+    t('verify.checkAgain'),
+    primary ? 'button--filled' : 'button--container',
+    async () => {
+      showNote(answer, '');
+      try {
+        const me = await api('/api/me/');
+        if (me.is_verified) goHome();
+        else showNote(answer, t('verify.notYet'));
+      } catch (err) {
+        showNote(answer, errorMessage(err));
+      }
+    },
+    'refresh',
+  );
+  const out = actionButton(t('account.signOut'), primary ? 'button--outline' : 'button--text', signOut, 'logout');
+  slot.replaceChildren(
+    el('p', 'verify-help__text', icon('help'), span(t('verify.problem'))),
+    el('div', 'verify-help__actions', check, out),
+    answer,
+  );
 }
 
 // ---- The dialog ----
@@ -64,19 +83,22 @@ function renderDialog() {
   const now = Date.now();
   const live = hasLiveCode(status, now);
   confirmButton.disabled = !live || !isCodeShape(codeInput.value);
-  showMessage(codeNotice, live ? '' : t('verify.expired'));
+  showNote(codeNotice, live ? '' : t('verify.expired'));
   const resend = resendState(status, now);
   resendButton.hidden = !resend.visible;
   resendButton.disabled = resend.wait > 0;
-  resendButton.textContent = resend.wait > 0 ? t('verify.resendIn', { seconds: resend.wait }) : t('verify.resend');
-  resendNote.textContent = resend.visible
-    ? t('verify.resendsLeft', { count: status.resends_left })
-    : t('verify.noResendLeft');
+  resendButton.replaceChildren(
+    icon(resend.wait > 0 ? 'timer' : 'refresh'),
+    span(resend.wait > 0 ? t('verify.resendIn', { seconds: resend.wait }) : t('verify.resend')),
+  );
+  resendCount.hidden = !resend.visible;
+  resendCount.textContent = resend.visible ? t('verify.resendsLeft', { count: status.resends_left }) : '';
+  noResend.hidden = resend.visible;
 }
 
 function openCodeDialog() {
   codeInput.value = '';
-  showMessage(codeError, '');
+  showNote(codeError, '');
   leaving = false;
   if (!dialog.open) dialog.showModal();
   renderDialog();
@@ -129,21 +151,21 @@ async function onSendError(err, where) {
     return;
   }
   await refreshStatus();
-  showMessage(where, errorText(err));
+  showNote(where, errorText(err));
   if (dialog.open) renderDialog();
 }
 
 function backToForm(notice) {
   closeCodeDialog();
   emailInput.value = contact;
-  showMessage(sendNotice, notice);
+  showNote(sendNotice, notice);
   emailInput.focus();
 }
 
 sendForm.addEventListener('submit', async (event) => {
   event.preventDefault();
-  showMessage(sendError, '');
-  showMessage(sendNotice, '');
+  showNote(sendError, '');
+  showNote(sendNotice, '');
   try {
     await sendCode(emailInput.value.trim());
     openCodeDialog();
@@ -153,7 +175,7 @@ sendForm.addEventListener('submit', async (event) => {
 });
 
 resendButton.addEventListener('click', async () => {
-  showMessage(codeError, '');
+  showNote(codeError, '');
   if (!contact) {
     backToForm(t('verify.retype'));
     return;
@@ -169,7 +191,7 @@ resendButton.addEventListener('click', async () => {
 
 codeForm.addEventListener('submit', async (event) => {
   event.preventDefault();
-  showMessage(codeError, '');
+  showNote(codeError, '');
   try {
     await api(CONFIRM_URL, { method: 'POST', body: { code: codeInput.value } });
     goHome();
@@ -178,7 +200,7 @@ codeForm.addEventListener('submit', async (event) => {
       goHome();
       return;
     }
-    showMessage(codeError, errorText(err));
+    showNote(codeError, errorText(err));
     codeInput.value = '';
     renderDialog();
     codeInput.focus();
@@ -195,11 +217,14 @@ async function start() {
   try {
     status = await api(STATUS_URL);
   } catch (err) {
-    showMessage(byId('page-error'), errorMessage(err));
+    showNote(byId('page-error'), errorMessage(err));
     return;
   }
   if (status.channels.length === 0) {
+    // No way to receive a code: asking an admin is the way forward, so it gets the main buttons.
+    byId('verify-badge').hidden = true;
     byId('unavailable').hidden = false;
+    fillHelp(byId('page-help'), { primary: true });
     return;
   }
   sendForm.hidden = false;

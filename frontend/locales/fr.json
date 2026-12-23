@@ -240,6 +240,7 @@
   "verify.confirm": "Valider",
   "verify.emailHint": "Elle sert une seule fois à envoyer le code, puis elle est oubliée : nous ne l'enregistrons pas.",
   "verify.emailLabel": "Adresse e-mail",
+  "verify.emailPlaceholder": "prenom@exemple.fr",
   "verify.error.channelUnavailable": "L'envoi de code n'est pas disponible pour le moment.",
   "verify.error.codeNotSent": "Le code n'a pas pu être envoyé. Réessayez dans un instant.",
   "verify.error.invalidCode": "Ce code est incorrect ou n'est plus valable.",

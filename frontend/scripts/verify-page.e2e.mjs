@@ -238,7 +238,7 @@ try {
   const typeInto = (selector, text) => evaluate(`(() => { const i = document.querySelector('${selector}'); i.focus(); i.value = ${JSON.stringify(text)}; i.dispatchEvent(new Event('input', {bubbles:true})); })()`);
   const submit = async (formId) => { await evaluate(`document.getElementById('${formId}').requestSubmit()`); await sleep(500); };
   const click = async (selector) => { await evaluate(`document.querySelector('${selector}').click()`); await sleep(500); };
-  const text = (selector) => evaluate(`document.querySelector('${selector}')?.textContent ?? null`);
+  const text = (selector) => evaluate(`document.querySelector('${selector}')?.textContent.replace(/\\s+/g, ' ').trim() ?? null`);
   const isHidden = (selector) => evaluate(`document.querySelector('${selector}').hidden`);
   const dialogOpen = () => evaluate(`document.getElementById('code-dialog').open`);
   const path = () => evaluate('location.pathname');
@@ -250,6 +250,9 @@ try {
   check('form: title in French', (await text('#verify-title')) === 'Vérifiez votre compte', await text('#verify-title'));
   check('form: help block tells to contact an admin', (await text('#page-help')).includes('Contactez un administrateur'));
   check('form: the dialog is closed at first', (await dialogOpen()) === false);
+  check('form: the mail badge shows above the heading', !(await isHidden('#verify-badge')) && (await evaluate(`!!document.querySelector('#verify-badge svg')`)));
+  check('form: the field has its mail icon and the button its send icon', await evaluate(`!!document.querySelector('.input-icon svg') && !!document.querySelector('#send-form button[type=submit] svg')`));
+  check('form: the help block uses the tonal and text buttons', await evaluate(`document.querySelector('#page-help button').classList.contains('button--container') && document.querySelector('#page-help .button--text') !== null`));
   await shot('1-form-390.png');
 
   // 2. A bad address
@@ -265,6 +268,9 @@ try {
   check('send: resend waits, with a countdown', /Renvoyer le code dans \d+ s/.test(await text('#resend')) && (await evaluate(`document.getElementById('resend').disabled`)), await text('#resend'));
   check('send: re-sends left shown', (await text('#resend-note')) === 'Envois restants : 3', await text('#resend-note'));
   await shot('2-dialog-390.png');
+  check('dialog: it has no close button, only its five action buttons', (await evaluate(`document.querySelectorAll('#code-dialog button').length`)) === 5);
+  check('dialog: the buttons are as wide as the form', await evaluate(`(() => { const form = document.getElementById('code-form').getBoundingClientRect().width; return ['confirm','resend','change-email'].every((id) => document.getElementById(id).getBoundingClientRect().width >= form - 1); })()`));
+  check('dialog: the code field is tall and centred', await evaluate(`(() => { const s = getComputedStyle(document.getElementById('code')); return parseFloat(s.height) >= 56 && s.textAlign === 'center'; })()`));
 
   // 4. Escape cannot close it, pressed several times (a second Escape closes some browsers' dialogs)
   for (let i = 0; i < 4; i += 1) { await pressEscape(); await sleep(250); }
@@ -327,7 +333,8 @@ try {
   await go('verify.html');
   check('no re-send left: the dialog reopens with the live code', await dialogOpen());
   check('no re-send left: the resend button is hidden', await isHidden('#resend'));
-  check('no re-send left: the admin message shows', (await text('#resend-note')) === 'Vous avez utilisé tous vos envois. Un administrateur peut valider votre compte.', await text('#resend-note'));
+  check('no re-send left: the admin message shows', !(await isHidden('#no-resend')) && (await text('#no-resend')).includes('Vous avez utilisé tous vos envois. Un administrateur peut valider votre compte.'), await text('#no-resend'));
+  check('no re-send left: the count line is gone', await isHidden('#resend-note'));
   check('no re-send left: the help block with "check again" is still there', (await text('#dialog-help')).includes('Contactez un administrateur'));
   await shot('3-no-resend-left-390.png');
   await typeInto('#code', '123456');
@@ -341,6 +348,7 @@ try {
   check('no channel: the form is hidden', await isHidden('#send-form'));
   check('no channel: the unavailable message shows', !(await isHidden('#unavailable')) && (await text('#unavailable')) === "L'envoi de code n'est pas disponible pour le moment.", await text('#unavailable'));
   check('no channel: the admin help is still there', (await text('#page-help')).includes('Contactez un administrateur'));
+  check('no channel: the badge is gone, and "check again" and sign-out are the main buttons', (await isHidden('#verify-badge')) && await evaluate(`document.querySelector('#page-help button').classList.contains('button--filled') && document.querySelector('#page-help .button--outline') !== null`));
   await shot('4-no-channel-390.png');
   state.channels = ['email'];
 

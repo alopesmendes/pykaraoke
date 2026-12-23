@@ -240,6 +240,7 @@
   "verify.confirm": "確認する",
   "verify.emailHint": "コードを送るために一度だけ使い、そのあと破棄します。保存はしません。",
   "verify.emailLabel": "メールアドレス",
+  "verify.emailPlaceholder": "name@example.com",
   "verify.error.channelUnavailable": "現在、コードを送信できません。",
   "verify.error.codeNotSent": "コードを送信できませんでした。しばらくしてからお試しください。",
   "verify.error.invalidCode": "コードが違うか、有効期限が切れています。",
