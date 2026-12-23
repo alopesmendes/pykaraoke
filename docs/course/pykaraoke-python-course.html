@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Python 3 by code: read it, predict it, run it</title>
+<style>
+:root {
+  --bg: #fbfaf7; --surface: #ffffff; --ink: #1d2327; --muted: #5d6870; --line: #e4e0d6;
+  --accent: #0c6b58; --accent-ink: #ffffff; --accent-soft: #e3f2ee;
+  --code-bg: #f4f2ec; --code-ink: #26303a; --code-bar: #e9e5d9;
+  --note: #2563eb; --note-bg: #eef4ff;
+  --gotcha: #b45309; --gotcha-bg: #fff6e8;
+  --try: #7c3aed; --try-bg: #f4efff;
+  --repo: #0c6b58; --repo-bg: #e8f5f1;
+  --core: #0c6b58; --adapter: #b45309; --world: #5d6870;
+  --t-kw: #a626a4; --t-str: #2f7d32; --t-com: #8a8f98; --t-num: #b45309; --t-fn: #1d5fc4; --t-dec: #b4308a;
+  --sidebar: 300px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14181b; --surface: #1b2024; --ink: #e6e8ea; --muted: #9aa5ad; --line: #2c343a;
+    --accent: #4cc3a6; --accent-ink: #0b1a16; --accent-soft: #16322b;
+    --code-bg: #0f1316; --code-ink: #d7dde2; --code-bar: #232a30;
+    --note: #7aa7ff; --note-bg: #17233a; --gotcha: #f0a64a; --gotcha-bg: #33260f;
+    --try: #b79bff; --try-bg: #251c3d; --repo: #4cc3a6; --repo-bg: #14302a;
+    --core: #4cc3a6; --adapter: #f0a64a; --world: #9aa5ad;
+    --t-kw: #d98ef0; --t-str: #8fd18f; --t-com: #6f7a85; --t-num: #f0a64a; --t-fn: #7fb2ff; --t-dec: #f08fc9;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 1.2rem; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 17px/1.7 ui-serif, Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+  -webkit-font-smoothing: antialiased;
+}
+code, pre, .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+.ui, nav, .kicker, figcaption, aside > b:first-child, th, .tag, summary {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+/* ---------- layout ---------- */
+#progress { position: fixed; top: 0; left: 0; height: 3px; width: 0; background: var(--accent); z-index: 50; }
+#sidebar { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  position: fixed; inset: 0 auto 0 0; width: var(--sidebar); overflow-y: auto;
+  background: var(--surface); border-right: 1px solid var(--line); padding: 1.2rem 1rem 3rem; font-size: 14px; line-height: 1.4;
+}
+#sidebar .brand { font-weight: 700; font-size: 15px; margin: 0 0 .2rem; }
+#sidebar .sub { color: var(--muted); font-size: 12px; margin-bottom: 1rem; }
+#sidebar .part { margin: 1.1rem 0 .3rem; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+#sidebar a { display: block; color: var(--ink); text-decoration: none; padding: .28rem .5rem; border-radius: 6px; }
+#sidebar a:hover { background: var(--accent-soft); }
+#sidebar a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+#sidebar .ch-num { display: inline-block; min-width: 1.7em; color: var(--muted); }
+#sidebar .subs { margin: 0 0 .4rem .9rem; border-left: 2px solid var(--line); display: none; }
+#sidebar .subs.open { display: block; }
+#sidebar .subs a { font-size: 12.5px; color: var(--muted); padding: .15rem .5rem; }
+#sidebar .subs a.active { color: var(--accent); background: transparent; }
+#menu-btn { display: none; }
+main { margin-left: var(--sidebar); padding: 0 2rem 6rem; }
+.page { max-width: 780px; margin: 0 auto; }
+@media (max-width: 960px) {
+  #sidebar { transform: translateX(-100%); transition: transform .2s; z-index: 40; box-shadow: 0 0 30px rgba(0,0,0,.25); }
+  #sidebar.open { transform: none; }
+  main { margin-left: 0; padding: 0 1.1rem 5rem; }
+  #menu-btn { display: block; position: fixed; top: .6rem; right: .6rem; z-index: 45; background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 8px; padding: .5rem .8rem; font: 600 14px system-ui; }
+}
+
+/* ---------- cover ---------- */
+.cover { padding: 4.5rem 0 2.5rem; border-bottom: 1px solid var(--line); margin-bottom: 2rem; }
+.cover .eyebrow { font: 700 12px/1 system-ui; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+.cover h1 { font: 800 clamp(2rem, 5vw, 3.2rem)/1.08 -apple-system, system-ui, sans-serif; letter-spacing: -.02em; margin: .6rem 0 1rem; }
+.cover p.lede { font-size: 1.2rem; color: var(--muted); max-width: 40em; }
+.cover .meta { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: 1.4rem; }
+.tag { font-size: 12px; font-weight: 600; padding: .25rem .6rem; border-radius: 99px; background: var(--accent-soft); color: var(--accent); }
+
+/* ---------- parts & chapters ---------- */
+.part-divider { margin: 5rem 0 1rem; padding: 1.6rem 1.4rem; border-radius: 14px; background: var(--accent); color: var(--accent-ink); }
+.part-divider .kicker { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; opacity: .85; }
+.part-divider h2 { font: 800 1.9rem/1.15 system-ui, sans-serif; margin: .3rem 0 .2rem; }
+.part-divider p { margin: 0; opacity: .92; }
+section.chapter { padding-top: 2.5rem; margin-top: 1.5rem; border-top: 1px solid var(--line); }
+section.chapter > header .kicker { color: var(--accent); font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+section.chapter > header h2 { font: 800 2.05rem/1.15 -apple-system, system-ui, sans-serif; letter-spacing: -.015em; margin: .25rem 0 .7rem; }
+section.chapter > header .lead { font-size: 1.12rem; color: var(--muted); margin: 0 0 1rem; }
+h3 { font: 700 1.35rem/1.25 -apple-system, system-ui, sans-serif; margin: 2.4rem 0 .6rem; }
+h4 { font: 700 1.02rem/1.3 -apple-system, system-ui, sans-serif; margin: 1.6rem 0 .3rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+h2 .anchor, h3 .anchor { opacity: 0; margin-left: .4rem; color: var(--muted); text-decoration: none; font-weight: 400; }
+h2:hover .anchor, h3:hover .anchor { opacity: 1; }
+p { margin: .85rem 0; }
+a { color: var(--accent); }
+ul, ol { padding-left: 1.4rem; } li { margin: .3rem 0; }
+.goals { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: .9rem 1.2rem 1rem; margin: 1.2rem 0 1.6rem; }
+.goals b { font: 700 12px system-ui; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.goals ul { margin: .4rem 0 0; }
+hr.soft { border: 0; border-top: 1px dashed var(--line); margin: 2rem 0; }
+
+/* ---------- inline code ---------- */
+:not(pre) > code { background: var(--code-bg); color: var(--code-ink); border: 1px solid var(--line); padding: .08em .35em; border-radius: 5px; font-size: .86em; }
+
+/* ---------- code blocks ---------- */
+figure.code { margin: 1.3rem 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--code-bg); }
+figure.code figcaption { display: flex; justify-content: space-between; gap: 1rem; background: var(--code-bar); padding: .35rem .8rem; font-size: 12px; color: var(--muted); font-family: ui-monospace, Menlo, monospace; }
+figure.code figcaption .lang { text-transform: uppercase; letter-spacing: .08em; font-size: 10.5px; align-self: center; font-family: system-ui; }
+figure.code pre { margin: 0; padding: .9rem 1rem; overflow-x: auto; font-size: 13.2px; line-height: 1.55; color: var(--code-ink); tab-size: 4; }
+figure.code.nocap pre { padding-top: .9rem; }
+.t-kw { color: var(--t-kw); font-weight: 600; } .t-str { color: var(--t-str); } .t-com { color: var(--t-com); font-style: italic; }
+.t-num { color: var(--t-num); } .t-fn { color: var(--t-fn); } .t-dec { color: var(--t-dec); }
+.hl { background: rgba(255, 196, 0, .22); display: inline-block; width: 100%; }
+
+/* ---------- callouts ---------- */
+aside { margin: 1.4rem 0; padding: .8rem 1.1rem .9rem; border-left: 4px solid var(--note); background: var(--note-bg); border-radius: 0 10px 10px 0; font-size: .97rem; line-height: 1.6; }
+aside > b:first-child { display: block; font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; margin-bottom: .2rem; color: var(--note); }
+aside p:first-of-type { margin-top: .2rem; } aside p:last-child { margin-bottom: 0; }
+aside.gotcha { border-color: var(--gotcha); background: var(--gotcha-bg); } aside.gotcha > b:first-child { color: var(--gotcha); }
+aside.try { border-color: var(--try); background: var(--try-bg); } aside.try > b:first-child { color: var(--try); }
+aside.repo { border-color: var(--repo); background: var(--repo-bg); } aside.repo > b:first-child { color: var(--repo); }
+aside.concept { border-color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--ink); } aside.concept > b:first-child { color: var(--ink); }
+
+/* ---------- tables ---------- */
+.tablewrap { overflow-x: auto; margin: 1.2rem 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.45; }
+th { text-align: left; background: var(--code-bar); font-size: 12px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+th, td { padding: .55rem .8rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+td code { overflow-wrap: anywhere; }
+
+/* ---------- diagrams ---------- */
+.diagram { margin: 1.6rem 0; padding: 1.1rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow-x: auto; }
+.diagram svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+.diagram .cap { text-align: center; color: var(--muted); font: 13px system-ui; margin-top: .6rem; }
+.flow { display: flex; flex-wrap: wrap; gap: .5rem; align-items: stretch; justify-content: center; font-family: system-ui, sans-serif; }
+.flow .node { flex: 1 1 130px; max-width: 190px; padding: .6rem .7rem; border-radius: 10px; border: 2px solid var(--line); background: var(--bg); font-size: 13px; line-height: 1.35; text-align: center; }
+.flow .node { overflow-wrap: anywhere; }
+.flow .node small { display: block; color: var(--muted); font-size: 11.5px; margin-top: .15rem; font-family: ui-monospace, Menlo, monospace; }
+.flow .node.core { border-color: var(--core); background: var(--accent-soft); }
+.flow .node.adapter { border-color: var(--adapter); background: var(--gotcha-bg); }
+.flow .node.world { border-color: var(--world); }
+.flow .arrow { align-self: center; color: var(--muted); font-size: 20px; }
+.stack { display: grid; gap: .4rem; font-family: system-ui, sans-serif; }
+.stack .row { display: flex; align-items: center; gap: .8rem; padding: .55rem .9rem; border-radius: 9px; border: 1px solid var(--line); background: var(--bg); font-size: 14px; }
+.stack .row b { min-width: 7.5em; }
+.stack .row.core { border-left: 5px solid var(--core); } .stack .row.adapter { border-left: 5px solid var(--adapter); } .stack .row.world { border-left: 5px solid var(--world); }
+.pyramid { display: grid; gap: .35rem; justify-items: center; font-family: system-ui, sans-serif; }
+.pyramid div { padding: .5rem 1rem; border-radius: 8px; text-align: center; font-size: 13.5px; color: #fff; }
+
+/* ---------- svg theme ---------- */
+.route svg { min-width: 0; }
+.svg-lane-world { fill: var(--code-bg); stroke: var(--line); } .svg-lane-adapter { fill: var(--gotcha-bg); stroke: var(--line); opacity: .75; } .svg-lane-core { fill: var(--accent-soft); stroke: var(--line); opacity: .85; }
+.svg-lane-title { fill: var(--muted); font: 700 13px system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; }
+.svg-n-world { fill: var(--surface); stroke: var(--world); stroke-width: 2; } .svg-n-adapter { fill: var(--surface); stroke: var(--adapter); stroke-width: 2.4; } .svg-n-core { fill: var(--surface); stroke: var(--core); stroke-width: 2.4; }
+.svg-nt { font: 700 16px system-ui, sans-serif; } .svg-nc { font: 12.5px ui-monospace, Menlo, monospace; } .svg-cap { font: 14px system-ui, sans-serif; }
+.svg-nt2 { font: 700 14px system-ui, sans-serif; } .svg-nc2 { font: 11.5px ui-monospace, Menlo, monospace; }
+.svg-n-human { fill: var(--surface); stroke: var(--adapter); stroke-width: 2.4; }
+.svg-n-auto { fill: var(--surface); stroke: var(--core); stroke-width: 2.4; }
+.svg-badge { fill: var(--accent); } .svg-badge-t { fill: var(--accent-ink); font: 700 11px system-ui, sans-serif; }
+.svg-core { fill: var(--accent-soft); stroke: var(--core); stroke-width: 3; }
+.svg-inner { fill: var(--surface); stroke: var(--core); stroke-width: 2; }
+.svg-adapter { fill: var(--gotcha-bg); stroke: var(--adapter); stroke-width: 2; }
+.svg-text { fill: var(--ink); } .svg-muted { fill: var(--muted); } .svg-accent { fill: var(--accent); } .svg-orange { fill: var(--adapter); }
+.svg-line { stroke: var(--muted); } .svg-arrowhead { fill: var(--muted); }
+
+
+/* ---------- step-by-step walk-through ---------- */
+figure.stepper { margin: 1.6rem 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface); }
+figure.stepper > figcaption { display: flex; justify-content: space-between; gap: 1rem; background: var(--code-bar); padding: .4rem .9rem; font-size: 12px; color: var(--muted); font-family: ui-monospace, Menlo, monospace; }
+figure.stepper > figcaption .lang { text-transform: uppercase; letter-spacing: .08em; font-size: 10.5px; align-self: center; font-family: system-ui; }
+.stepper .stage { background: var(--code-bg); padding: .9rem 0; outline: none; cursor: pointer; overflow: auto; min-height: 11rem; max-height: 27rem; position: relative; }
+.stepper .stage:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+.stepper .stage pre { margin: 0; font-size: 13.2px; line-height: 1.6; color: var(--code-ink); tab-size: 4; min-width: max-content; }
+.stepper .stage code { display: block; }
+.stepper .ln { display: block; padding: 0 1rem 0 1.1rem; white-space: pre; border-left: 3px solid transparent; transition: opacity .35s, background .35s; }
+.stepper .ln.hid { display: none; }
+.stepper .ln.past { opacity: .5; }
+.stepper .ln.now { background: color-mix(in srgb, var(--accent) 13%, transparent); border-left-color: var(--accent); }
+.stepper .ln.file { color: var(--muted); font: 600 11.5px ui-monospace, Menlo, monospace; padding-top: .55rem; padding-bottom: .15rem; border-left-color: transparent; background: transparent !important; }
+.stepper .ln.file::before { content: "\1F4C4  "; }
+.stepper .ln.gap { color: var(--t-com); }
+.stepper .ln.enter { animation: lnIn .45s ease both; }
+@keyframes lnIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+.stepper .narr { padding: .85rem 1.1rem .5rem; min-height: 8.6rem; border-top: 1px solid var(--line); }
+.stepper .narr .nh { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; }
+.stepper .narr h5 { margin: 0; font: 700 1.05rem/1.3 -apple-system, system-ui, sans-serif; }
+.stepper .badge { font: 700 11px system-ui; letter-spacing: .06em; text-transform: uppercase; background: var(--accent); color: var(--accent-ink); padding: .2rem .55rem; border-radius: 99px; white-space: nowrap; }
+.stepper .nb { font-size: .97rem; line-height: 1.6; margin-top: .45rem; } .stepper .nb p { margin: .4rem 0; } .stepper .nb.muted { color: var(--muted); }
+.stepper .ctrl { display: flex; align-items: center; gap: .5rem; padding: .55rem 1rem .8rem; flex-wrap: wrap; font-family: system-ui, sans-serif; }
+.stepper .ctrl button { font: 600 13px system-ui; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 8px; padding: .4rem .8rem; cursor: pointer; }
+.stepper .ctrl button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.stepper .ctrl button:disabled { opacity: .4; cursor: default; }
+.stepper .ctrl button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.stepper .ctrl button.primary:hover:not(:disabled) { color: var(--accent-ink); filter: brightness(1.1); }
+.stepper .dots { display: flex; gap: .35rem; margin: 0 .4rem; flex: 1; justify-content: center; flex-wrap: wrap; }
+.stepper .ctrl .dot { width: 11px; height: 11px; padding: 0; border-radius: 50%; border: 2px solid var(--line); background: transparent; }
+.stepper .ctrl .dot.done { background: var(--line); } .stepper .ctrl .dot.on { background: var(--accent); border-color: var(--accent); transform: scale(1.25); }
+/* all steps in sequence: the no-JavaScript and print version */
+.stepper .steps-src { padding: .4rem 1.1rem 1rem; }
+.stepper.live .steps-src { display: none; }
+.stepper .step { padding: .6rem 0; border-bottom: 1px dashed var(--line); } .stepper .step:last-child { border-bottom: 0; }
+.stepper .step h5 { margin: 0 0 .2rem; font: 700 1rem system-ui, sans-serif; }
+.stepper .step h5 .n { display: inline-block; width: 1.5em; height: 1.5em; line-height: 1.5em; text-align: center; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-size: .8em; margin-right: .5rem; }
+.stepper .step .note { font-size: .95rem; } .stepper .step .note p { margin: .3rem 0; }
+.stepper .step pre { margin: .4rem 0 .2rem; padding: .6rem .8rem; background: var(--code-bg); border-radius: 8px; font-size: 12.5px; line-height: 1.5; overflow-x: auto; color: var(--code-ink); }
+.stepper .step pre[data-file]:not([data-file=""])::before { content: attr(data-file); display: block; color: var(--muted); font: 600 11px ui-monospace, Menlo, monospace; margin-bottom: .3rem; }
+
+/* ---------- quiz (same shape as docs/learning/*.md) ---------- */
+.quizbox { margin: 2.2rem 0 1rem; border: 2px solid var(--accent); border-radius: 12px; padding: .8rem 1.3rem 1rem; background: var(--surface); }
+.quizbox .qh { font: 800 1.15rem system-ui, sans-serif; color: var(--accent); }
+.quizbox .qsub { margin: .2rem 0 .6rem; color: var(--muted); font: 13.5px system-ui, sans-serif; }
+.quizbox ol { padding-left: 1.3rem; margin: 0; } .quizbox li { margin: .9rem 0; } .quizbox li > p { margin: 0 0 .3rem; font-weight: 600; }
+.quizbox details.ans { background: var(--accent-soft); border-radius: 8px; padding: .1rem .9rem; }
+.quizbox details.ans summary { cursor: pointer; padding: .45rem 0; font: 600 13px system-ui, sans-serif; color: var(--accent); }
+.quizbox details.ans p { margin: .2rem 0 .7rem; font-size: .96rem; }
+
+/* ---------- legacy quiz ---------- */
+details.quiz { margin: 1rem 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: .1rem 1rem; }
+details.quiz summary { cursor: pointer; padding: .7rem 0; font-weight: 600; list-style: none; }
+details.quiz summary::before { content: "?"; display: inline-block; width: 1.5em; height: 1.5em; line-height: 1.5em; text-align: center; border-radius: 50%; background: var(--accent); color: var(--accent-ink); margin-right: .6rem; font-size: 13px; }
+details.quiz[open] summary { border-bottom: 1px dashed var(--line); margin-bottom: .6rem; }
+.recap { border: 2px solid var(--accent); border-radius: 12px; padding: .8rem 1.2rem; margin: 2rem 0 1rem; background: var(--accent-soft); }
+.recap b.h { font: 700 12px system-ui; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+.recap ul { margin: .4rem 0 0; }
+.nextprev { display: flex; justify-content: space-between; margin-top: 2.5rem; font: 600 14px system-ui; }
+
+.toc-print { display: none; margin: 1rem 0 2rem; }
+.toc-print h2 { font: 800 1.5rem system-ui, sans-serif; }
+.toc-print .tp { font: 700 12px system-ui; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 1rem 0 .2rem; }
+.toc-print ol { list-style: none; padding: 0; margin: 0; columns: 1; }
+.toc-print li { margin: .12rem 0; font: 14px system-ui, sans-serif; } .toc-print li b { display: inline-block; min-width: 2em; color: var(--accent); }
+
+/* ---------- print / PDF ---------- */
+@media print {
+  @page { size: A4; margin: 16mm 14mm 18mm; }
+  :root { --bg: #fff; --surface: #fff; --ink: #111; --muted: #555; --line: #d8d4c8; --code-bg: #f6f4ee; --code-bar: #ebe7da;
+    --accent: #0c6b58; --accent-soft: #e3f2ee; --accent-ink: #fff; --note-bg: #eef4ff; --gotcha-bg: #fff6e8; --try-bg: #f4efff; --repo-bg: #e8f5f1;
+    --t-kw: #a626a4; --t-str: #2f7d32; --t-com: #8a8f98; --t-num: #b45309; --t-fn: #1d5fc4; --t-dec: #b4308a; --note:#2563eb; --gotcha:#b45309; --try:#7c3aed; --repo:#0c6b58; }
+  body { font-size: 11pt; line-height: 1.55; }
+  #sidebar, #progress, #menu-btn, .nextprev, .anchor { display: none !important; }
+  main { margin: 0; padding: 0; } .page { max-width: none; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .cover { padding-top: 2rem; }
+  .toc-print { display: block !important; page-break-after: always; }
+  .part-divider { page-break-before: always; page-break-after: avoid; margin-top: 0; }
+  section.chapter { page-break-before: always; border-top: 0; margin-top: 0; padding-top: 0; }
+  .part-divider + section.chapter { page-break-before: avoid; }
+  h2, h3, h4 { page-break-after: avoid; }
+  aside, .diagram, .goals, .recap, tr { page-break-inside: avoid; }
+  figure.code { overflow: visible; page-break-inside: auto; break-inside: auto; }
+  figure.code figcaption { page-break-after: avoid; }
+  figure.code pre { overflow: visible; orphans: 4; widows: 4; }
+  .tablewrap { overflow: visible; }
+  thead, tr:first-child { page-break-after: avoid; }
+  figure.code pre { white-space: pre-wrap; word-break: break-word; font-size: 9pt; }
+  details.quiz { page-break-inside: avoid; } details.quiz > *:not(summary) { display: block; }
+  .stepper .stage, .stepper .narr, .stepper .ctrl, .stepper .stepper-live { display: none !important; }
+  .stepper.live .steps-src { display: block; }
+  .stepper .step, .quizbox li { page-break-inside: avoid; }
+  .stepper .step pre { white-space: pre-wrap; word-break: break-word; font-size: 8.8pt; }
+  figure.stepper { overflow: visible; }
+  figure.stepper > figcaption { break-after: avoid; page-break-after: avoid; }
+  .quizbox { page-break-inside: auto; } .quizbox details.ans { background: var(--accent-soft); }
+  a { color: inherit; text-decoration: none; }
+}
+
+/* ---------- multiple choice ---------- */
+.quizbox .mcq > p.q { margin: 0 0 .5rem; font-weight: 600; }
+.quizbox ul.opts { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
+.quizbox ul.opts li { margin: 0; }
+.quizbox .opt { width: 100%; display: flex; gap: .7rem; align-items: flex-start; text-align: left; font: inherit; font-size: .95rem; line-height: 1.5; color: var(--ink); background: var(--bg); border: 1.5px solid var(--line); border-radius: 10px; padding: .55rem .8rem; cursor: pointer; transition: border-color .15s, background .15s; }
+.quizbox .opt:hover { border-color: var(--accent); }
+.quizbox .opt .k { flex: none; width: 1.7em; height: 1.7em; line-height: 1.7em; text-align: center; border-radius: 50%; border: 1.5px solid var(--line); font: 700 .8rem system-ui, sans-serif; color: var(--muted); margin-top: .05rem; }
+.quizbox .mcq.done .opt { cursor: default; opacity: .72; }
+.quizbox .mcq.done .opt:hover { border-color: var(--line); }
+.quizbox .opt.reveal { opacity: 1; border-color: var(--accent); background: var(--accent-soft); }
+.quizbox .opt.reveal .k { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.quizbox .opt.wrongpick { opacity: 1; border-color: #c2410c; background: color-mix(in srgb, #c2410c 12%, var(--bg)); }
+.quizbox .opt.wrongpick .k { background: #c2410c; border-color: #c2410c; color: #fff; }
+.quizbox .fb { margin: .4rem 0 0; min-height: 1.2em; font: 600 .85rem system-ui, sans-serif; }
+.quizbox .mcq.right .fb { color: var(--accent); } .quizbox .mcq.wrong .fb { color: #c2410c; }
+.quizbox .score { margin-top: 1rem; font: 14px system-ui, sans-serif; color: var(--muted); }
+.quizbox .score b { color: var(--accent); font-size: 1.05rem; }
+.quizbox .again { margin-left: .6rem; font: 600 13px system-ui; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 8px; padding: .3rem .7rem; cursor: pointer; }
+@media print {
+  .quizbox .opt { opacity: 1 !important; page-break-inside: avoid; }
+  .quizbox .opt.correct { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+  .quizbox .opt.correct .k { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .quizbox .opt.correct .t::after { content: "  \2713 correct"; color: var(--accent); font: 700 .75rem system-ui; }
+  .quizbox .fb, .quizbox .score { display: none; }
+}
+
+/* ---------- code inside a quiz question + explanation ---------- */
+.quizbox pre.qcode { margin: 0 0 .7rem; padding: .7rem .9rem; background: var(--code-bg); border: 1px solid var(--line); border-radius: 10px; font-size: 13px; line-height: 1.55; overflow-x: auto; color: var(--code-ink); tab-size: 4; }
+.quizbox .exp { display: none; margin: .3rem 0 0; padding: .45rem .7rem; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 8px 8px 0; font: .88rem/1.5 system-ui, sans-serif; color: var(--ink); }
+.quizbox .mcq.done .exp { display: block; }
+@media print { .quizbox .exp { display: block !important; font-size: 9pt; } .quizbox pre.qcode { white-space: pre-wrap; font-size: 8.8pt; } }
+
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<button id="menu-btn" aria-label="Contents">Contents</button>
+<div id="sidebar"><p class="brand">Python 3 by code</p><p class="sub">A field course · 16 chapters</p></div>
+<main><div class="page">
+<div class="cover">
+  <div class="eyebrow">A code-reading course for Python 3</div>
+  <h1>Python 3 by code: read it, predict it, run it</h1>
+  <p class="lede">No project required. Each chapter is a quiz of small snippets: what does this print, which line fails, in what order does it run, and why. Every answer in this course was produced by running the code on Python 3.13.</p>
+  <div class="meta">
+    <span class="tag">Names &amp; mutability</span><span class="tag">Data structures</span><span class="tag">Functions &amp; closures</span>
+    <span class="tag">Generators</span><span class="tag">Classes &amp; MRO</span><span class="tag">Dataclasses</span><span class="tag">Exceptions</span><span class="tag">asyncio</span>
+  </div>
+</div>
+
+<h2 id="how-to-read" style="font:800 1.6rem system-ui;margin-top:0">How to use this course</h2>
+
+<p>This is the third course of the set. The first two explain the pykaraoke repository; this one is about <strong>the Python language itself</strong>, which is what every line of that repository is written in. The snippets borrow its vocabulary (songs, singers, queues) so they feel familiar, but nothing here needs the project.</p>
+
+<p>Each chapter is a multiple-choice quiz made of <strong>code</strong>. Read the snippet, decide the answer in your head, and only then click. After each answer a short note explains <em>why</em>. There is no lesson text: if a question surprises you, the note is the lesson.</p>
+
+<div class="tablewrap"><table>
+<tr><th>Part</th><th>Chapters</th><th>The kind of question you get</th></tr>
+<tr><td><b>1 · Values and data</b></td><td>names, numbers and strings, lists, dicts and sets, truthiness and <code>match</code></td><td>What does this print? Which name changed?</td></tr>
+<tr><td><b>2 · Functions</b></td><td>arguments, scope and closures, comprehensions and generators, decorators</td><td>Which call fails? In what order does it run?</td></tr>
+<tr><td><b>3 · Objects</b></td><td>classes, inheritance and MRO, dataclasses and type hints, exceptions</td><td>Which attribute wins? What is raised?</td></tr>
+<tr><td><b>4 · The runtime</b></td><td>iterators and context managers, the standard library, <code>asyncio</code></td><td>In what order do the lines run?</td></tr>
+</table></div>
+
+<aside class="repo"><b>How the answers were checked</b>Each snippet in a quiz was executed with Python 3.13 and its output compared with the answer marked correct. Where the answer is an exception, the exception class was checked too. Questions about code that prints a <code>set</code> of small integers rely on CPython's behaviour, which is stable but not promised by the language.</aside>
+
+<div class="part-divider" data-title="Part 1 · Values and data"><div class="kicker">Part 1</div><h2>Values and data</h2><p>How Python names, stores and compares values, and the built-in containers you use every day.</p></div>
+
+<section class="chapter" id="py-names" data-num="1" data-title="Names, values and identity"><header><div class="kicker">Chapter 1</div><h2>Names, values and identity</h2><p class="lead">A variable is a label stuck on an object, not a box that holds a value. Most surprises in Python come from forgetting that.</p></header><div class="body">
+
+<div class="goals"><b>In this chapter</b><ul>
+<li>Assignment binds a name to an object; it never copies</li>
+<li><code>==</code> compares values, <code>is</code> compares identity</li>
+<li>Which types change in place (mutable) and which never do</li></ul></div>
+
+<div class="quizbox" data-total="6"><b class="qh">Quiz</b><p class="qsub">Pick one answer per question, from memory. Each choice is checked as soon as you make it.</p><ol><li class="mcq" data-right="D"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">a = [1, 2]
+b = a
+b.append(3)
+print(a)</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>[1, 2]</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>[3]</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>[1, 2, [3]]</code></span></button></li><li><button type="button" class="opt correct"><span class="k">D</span><span class="t"><code>[1, 2, 3]</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>b = a</code> binds a second name to the same list, so <code>append</code> through <code>b</code> shows up through <code>a</code>.</p></li><li class="mcq" data-right="A"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">x = 5
+y = x
+y += 1
+print(x, y)</code></pre><ul class="opts"><li><button type="button" class="opt correct"><span class="k">A</span><span class="t"><code>5 6</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>6 6</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>5 5</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>6 5</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">An <code>int</code> is immutable, so <code>y += 1</code> rebinds <code>y</code> to a new object and leaves <code>x</code> pointing at 5.</p></li><li class="mcq" data-right="B"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">a = [1, 2]
+b = [1, 2]
+print(a == b, a is b)</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>True True</code></span></button></li><li><button type="button" class="opt correct"><span class="k">B</span><span class="t"><code>True False</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>False False</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>False True</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">The lists hold equal values, so <code>==</code> is true, but they are two separate objects, so <code>is</code> is false.</p></li><li class="mcq" data-right="D"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">t = (1, [2, 3])
+t[1].append(4)
+print(t)</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>(1, [2, 3])</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>(1, [2, 3], 4)</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>TypeError</code></span></button></li><li><button type="button" class="opt correct"><span class="k">D</span><span class="t"><code>(1, [2, 3, 4])</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">The tuple itself never changes: it still holds the same list. That list is mutable and was extended in place.</p></li><li class="mcq" data-right="A"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">rows = [[0] * 2] * 2
+rows[0][0] = 1
+print(rows)</code></pre><ul class="opts"><li><button type="button" class="opt correct"><span class="k">A</span><span class="t"><code>[[1, 0], [1, 0]]</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>[[1, 0], [0, 0]]</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>[[0, 0], [1, 0]]</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>[[1, 1], [1, 1]]</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>[x] * 2</code> repeats the reference, so both rows are the same list object. Build rows with a comprehension to get independent ones.</p></li><li class="mcq" data-right="C"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">def add(song, queue):
+    queue.append(song)
+    return queue
+
+mine = []
+add(&quot;a&quot;, mine)
+print(mine)</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>[]</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>None</code></span></button></li><li><button type="button" class="opt correct"><span class="k">C</span><span class="t"><code>[&#x27;a&#x27;]</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>[&#x27;a&#x27;, &#x27;a&#x27;]</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">Arguments are passed as references to the same object, so a function that mutates its list argument changes the caller's list.</p></li></ol><div class="score" aria-live="polite"></div></div>
+
+</div></section>
+<section class="chapter" id="py-text" data-num="2" data-title="Numbers, strings and bytes"><header><div class="kicker">Chapter 2</div><h2>Numbers, strings and bytes</h2><p class="lead">Floats are approximations, integer division rounds toward minus infinity, and a string is a sequence of characters, not of bytes.</p></header><div class="body">
+
+<div class="goals"><b>In this chapter</b><ul>
+<li>Why <code>0.1 + 0.2</code> is not <code>0.3</code>, and the rounding rules of <code>//</code>, <code>%</code> and <code>round</code></li>
+<li>Slicing and formatting strings with f-strings</li>
+<li><code>str</code> versus <code>bytes</code>, and encoding</li></ul></div>
+
+<div class="quizbox" data-total="6"><b class="qh">Quiz</b><p class="qsub">Pick one answer per question, from memory. Each choice is checked as soon as you make it.</p><ol><li class="mcq" data-right="A"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">print(0.1 + 0.2 == 0.3)</code></pre><ul class="opts"><li><button type="button" class="opt correct"><span class="k">A</span><span class="t"><code>False</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>True</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>0.3</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>TypeError</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>0.1</code> and <code>0.2</code> are stored as binary approximations, and their sum is <code>0.30000000000000004</code>, which is not the same float as <code>0.3</code>.</p></li><li class="mcq" data-right="C"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">print(-7 // 2, -7 % 3)</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>-3 -1</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>-4 -1</code></span></button></li><li><button type="button" class="opt correct"><span class="k">C</span><span class="t"><code>-4 2</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>-3 2</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>//</code> floors toward minus infinity (-3.5 becomes -4), and <code>%</code> takes the sign of the divisor, so -7 % 3 is 2.</p></li><li class="mcq" data-right="D"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">print(round(2.5), round(3.5))</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>3 4</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>2 3</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>3 3</code></span></button></li><li><button type="button" class="opt correct"><span class="k">D</span><span class="t"><code>2 4</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">Exact halves round to the nearest even integer, so 2.5 goes down to 2 and 3.5 goes up to 4.</p></li><li class="mcq" data-right="A"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">s = &quot;karaoke&quot;
+print(s[1:5], s[::-2])</code></pre><ul class="opts"><li><button type="button" class="opt correct"><span class="k">A</span><span class="t"><code>arao eork</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>araok eork</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>arao kora</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>kara okre</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>s[1:5]</code> is indexes 1 to 4. <code>s[::-2]</code> starts at the last character and steps back by two: e, o, r, k.</p></li><li class="mcq" data-right="D"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">print(len(&quot;\u00e9&quot;), len(&quot;\u00e9&quot;.encode(&quot;utf-8&quot;)))</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>1 1</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>2 2</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>2 1</code></span></button></li><li><button type="button" class="opt correct"><span class="k">D</span><span class="t"><code>1 2</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">It is one character, but UTF-8 needs two bytes to store an accented letter.</p></li><li class="mcq" data-right="D"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">print(f&quot;{3.14159:.2f} {42:05d} {&#x27;x&#x27;:*&gt;3}&quot;)</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>3.14 42 **x</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>3.1 00042 x**</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>3.14 00042 x**</code></span></button></li><li><button type="button" class="opt correct"><span class="k">D</span><span class="t"><code>3.14 00042 **x</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>.2f</code> keeps two decimals, <code>05d</code> pads with zeros to width 5, and <code>*&gt;3</code> right-aligns in width 3 using <code>*</code> as fill.</p></li></ol><div class="score" aria-live="polite"></div></div>
+
+</div></section>
+<section class="chapter" id="py-seq" data-num="3" data-title="Lists, tuples and slicing"><header><div class="kicker">Chapter 3</div><h2>Lists, tuples and slicing</h2><p class="lead">The sequence types you will use all day, and the operations that look innocent but mutate, return None or skip items.</p></header><div class="body">
+
+<div class="goals"><b>In this chapter</b><ul>
+<li><code>append</code> versus <code>extend</code>, and methods that return <code>None</code></li>
+<li>Unpacking with <code>*</code></li>
+<li>Why you must not change a list while looping over it</li></ul></div>
+
+<div class="quizbox" data-total="7"><b class="qh">Quiz</b><p class="qsub">Pick one answer per question, from memory. Each choice is checked as soon as you make it.</p><ol><li class="mcq" data-right="A"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">a = [1, 2, 3]
+a.append([4, 5])
+print(len(a))</code></pre><ul class="opts"><li><button type="button" class="opt correct"><span class="k">A</span><span class="t"><code>4</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>5</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>3</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>2</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>append</code> adds its argument as one element, the list <code>[4, 5]</code>, so the length grows by one.</p></li><li class="mcq" data-right="C"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">a = [1, 2, 3, 4, 5]
+print(a[-2:], a[::2])</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>[4, 5] [2, 4]</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>[5, 4] [1, 3, 5]</code></span></button></li><li><button type="button" class="opt correct"><span class="k">C</span><span class="t"><code>[4, 5] [1, 3, 5]</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>[3, 4, 5] [1, 3, 5]</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>a[-2:]</code> is the last two items. <code>a[::2]</code> takes every second item starting at index 0.</p></li><li class="mcq" data-right="C"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">a = [3, 1, 2]
+b = a.sort()
+print(b)</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>[1, 2, 3]</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>[3, 1, 2]</code></span></button></li><li><button type="button" class="opt correct"><span class="k">C</span><span class="t"><code>None</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>True</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>list.sort</code> sorts in place and returns <code>None</code>. <code>b = sorted(a)</code> would have given the new list.</p></li><li class="mcq" data-right="B"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">a, *b, c = range(5)
+print(b)</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>[1, 2, 3, 4]</code></span></button></li><li><button type="button" class="opt correct"><span class="k">B</span><span class="t"><code>[1, 2, 3]</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>(1, 2, 3)</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>[0, 1, 2, 3]</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>a</code> takes the first value, <code>c</code> the last, and the starred name collects what is left over as a list.</p></li><li class="mcq" data-right="D"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">jobs = [2, 4, 6]
+for j in jobs:
+    jobs.remove(j)
+print(jobs)</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>[]</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>[2, 4, 6]</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>[6]</code></span></button></li><li><button type="button" class="opt correct"><span class="k">D</span><span class="t"><code>[4]</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">Iteration 1 removes 2 and shifts the list to <code>[4, 6]</code>; the loop moves to index 1, which is 6, and removes it. Index 2 is past the end, so 4 survives.</p></li><li class="mcq" data-right="C"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">print(type((5)).__name__, type((5,)).__name__)</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>tuple tuple</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>int int</code></span></button></li><li><button type="button" class="opt correct"><span class="k">C</span><span class="t"><code>int tuple</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>tuple int</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">Parentheses only group. The trailing comma is what makes a tuple.</p></li><li class="mcq" data-right="A"><p class="q">What happens?</p><pre class="qcode"><code data-lang="python">t = (1, 2, 3)
+t[0] = 9</code></pre><ul class="opts"><li><button type="button" class="opt correct"><span class="k">A</span><span class="t"><code>TypeError</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>IndexError</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>AttributeError</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>Nothing: t becomes (9, 2, 3)</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">Tuples do not support item assignment, so Python raises <code>TypeError: &#x27;tuple&#x27; object does not support item assignment</code>.</p></li></ol><div class="score" aria-live="polite"></div></div>
+
+</div></section>
+<section class="chapter" id="py-maps" data-num="4" data-title="Dicts and sets"><header><div class="kicker">Chapter 4</div><h2>Dicts and sets</h2><p class="lead">Hash tables with different jobs: a dict maps keys to values, a set remembers membership. Both require hashable keys.</p></header><div class="body">
+
+<div class="goals"><b>In this chapter</b><ul>
+<li><code>get</code>, <code>setdefault</code> and the <code>KeyError</code></li>
+<li>Which objects can be keys, and why equal numbers collide</li>
+<li>Set algebra and merging dicts</li></ul></div>
+
+<div class="quizbox" data-total="8"><b class="qh">Quiz</b><p class="qsub">Pick one answer per question, from memory. Each choice is checked as soon as you make it.</p><ol><li class="mcq" data-right="A"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">d = {&quot;a&quot;: 1}
+print(d.get(&quot;b&quot;), d.get(&quot;b&quot;, 0))</code></pre><ul class="opts"><li><button type="button" class="opt correct"><span class="k">A</span><span class="t"><code>None 0</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>0 0</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>None None</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>KeyError</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>get</code> never raises. Without a default it returns <code>None</code>, with one it returns the default.</p></li><li class="mcq" data-right="A"><p class="q">What happens?</p><pre class="qcode"><code data-lang="python">d = {&quot;a&quot;: 1}
+d[&quot;b&quot;]</code></pre><ul class="opts"><li><button type="button" class="opt correct"><span class="k">A</span><span class="t"><code>KeyError</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>IndexError</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>AttributeError</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>Nothing: it evaluates to None</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">Indexing a missing key raises <code>KeyError: &#x27;b&#x27;</code>. Use <code>d.get(&quot;b&quot;)</code> when absence is normal.</p></li><li class="mcq" data-right="B"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">d = {}
+d.setdefault(&quot;x&quot;, []).append(1)
+d.setdefault(&quot;x&quot;, []).append(2)
+print(d)</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>{&#x27;x&#x27;: [2]}</code></span></button></li><li><button type="button" class="opt correct"><span class="k">B</span><span class="t"><code>{&#x27;x&#x27;: [1, 2]}</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>{&#x27;x&#x27;: [1]}</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>{&#x27;x&#x27;: [[1], [2]]}</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>setdefault</code> inserts the empty list only the first time. The second call finds the key and returns the same list.</p></li><li class="mcq" data-right="D"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">a = {1, 2, 3}
+b = {2, 3, 4}
+print(a &amp; b, a - b)</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>{1, 2, 3, 4} {1}</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>{2, 3} {4}</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>{1} {2, 3}</code></span></button></li><li><button type="button" class="opt correct"><span class="k">D</span><span class="t"><code>{2, 3} {1}</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>&amp;</code> keeps what both sets share, and <code>-</code> keeps what is only in the left set.</p></li><li class="mcq" data-right="D"><p class="q">What happens?</p><pre class="qcode"><code data-lang="python">d = {[1, 2]: &quot;x&quot;}</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>KeyError</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>ValueError</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>Nothing: a list may be a key</code></span></button></li><li><button type="button" class="opt correct"><span class="k">D</span><span class="t"><code>TypeError</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">Lists are mutable and have no hash, so Python raises <code>TypeError: unhashable type: &#x27;list&#x27;</code>.</p></li><li class="mcq" data-right="A"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">print({1: &quot;a&quot;, True: &quot;b&quot;, 1.0: &quot;c&quot;})</code></pre><ul class="opts"><li><button type="button" class="opt correct"><span class="k">A</span><span class="t"><code>{1: &#x27;c&#x27;}</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>{1: &#x27;a&#x27;, True: &#x27;b&#x27;, 1.0: &#x27;c&#x27;}</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>{1: &#x27;a&#x27;}</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>{1: &#x27;b&#x27;, 1.0: &#x27;c&#x27;}</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>1 == True == 1.0</code> and they hash the same, so they are one key: the first key object stays, the last value wins.</p></li><li class="mcq" data-right="D"><p class="q">What happens?</p><pre class="qcode"><code data-lang="python">d = {&quot;a&quot;: 1}
+for k in d:
+    d[k + &quot;x&quot;] = 0</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>KeyError</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>Nothing: d ends as {&#x27;a&#x27;: 1, &#x27;ax&#x27;: 0}</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>An infinite loop</code></span></button></li><li><button type="button" class="opt correct"><span class="k">D</span><span class="t"><code>RuntimeError</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">Changing a dict's size during iteration raises <code>RuntimeError: dictionary changed size during iteration</code>.</p></li><li class="mcq" data-right="C"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">a = {&quot;a&quot;: 1, &quot;b&quot;: 2}
+b = {&quot;b&quot;: 3}
+print({**a, **b})</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>{&#x27;a&#x27;: 1, &#x27;b&#x27;: 2}</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>{&#x27;a&#x27;: 1, &#x27;b&#x27;: [2, 3]}</code></span></button></li><li><button type="button" class="opt correct"><span class="k">C</span><span class="t"><code>{&#x27;a&#x27;: 1, &#x27;b&#x27;: 3}</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>{&#x27;b&#x27;: 3}</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">Later mappings overwrite earlier ones, so the <code>b</code> from the right-hand dict wins while <code>a</code> is kept.</p></li></ol><div class="score" aria-live="polite"></div></div>
+
+</div></section>
+<section class="chapter" id="py-flow" data-num="5" data-title="Truthiness, control flow and match"><header><div class="kicker">Chapter 5</div><h2>Truthiness, control flow and match</h2><p class="lead">Every object is true or false, <code>and</code> / <code>or</code> return operands rather than booleans, and loops have an <code>else</code>.</p></header><div class="body">
+
+<div class="goals"><b>In this chapter</b><ul>
+<li>What counts as false, and what <code>and</code> / <code>or</code> really return</li>
+<li><code>for … else</code>, the walrus operator, chained comparisons</li>
+<li>Structural pattern matching with <code>match</code></li></ul></div>
+
+<div class="quizbox" data-total="7"><b class="qh">Quiz</b><p class="qsub">Pick one answer per question, from memory. Each choice is checked as soon as you make it.</p><ol><li class="mcq" data-right="D"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">print(bool([]), bool([0]), bool(&quot;&quot;), bool(&quot; &quot;))</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>False False False True</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>True True False True</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>False True False False</code></span></button></li><li><button type="button" class="opt correct"><span class="k">D</span><span class="t"><code>False True False True</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">Empty containers and empty strings are false. A list with one item, even <code>0</code>, and a string with a space are true.</p></li><li class="mcq" data-right="C"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">print(0 or &quot;a&quot; and &quot;b&quot;)</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>a</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>True</code></span></button></li><li><button type="button" class="opt correct"><span class="k">C</span><span class="t"><code>b</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>0</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>and</code> binds tighter, so it is <code>0 or (&quot;a&quot; and &quot;b&quot;)</code>. <code>&quot;a&quot; and &quot;b&quot;</code> gives <code>&quot;b&quot;</code>, and <code>0 or &quot;b&quot;</code> gives <code>&quot;b&quot;</code>.</p></li><li class="mcq" data-right="D"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">for n in [1, 2, 3]:
+    if n == 5:
+        break
+else:
+    print(&quot;no five&quot;)
+print(&quot;done&quot;)</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>done</code> then <code>no five</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>done</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>no five</code></span></button></li><li><button type="button" class="opt correct"><span class="k">D</span><span class="t"><code>no five</code> then <code>done</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">The loop never hits <code>break</code>, so the <code>else</code> block runs before the line after the loop.</p></li><li class="mcq" data-right="C"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">print((y := 5) + y)</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>5</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>NameError</code></span></button></li><li><button type="button" class="opt correct"><span class="k">C</span><span class="t"><code>10</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>SyntaxError</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>(y := 5)</code> binds <code>y</code> and evaluates to 5, and the right operand then reads the new <code>y</code>, so the sum is 10.</p></li><li class="mcq" data-right="B"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">def kind(x):
+    match x:
+        case [a, b]:
+            return &quot;pair&quot;
+        case {&quot;k&quot;: v}:
+            return f&quot;dict {v}&quot;
+        case int() | float():
+            return &quot;num&quot;
+        case _:
+            return &quot;other&quot;
+
+print(kind([1, 2]), kind({&quot;k&quot;: 1}), kind(3.0), kind(&quot;ab&quot;))</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>pair dict 1 num pair</code></span></button></li><li><button type="button" class="opt correct"><span class="k">B</span><span class="t"><code>pair dict 1 num other</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>pair dict k num other</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>other dict 1 num other</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>&quot;ab&quot;</code> is a string, and strings are deliberately not matched by sequence patterns such as <code>[a, b]</code>, so it falls through to <code>_</code>.</p></li><li class="mcq" data-right="D"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">print(1 &lt; 2 &lt; 3, 1 &lt; 3 &lt; 2, 3 &gt; 2 &gt; 1 == 1)</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>True True True</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>False False True</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>True False False</code></span></button></li><li><button type="button" class="opt correct"><span class="k">D</span><span class="t"><code>True False True</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">A chained comparison means <code>a &lt; b and b &lt; c</code>, evaluated left to right with each middle value used once.</p></li><li class="mcq" data-right="D"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">x = None
+print(x is None, x == False, not x)</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>True True True</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>False False True</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>True False False</code></span></button></li><li><button type="button" class="opt correct"><span class="k">D</span><span class="t"><code>True False True</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>None</code> is its own object (so <code>is None</code> is true), is not equal to <code>False</code>, but is falsy, so <code>not x</code> is true.</p></li></ol><div class="score" aria-live="polite"></div></div>
+
+</div></section>
+<div class="part-divider" data-title="Part 2 · Functions"><div class="kicker">Part 2</div><h2>Functions</h2><p>How arguments are bound, how names are looked up, how to produce values lazily, and how to wrap one function in another.</p></div>
+
+<section class="chapter" id="py-func" data-num="6" data-title="Functions and arguments"><header><div class="kicker">Chapter 6</div><h2>Functions and arguments</h2><p class="lead">Positional, keyword, variadic and keyword-only parameters, and the one default value trap everybody meets once.</p></header><div class="body">
+
+<div class="goals"><b>In this chapter</b><ul>
+<li>Default values are evaluated once, at <code>def</code> time</li>
+<li><code>*args</code>, <code>**kwargs</code>, keyword-only (<code>*</code>) and positional-only (<code>/</code>) parameters</li>
+<li>Unpacking arguments at the call site</li></ul></div>
+
+<div class="quizbox" data-total="7"><b class="qh">Quiz</b><p class="qsub">Pick one answer per question, from memory. Each choice is checked as soon as you make it.</p><ol><li class="mcq" data-right="B"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">def add(x, bucket=[]):
+    bucket.append(x)
+    return bucket
+
+add(1)
+print(add(2))</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>[2]</code></span></button></li><li><button type="button" class="opt correct"><span class="k">B</span><span class="t"><code>[1, 2]</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>[1]</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>[[1], [2]]</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">The default list is created once and kept on the function, so the second call appends to the list left by the first.</p></li><li class="mcq" data-right="B"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">def f(a, b=2, *args, c=3, **kw):
+    return (a, b, args, c, kw)
+
+print(f(1, 5, 6, 7, c=8, z=9))</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>(1, 5, (6, 7, 8), 3, {&#x27;z&#x27;: 9})</code></span></button></li><li><button type="button" class="opt correct"><span class="k">B</span><span class="t"><code>(1, 5, (6, 7), 8, {&#x27;z&#x27;: 9})</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>(1, 2, (5, 6, 7), 8, {&#x27;z&#x27;: 9})</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>(1, 5, [6, 7], 8, {&#x27;z&#x27;: 9})</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>5</code> fills <code>b</code>, <code>6</code> and <code>7</code> fall into <code>*args</code> (a tuple), <code>c=8</code> is keyword-only, and the unknown <code>z</code> lands in <code>**kw</code>.</p></li><li class="mcq" data-right="B"><p class="q">What happens?</p><pre class="qcode"><code data-lang="python">def f(a, *, b):
+    return a + b
+
+f(1, 2)</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>ValueError</code></span></button></li><li><button type="button" class="opt correct"><span class="k">B</span><span class="t"><code>TypeError</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>It returns 3</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>SyntaxError</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">Everything after the bare <code>*</code> must be passed by keyword, so <code>f(1, b=2)</code> works but <code>f(1, 2)</code> raises <code>TypeError</code>.</p></li><li class="mcq" data-right="D"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">def f(x):
+    x += [1]
+
+a = [0]
+f(a)
+print(a)</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>[0]</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>[1]</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>[0, 1, 1]</code></span></button></li><li><button type="button" class="opt correct"><span class="k">D</span><span class="t"><code>[0, 1]</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">For a list, <code>+=</code> calls <code>extend</code> and mutates the object the caller also holds. <code>x = x + [1]</code> would have left <code>a</code> untouched.</p></li><li class="mcq" data-right="A"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">def f(a, b, c):
+    return a + b + c
+
+args = [1, 2]
+kw = {&quot;c&quot;: 3}
+print(f(*args, **kw))</code></pre><ul class="opts"><li><button type="button" class="opt correct"><span class="k">A</span><span class="t"><code>6</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>TypeError</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>[1, 2, 3]</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>123</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>*args</code> supplies <code>a</code> and <code>b</code>, and <code>**kw</code> supplies <code>c=3</code>, so the call is <code>f(1, 2, c=3)</code>.</p></li><li class="mcq" data-right="D"><p class="q">What happens?</p><pre class="qcode"><code data-lang="python">def f(a, /, b):
+    return a + b
+
+f(a=1, b=2)</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>It returns 3</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>NameError</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>ValueError</code></span></button></li><li><button type="button" class="opt correct"><span class="k">D</span><span class="t"><code>TypeError</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">Parameters before <code>/</code> are positional-only, so passing <code>a</code> by keyword is refused.</p></li><li class="mcq" data-right="C"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">def f():
+    return 1, 2
+
+x = f()
+print(type(x).__name__, x[1])</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>list 2</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>tuple 1</code></span></button></li><li><button type="button" class="opt correct"><span class="k">C</span><span class="t"><code>tuple 2</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>int 2</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>return 1, 2</code> returns one tuple. The comma builds it, and unpacking (<code>a, b = f()</code>) is just a way to take it apart.</p></li></ol><div class="score" aria-live="polite"></div></div>
+
+</div></section>
+<section class="chapter" id="py-scope" data-num="7" data-title="Scope and closures"><header><div class="kicker">Chapter 7</div><h2>Scope and closures</h2><p class="lead">Python resolves a name by looking outward from the innermost scope. Closures remember the variable, not the value.</p></header><div class="body">
+
+<div class="goals"><b>In this chapter</b><ul>
+<li>The LEGB lookup: Local, Enclosing, Global, Built-in</li>
+<li>Why assigning inside a function makes a name local</li>
+<li><code>nonlocal</code>, and the late-binding closure trap</li></ul></div>
+
+<div class="quizbox" data-total="7"><b class="qh">Quiz</b><p class="qsub">Pick one answer per question, from memory. Each choice is checked as soon as you make it.</p><ol><li class="mcq" data-right="B"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">fs = [lambda: i for i in range(3)]
+print([f() for f in fs])</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>[0, 1, 2]</code></span></button></li><li><button type="button" class="opt correct"><span class="k">B</span><span class="t"><code>[2, 2, 2]</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>[3, 3, 3]</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>[0, 0, 0]</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">The three lambdas share one variable <code>i</code>, which holds 2 after the loop ends. Closures capture variables, not values.</p></li><li class="mcq" data-right="D"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">fs = [lambda i=i: i for i in range(3)]
+print([f() for f in fs])</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>[2, 2, 2]</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>[0, 0, 0]</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>[]</code></span></button></li><li><button type="button" class="opt correct"><span class="k">D</span><span class="t"><code>[0, 1, 2]</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">The default <code>i=i</code> is evaluated while the list is being built, so each lambda stores its own value.</p></li><li class="mcq" data-right="D"><p class="q">What happens?</p><pre class="qcode"><code data-lang="python">n = 1
+def inc():
+    n += 1
+
+inc()</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>NameError</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>It sets n to 2</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>TypeError</code></span></button></li><li><button type="button" class="opt correct"><span class="k">D</span><span class="t"><code>UnboundLocalError</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">Because <code>inc</code> assigns to <code>n</code>, Python makes it local to the function, and <code>n += 1</code> reads it before it has a value. Declare <code>global n</code> or <code>nonlocal n</code> to rebind the outer name.</p></li><li class="mcq" data-right="B"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">def counter():
+    c = 0
+    def step():
+        nonlocal c
+        c += 1
+        return c
+    return step
+
+s = counter()
+s()
+print(s())</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>1</code></span></button></li><li><button type="button" class="opt correct"><span class="k">B</span><span class="t"><code>2</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>0</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>UnboundLocalError</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">Both calls share the same <code>c</code> through the closure, so the second call returns 2.</p></li><li class="mcq" data-right="A"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">x = 1
+def f():
+    return x
+
+x = 2
+print(f())</code></pre><ul class="opts"><li><button type="button" class="opt correct"><span class="k">A</span><span class="t"><code>2</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>1</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>None</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>NameError</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">The global <code>x</code> is looked up when <code>f</code> runs, not when it is defined, so it sees the rebind.</p></li><li class="mcq" data-right="B"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">for i in range(3):
+    pass
+print(i)</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>3</code></span></button></li><li><button type="button" class="opt correct"><span class="k">B</span><span class="t"><code>2</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>0</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>NameError</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">A <code>for</code> loop does not create a scope. Its variable survives after the loop and keeps the last value. (A comprehension's variable does not leak.)</p></li><li class="mcq" data-right="B"><p class="q">What happens?</p><pre class="qcode"><code data-lang="python">len = 3
+print(len(&quot;ab&quot;))</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>2</code></span></button></li><li><button type="button" class="opt correct"><span class="k">B</span><span class="t"><code>TypeError</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>NameError</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>ValueError</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">The module-level <code>len</code> shadows the built-in, so the call tries to call the integer 3.</p></li></ol><div class="score" aria-live="polite"></div></div>
+
+</div></section>
+<section class="chapter" id="py-gen" data-num="8" data-title="Comprehensions and generators"><header><div class="kicker">Chapter 8</div><h2>Comprehensions and generators</h2><p class="lead">Build collections in one expression, or produce values one at a time without holding them all in memory.</p></header><div class="body">
+
+<div class="goals"><b>In this chapter</b><ul>
+<li>List, dict and set comprehensions, and nested loops inside them</li>
+<li>Generator expressions and <code>yield</code>: lazy and single-use</li>
+<li><code>yield from</code> and when a generator body actually runs</li></ul></div>
+
+<div class="quizbox" data-total="7"><b class="qh">Quiz</b><p class="qsub">Pick one answer per question, from memory. Each choice is checked as soon as you make it.</p><ol><li class="mcq" data-right="C"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">g = (x * x for x in range(3))
+print(list(g), list(g))</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>[0, 1, 4] [0, 1, 4]</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>[] []</code></span></button></li><li><button type="button" class="opt correct"><span class="k">C</span><span class="t"><code>[0, 1, 4] []</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>[0, 1, 4] StopIteration</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">The first <code>list(g)</code> consumes the generator. The second finds it exhausted and returns an empty list; no error is raised.</p></li><li class="mcq" data-right="D"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">print(sum(x for x in range(5) if x % 2))</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>6</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>10</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>2</code></span></button></li><li><button type="button" class="opt correct"><span class="k">D</span><span class="t"><code>4</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">The condition keeps the odd numbers 1 and 3, and they add up to 4.</p></li><li class="mcq" data-right="A"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">def gen():
+    print(&quot;a&quot;)
+    yield 1
+    print(&quot;b&quot;)
+    yield 2
+
+g = gen()
+print(&quot;start&quot;)
+next(g)</code></pre><ul class="opts"><li><button type="button" class="opt correct"><span class="k">A</span><span class="t"><code>start</code> then <code>a</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>a</code> then <code>start</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>start</code> then <code>a</code> then <code>b</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>start</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">Calling <code>gen()</code> runs nothing. <code>next(g)</code> runs the body up to the first <code>yield</code>, which prints <code>a</code>.</p></li><li class="mcq" data-right="A"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">print({k: v for k, v in zip(&quot;ab&quot;, [1, 2, 3])})</code></pre><ul class="opts"><li><button type="button" class="opt correct"><span class="k">A</span><span class="t"><code>{&#x27;a&#x27;: 1, &#x27;b&#x27;: 2}</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>{&#x27;a&#x27;: 1, &#x27;b&#x27;: 2, None: 3}</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>{&#x27;a&#x27;: 1, &#x27;b&#x27;: 2, &#x27;c&#x27;: 3}</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>ValueError</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>zip</code> stops at the shortest input, so the extra <code>3</code> is dropped.</p></li><li class="mcq" data-right="C"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">print([(x, y) for x in range(2) for y in &quot;ab&quot;])</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>[(0, &#x27;a&#x27;), (1, &#x27;a&#x27;), (0, &#x27;b&#x27;), (1, &#x27;b&#x27;)]</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>[(0, &#x27;a&#x27;), (1, &#x27;b&#x27;)]</code></span></button></li><li><button type="button" class="opt correct"><span class="k">C</span><span class="t"><code>[(0, &#x27;a&#x27;), (0, &#x27;b&#x27;), (1, &#x27;a&#x27;), (1, &#x27;b&#x27;)]</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>[(&#x27;a&#x27;, 0), (&#x27;b&#x27;, 0), (&#x27;a&#x27;, 1), (&#x27;b&#x27;, 1)]</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">The clauses nest in the order written: the first <code>for</code> is the outer loop and the last one is the inner loop.</p></li><li class="mcq" data-right="A"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">def f():
+    yield from [1, 2]
+    yield 3
+
+print(list(f()))</code></pre><ul class="opts"><li><button type="button" class="opt correct"><span class="k">A</span><span class="t"><code>[1, 2, 3]</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>[[1, 2], 3]</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>[3]</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>[1, 2]</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>yield from</code> hands each item of the inner iterable to the caller, then the generator carries on with the next statement.</p></li><li class="mcq" data-right="D"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">g = (i for i in range(3))
+print(next(g), next(g))
+print(list(g))</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>0 1</code> then <code>[0, 1, 2]</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>0 1</code> then <code>[]</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>0 0</code> then <code>[1, 2]</code></span></button></li><li><button type="button" class="opt correct"><span class="k">D</span><span class="t"><code>0 1</code> then <code>[2]</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">Each <code>next</code> advances the same generator, so only the remaining value is left for <code>list(g)</code>.</p></li></ol><div class="score" aria-live="polite"></div></div>
+
+</div></section>
+<section class="chapter" id="py-deco" data-num="9" data-title="Decorators and functools"><header><div class="kicker">Chapter 9</div><h2>Decorators and functools</h2><p class="lead">A decorator is a function that takes a function and returns a function. The @ line is only a shortcut for a rebinding.</p></header><div class="body">
+
+<div class="goals"><b>In this chapter</b><ul>
+<li><code>@d</code> above <code>def f</code> means <code>f = d(f)</code></li>
+<li>Why <code>functools.wraps</code> exists, and the order of stacked decorators</li>
+<li><code>lru_cache</code>, <code>partial</code> and decorators that take arguments</li></ul></div>
+
+<div class="quizbox" data-total="6"><b class="qh">Quiz</b><p class="qsub">Pick one answer per question, from memory. Each choice is checked as soon as you make it.</p><ol><li class="mcq" data-right="B"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">def shout(f):
+    def wrap(*a):
+        return f(*a).upper()
+    return wrap
+
+@shout
+def hi(n):
+    return &quot;hi &quot; + n
+
+print(hi(&quot;bo&quot;))</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>hi bo</code></span></button></li><li><button type="button" class="opt correct"><span class="k">B</span><span class="t"><code>HI BO</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>HI bo</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>hi BO</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>hi</code> is now <code>wrap</code>, so the call returns the original result uppercased.</p></li><li class="mcq" data-right="B"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">def shout(f):
+    def wrap(*a):
+        return f(*a).upper()
+    return wrap
+
+@shout
+def hi(n):
+    return &quot;hi &quot; + n
+
+print(hi.__name__)</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>hi</code></span></button></li><li><button type="button" class="opt correct"><span class="k">B</span><span class="t"><code>wrap</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>shout</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>&lt;lambda&gt;</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">Without <code>functools.wraps</code> the decorated function keeps the wrapper's name. That is why decorators should use <code>@wraps(f)</code>.</p></li><li class="mcq" data-right="A"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">def a(f): return lambda: &quot;a&quot; + f()
+def b(f): return lambda: &quot;b&quot; + f()
+
+@a
+@b
+def f(): return &quot;x&quot;
+
+print(f())</code></pre><ul class="opts"><li><button type="button" class="opt correct"><span class="k">A</span><span class="t"><code>abx</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>bax</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>xab</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>ax</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">It is <code>f = a(b(f))</code>. <code>b</code> wraps first, <code>a</code> wraps the result, and the outermost wrapper runs first.</p></li><li class="mcq" data-right="C"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">from functools import lru_cache
+calls = 0
+
+@lru_cache(maxsize=None)
+def sq(n):
+    global calls
+    calls += 1
+    return n * n
+
+sq(2); sq(2); sq(3)
+print(calls)</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>3</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>1</code></span></button></li><li><button type="button" class="opt correct"><span class="k">C</span><span class="t"><code>2</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>0</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">The second <code>sq(2)</code> is served from the cache, so the body ran only for 2 and for 3.</p></li><li class="mcq" data-right="D"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">from functools import partial
+p = partial(int, base=2)
+print(p(&quot;101&quot;))</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>101</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>2</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>ValueError</code></span></button></li><li><button type="button" class="opt correct"><span class="k">D</span><span class="t"><code>5</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>partial(int, base=2)</code> is <code>int(x, base=2)</code>, which reads the string as binary: 101 is 5.</p></li><li class="mcq" data-right="A"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">def times(n):
+    def deco(f):
+        def w():
+            return [f() for _ in range(n)]
+        return w
+    return deco
+
+@times(2)
+def g():
+    return &quot;k&quot;
+
+print(g())</code></pre><ul class="opts"><li><button type="button" class="opt correct"><span class="k">A</span><span class="t"><code>[&#x27;k&#x27;, &#x27;k&#x27;]</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>&#x27;kk&#x27;</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>[&#x27;k&#x27;]</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>&lt;function g&gt;</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>times(2)</code> runs first and returns <code>deco</code>, which then decorates <code>g</code>. The wrapper calls <code>g</code> twice and collects the results.</p></li></ol><div class="score" aria-live="polite"></div></div>
+
+</div></section>
+<div class="part-divider" data-title="Part 3 · Objects"><div class="kicker">Part 3</div><h2>Objects</h2><p>Classes, inheritance, dataclasses and exceptions: how Python models things and how it reports that something went wrong.</p></div>
+
+<section class="chapter" id="py-class" data-num="10" data-title="Classes and attributes"><header><div class="kicker">Chapter 10</div><h2>Classes and attributes</h2><p class="lead">Where an attribute lives decides who sees it. Class attributes are shared, instance attributes are not.</p></header><div class="body">
+
+<div class="goals"><b>In this chapter</b><ul>
+<li>Class attributes versus instance attributes</li>
+<li><code>@property</code>, <code>@classmethod</code>, <code>@staticmethod</code></li>
+<li><code>__repr__</code> / <code>__str__</code>, and why defining <code>__eq__</code> removes <code>__hash__</code></li></ul></div>
+
+<div class="quizbox" data-total="7"><b class="qh">Quiz</b><p class="qsub">Pick one answer per question, from memory. Each choice is checked as soon as you make it.</p><ol><li class="mcq" data-right="A"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">class C:
+    items = []
+
+a, b = C(), C()
+a.items.append(1)
+print(b.items)</code></pre><ul class="opts"><li><button type="button" class="opt correct"><span class="k">A</span><span class="t"><code>[1]</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>[]</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>[1, 1]</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>AttributeError</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>items</code> lives on the class, so <code>a</code> and <code>b</code> see the same list. Put it in <code>__init__</code> to give each instance its own.</p></li><li class="mcq" data-right="D"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">class C:
+    n = 0
+
+a = C()
+a.n = 5
+print(C.n, a.n)</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>5 5</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>0 0</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>5 0</code></span></button></li><li><button type="button" class="opt correct"><span class="k">D</span><span class="t"><code>0 5</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>a.n = 5</code> creates an instance attribute that hides the class one. The class attribute is unchanged.</p></li><li class="mcq" data-right="B"><p class="q">What happens?</p><pre class="qcode"><code data-lang="python">class P:
+    @property
+    def x(self):
+        return 1
+
+P().x = 2</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>TypeError</code></span></button></li><li><button type="button" class="opt correct"><span class="k">B</span><span class="t"><code>AttributeError</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>Nothing: x becomes 2</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>ValueError</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">A property without a setter is read-only, so assigning to it raises <code>AttributeError</code>.</p></li><li class="mcq" data-right="B"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">class S:
+    def __repr__(self):
+        return &quot;R&quot;
+    def __str__(self):
+        return &quot;S&quot;
+
+s = S()
+print(s, [s], f&quot;{s!r}&quot;)</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>S [S] R</code></span></button></li><li><button type="button" class="opt correct"><span class="k">B</span><span class="t"><code>S [R] R</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>R [R] R</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>S [R] S</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>print</code> uses <code>str</code>, a list shows its items with <code>repr</code>, and <code>!r</code> asks for <code>repr</code> explicitly.</p></li><li class="mcq" data-right="A"><p class="q">What happens?</p><pre class="qcode"><code data-lang="python">class P:
+    def __init__(self, x):
+        self.x = x
+    def __eq__(self, other):
+        return self.x == other.x
+
+print(len({P(1), P(1)}))</code></pre><ul class="opts"><li><button type="button" class="opt correct"><span class="k">A</span><span class="t"><code>TypeError</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>1</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>2</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>AttributeError</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">Defining <code>__eq__</code> sets <code>__hash__</code> to <code>None</code>, so the instances are unhashable and cannot go in a set.</p></li><li class="mcq" data-right="D"><p class="q">What happens?</p><pre class="qcode"><code data-lang="python">class A:
+    __slots__ = (&quot;x&quot;,)
+
+a = A()
+a.y = 1</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>Nothing: y is added</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>KeyError</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>TypeError</code></span></button></li><li><button type="button" class="opt correct"><span class="k">D</span><span class="t"><code>AttributeError</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>__slots__</code> removes the per-instance dictionary, so only the listed names can be set. It saves memory and blocks typos.</p></li><li class="mcq" data-right="B"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">class K:
+    @classmethod
+    def make(cls):
+        return cls.__name__
+
+class L(K):
+    pass
+
+print(L.make())</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>K</code></span></button></li><li><button type="button" class="opt correct"><span class="k">B</span><span class="t"><code>L</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>make</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>type</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>cls</code> is the class the method was called on, so subclasses get themselves, not the parent.</p></li></ol><div class="score" aria-live="polite"></div></div>
+
+</div></section>
+<section class="chapter" id="py-inherit" data-num="11" data-title="Inheritance, MRO and dunder methods"><header><div class="kicker">Chapter 11</div><h2>Inheritance, MRO and dunder methods</h2><p class="lead">The method resolution order decides which parent runs next, and special methods let your objects behave like built-in ones.</p></header><div class="body">
+
+<div class="goals"><b>In this chapter</b><ul>
+<li><code>super()</code> follows the MRO, not "the parent"</li>
+<li>Forgetting to call a parent's <code>__init__</code></li>
+<li>Operator overloading, <code>__getattr__</code> and abstract base classes</li></ul></div>
+
+<div class="quizbox" data-total="7"><b class="qh">Quiz</b><p class="qsub">Pick one answer per question, from memory. Each choice is checked as soon as you make it.</p><ol><li class="mcq" data-right="D"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">class A:
+    def f(self): return [&quot;A&quot;]
+class B(A):
+    def f(self): return [&quot;B&quot;] + super().f()
+class C(A):
+    def f(self): return [&quot;C&quot;] + super().f()
+class D(B, C):
+    def f(self): return [&quot;D&quot;] + super().f()
+
+print(D().f())</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>[&#x27;D&#x27;, &#x27;B&#x27;, &#x27;A&#x27;]</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>[&#x27;D&#x27;, &#x27;B&#x27;, &#x27;A&#x27;, &#x27;C&#x27;, &#x27;A&#x27;]</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>[&#x27;D&#x27;, &#x27;C&#x27;, &#x27;B&#x27;, &#x27;A&#x27;]</code></span></button></li><li><button type="button" class="opt correct"><span class="k">D</span><span class="t"><code>[&#x27;D&#x27;, &#x27;B&#x27;, &#x27;C&#x27;, &#x27;A&#x27;]</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>super()</code> in <code>B</code> goes to the next class in <code>D</code>'s MRO, which is <code>C</code>, not <code>A</code>. Each class runs exactly once.</p></li><li class="mcq" data-right="C"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">class A: pass
+class B(A): pass
+class C(A): pass
+class D(B, C): pass
+
+print([k.__name__ for k in D.__mro__])</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>[&#x27;D&#x27;, &#x27;B&#x27;, &#x27;A&#x27;, &#x27;C&#x27;, &#x27;object&#x27;]</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>[&#x27;D&#x27;, &#x27;B&#x27;, &#x27;C&#x27;, &#x27;A&#x27;]</code></span></button></li><li><button type="button" class="opt correct"><span class="k">C</span><span class="t"><code>[&#x27;D&#x27;, &#x27;B&#x27;, &#x27;C&#x27;, &#x27;A&#x27;, &#x27;object&#x27;]</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>[&#x27;D&#x27;, &#x27;C&#x27;, &#x27;B&#x27;, &#x27;A&#x27;, &#x27;object&#x27;]</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">The MRO keeps the order of the bases as written (<code>B</code> before <code>C</code>) and puts the shared parent <code>A</code> after both.</p></li><li class="mcq" data-right="D"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">print(isinstance(True, int), type(True) is int)</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>True True</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>False False</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>False True</code></span></button></li><li><button type="button" class="opt correct"><span class="k">D</span><span class="t"><code>True False</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>bool</code> subclasses <code>int</code>, so <code>isinstance</code> is true, but the exact type is <code>bool</code>.</p></li><li class="mcq" data-right="B"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">class A:
+    def __init__(self):
+        self.a = 1
+
+class B(A):
+    def __init__(self):
+        self.b = 2
+
+print(hasattr(B(), &quot;a&quot;))</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>True</code></span></button></li><li><button type="button" class="opt correct"><span class="k">B</span><span class="t"><code>False</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>AttributeError</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>None</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>B.__init__</code> replaces <code>A.__init__</code> and never calls it, so <code>self.a</code> is never set.</p></li><li class="mcq" data-right="A"><p class="q">What happens?</p><pre class="qcode"><code data-lang="python">class V:
+    def __init__(self, n):
+        self.n = n
+    def __add__(self, o):
+        return V(self.n + o.n)
+
+print(sum([V(1), V(2)]))</code></pre><ul class="opts"><li><button type="button" class="opt correct"><span class="k">A</span><span class="t"><code>TypeError</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>V(3)</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>3</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>AttributeError</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>sum</code> starts from the integer <code>0</code>, so the first step is <code>0 + V(1)</code>. <code>int</code> does not know <code>V</code>, and <code>V</code> has no <code>__radd__</code>.</p></li><li class="mcq" data-right="B"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">class G:
+    def __getattr__(self, name):
+        return name.upper()
+
+g = G()
+g.x = &quot;set&quot;
+print(g.x, g.y)</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>X Y</code></span></button></li><li><button type="button" class="opt correct"><span class="k">B</span><span class="t"><code>set Y</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>set set</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>AttributeError</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>__getattr__</code> is only a fallback for attributes that are not found normally. <code>x</code> exists, so it is returned as is.</p></li><li class="mcq" data-right="C"><p class="q">What happens?</p><pre class="qcode"><code data-lang="python">from abc import ABC, abstractmethod
+
+class P(ABC):
+    @abstractmethod
+    def go(self): ...
+
+class Q(P):
+    pass
+
+Q()</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>NotImplementedError</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>It creates a Q</code></span></button></li><li><button type="button" class="opt correct"><span class="k">C</span><span class="t"><code>TypeError</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>AttributeError</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">A class that still has abstract methods cannot be instantiated, and the error appears at creation, not when <code>go</code> is called.</p></li></ol><div class="score" aria-live="polite"></div></div>
+
+</div></section>
+<section class="chapter" id="py-data" data-num="12" data-title="Dataclasses and type hints"><header><div class="kicker">Chapter 12</div><h2>Dataclasses and type hints</h2><p class="lead">A dataclass writes the boilerplate for you. Type hints describe intent, but Python does not enforce them.</p></header><div class="body">
+
+<div class="goals"><b>In this chapter</b><ul>
+<li>What <code>@dataclass</code> generates, and <code>frozen=True</code></li>
+<li><code>field(default_factory=...)</code> and <code>__post_init__</code></li>
+<li>Hints are not checked at run time</li></ul></div>
+
+<div class="quizbox" data-total="7"><b class="qh">Quiz</b><p class="qsub">Pick one answer per question, from memory. Each choice is checked as soon as you make it.</p><ol><li class="mcq" data-right="D"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">from dataclasses import dataclass
+
+@dataclass
+class P:
+    x: int
+
+print(P(&quot;a&quot;))</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>TypeError</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>P(x=0)</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>ValueError</code></span></button></li><li><button type="button" class="opt correct"><span class="k">D</span><span class="t"><code>P(x=&#x27;a&#x27;)</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">Annotations are not checked at run time. The wrong type goes through, and a tool such as mypy would be the one to complain.</p></li><li class="mcq" data-right="B"><p class="q">What happens?</p><pre class="qcode"><code data-lang="python">from dataclasses import dataclass
+
+@dataclass
+class A:
+    xs: list = []</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>TypeError</code></span></button></li><li><button type="button" class="opt correct"><span class="k">B</span><span class="t"><code>ValueError</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>Nothing: xs is a shared list</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>SyntaxError</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">Dataclasses reject mutable defaults at class creation: <code>mutable default &lt;class &#x27;list&#x27;&gt; for field xs is not allowed</code>.</p></li><li class="mcq" data-right="D"><p class="q">What happens?</p><pre class="qcode"><code data-lang="python">from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class E:
+    n: int
+
+e = E(1)
+e.n = 2</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>TypeError</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>ValueError</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>Nothing: e.n becomes 2</code></span></button></li><li><button type="button" class="opt correct"><span class="k">D</span><span class="t"><code>FrozenInstanceError</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">A frozen dataclass blocks assignment with <code>dataclasses.FrozenInstanceError</code>, a subclass of <code>AttributeError</code>.</p></li><li class="mcq" data-right="B"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">from dataclasses import dataclass, field
+
+@dataclass
+class T:
+    xs: list = field(default_factory=list)
+
+a, b = T(), T()
+a.xs.append(1)
+print(b.xs)</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>[1]</code></span></button></li><li><button type="button" class="opt correct"><span class="k">B</span><span class="t"><code>[]</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>None</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>[[1]]</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">The factory builds a new list for every instance, so <code>a</code> and <code>b</code> do not share one.</p></li><li class="mcq" data-right="C"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">from dataclasses import dataclass, replace
+
+@dataclass(frozen=True)
+class E:
+    n: int
+
+print(replace(E(1), n=5), E(1) == E(1))</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>E(n=1) True</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>E(n=5) False</code></span></button></li><li><button type="button" class="opt correct"><span class="k">C</span><span class="t"><code>E(n=5) True</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>E(n=1) False</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>replace</code> returns a new instance with the changed field, and dataclasses compare by field values.</p></li><li class="mcq" data-right="C"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">from dataclasses import dataclass
+
+@dataclass
+class S:
+    secs: int
+    def __post_init__(self):
+        if self.secs &lt; 0:
+            raise ValueError(&quot;neg&quot;)
+
+try:
+    S(-1)
+except ValueError as e:
+    print(&quot;bad&quot;, e)</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>bad -1</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>neg</code></span></button></li><li><button type="button" class="opt correct"><span class="k">C</span><span class="t"><code>bad neg</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>Nothing is printed</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">The generated <code>__init__</code> sets the field, then <code>__post_init__</code> runs and raises, so the <code>except</code> branch prints.</p></li><li class="mcq" data-right="A"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">def f(x: int) -&gt; str:
+    return x
+
+print(f(3), type(f(3)).__name__)</code></pre><ul class="opts"><li><button type="button" class="opt correct"><span class="k">A</span><span class="t"><code>3 int</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>3 str</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>TypeError</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>&#x27;3&#x27; str</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">The <code>-&gt; str</code> hint is not enforced, so the function returns the integer unchanged.</p></li></ol><div class="score" aria-live="polite"></div></div>
+
+</div></section>
+<section class="chapter" id="py-exc" data-num="13" data-title="Exceptions"><header><div class="kicker">Chapter 13</div><h2>Exceptions</h2><p class="lead">Errors are objects that travel up the call stack until something catches them. The order of try, except, else and finally has rules.</p></header><div class="body">
+
+<div class="goals"><b>In this chapter</b><ul>
+<li>When <code>else</code> and <code>finally</code> run, and what <code>return</code> in <code>finally</code> does</li>
+<li>Matching order: first matching <code>except</code> wins</li>
+<li><code>raise ... from</code> and custom exception hierarchies</li></ul></div>
+
+<div class="quizbox" data-total="7"><b class="qh">Quiz</b><p class="qsub">Pick one answer per question, from memory. Each choice is checked as soon as you make it.</p><ol><li class="mcq" data-right="D"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">def f():
+    try:
+        return &quot;try&quot;
+    finally:
+        print(&quot;finally&quot;)
+
+print(f())</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>try</code> then <code>finally</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>try</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>finally</code></span></button></li><li><button type="button" class="opt correct"><span class="k">D</span><span class="t"><code>finally</code> then <code>try</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">The return value is prepared, <code>finally</code> runs and prints, and only then does the function hand the value back to <code>print</code>.</p></li><li class="mcq" data-right="D"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">def f():
+    try:
+        return 1
+    finally:
+        return 2
+
+print(f())</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>1</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>None</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>3</code></span></button></li><li><button type="button" class="opt correct"><span class="k">D</span><span class="t"><code>2</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">A <code>return</code> in <code>finally</code> replaces the pending return value, which is why it is considered bad style.</p></li><li class="mcq" data-right="D"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">try:
+    x = int(&quot;7&quot;)
+except ValueError:
+    print(&quot;bad&quot;)
+else:
+    print(&quot;ok&quot;)
+finally:
+    print(&quot;end&quot;)</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>bad</code> then <code>end</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>ok</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>end</code> then <code>ok</code></span></button></li><li><button type="button" class="opt correct"><span class="k">D</span><span class="t"><code>ok</code> then <code>end</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">No exception was raised, so <code>else</code> runs, and <code>finally</code> runs last in every case.</p></li><li class="mcq" data-right="D"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">try:
+    try:
+        1 / 0
+    except ZeroDivisionError as e:
+        raise ValueError(&quot;v&quot;) from e
+except ValueError as e:
+    print(type(e.__cause__).__name__)</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>ValueError</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>None</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>Exception</code></span></button></li><li><button type="button" class="opt correct"><span class="k">D</span><span class="t"><code>ZeroDivisionError</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>raise ... from e</code> stores the original error on <code>__cause__</code> of the new one.</p></li><li class="mcq" data-right="B"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">try:
+    {}[&quot;k&quot;]
+except LookupError:
+    print(&quot;lookup&quot;)
+except KeyError:
+    print(&quot;key&quot;)</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>key</code></span></button></li><li><button type="button" class="opt correct"><span class="k">B</span><span class="t"><code>lookup</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>lookup</code> then <code>key</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>KeyError</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>KeyError</code> is a subclass of <code>LookupError</code>, and the first matching clause wins, so the second one is unreachable.</p></li><li class="mcq" data-right="B"><p class="q">What happens?</p><pre class="qcode"><code data-lang="python">try:
+    1 / 0
+except ZeroDivisionError as e:
+    pass
+print(e)</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>division by zero</code></span></button></li><li><button type="button" class="opt correct"><span class="k">B</span><span class="t"><code>NameError</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>None</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>UnboundLocalError</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">Python deletes the <code>as e</code> name when the <code>except</code> block ends, to avoid reference cycles, so it no longer exists afterwards.</p></li><li class="mcq" data-right="B"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">class AppError(Exception): pass
+class NotFound(AppError): pass
+
+try:
+    raise NotFound(&quot;x&quot;)
+except AppError as e:
+    print(type(e).__name__, e)</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>AppError x</code></span></button></li><li><button type="button" class="opt correct"><span class="k">B</span><span class="t"><code>NotFound x</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>NotFound</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>AppError NotFound</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">Catching the parent also catches subclasses, and the object keeps its real type and its message.</p></li></ol><div class="score" aria-live="polite"></div></div>
+
+</div></section>
+<div class="part-divider" data-title="Part 4 · The runtime"><div class="kicker">Part 4</div><h2>The runtime</h2><p>Iteration and cleanup protocols, the batteries-included standard library, and cooperative concurrency with asyncio.</p></div>
+
+<section class="chapter" id="py-iter" data-num="14" data-title="Iterators and context managers"><header><div class="kicker">Chapter 14</div><h2>Iterators and context managers</h2><p class="lead">The two protocols behind for loops and with blocks, and how to write them with classes or generators.</p></header><div class="body">
+
+<div class="goals"><b>In this chapter</b><ul>
+<li>Iterable versus iterator, and <code>StopIteration</code></li>
+<li><code>__enter__</code> / <code>__exit__</code>, and what returning <code>True</code> does</li>
+<li><code>@contextmanager</code>, <code>zip</code> and <code>enumerate</code></li></ul></div>
+
+<div class="quizbox" data-total="7"><b class="qh">Quiz</b><p class="qsub">Pick one answer per question, from memory. Each choice is checked as soon as you make it.</p><ol><li class="mcq" data-right="B"><p class="q">What happens?</p><pre class="qcode"><code data-lang="python">it = iter([1, 2])
+next(it)
+next(it)
+next(it)</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>IndexError</code></span></button></li><li><button type="button" class="opt correct"><span class="k">B</span><span class="t"><code>StopIteration</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>It returns None</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>ValueError</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">An exhausted iterator raises <code>StopIteration</code>. A <code>for</code> loop treats it as the signal to stop.</p></li><li class="mcq" data-right="B"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">it = iter([1])
+print(iter(it) is it, iter([1]) is it)</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>True True</code></span></button></li><li><button type="button" class="opt correct"><span class="k">B</span><span class="t"><code>True False</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>False False</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>False True</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">An iterator returns itself from <code>iter</code>. A new <code>iter([1])</code> call builds a different iterator object.</p></li><li class="mcq" data-right="B"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">class Count:
+    def __init__(self, n):
+        self.n = n
+    def __iter__(self):
+        for i in range(self.n):
+            yield i
+
+c = Count(2)
+print(list(c), list(c))</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>[0, 1] []</code></span></button></li><li><button type="button" class="opt correct"><span class="k">B</span><span class="t"><code>[0, 1] [0, 1]</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>[0, 1] [1]</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>[] []</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>__iter__</code> is a generator function, so each <code>iter(c)</code> creates a new generator and the object can be consumed again.</p></li><li class="mcq" data-right="C"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">class Ctx:
+    def __enter__(self):
+        print(&quot;in&quot;)
+        return self
+    def __exit__(self, *a):
+        print(&quot;out&quot;)
+
+with Ctx():
+    print(&quot;body&quot;)</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>body</code> then <code>in</code> then <code>out</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>in</code> then <code>out</code> then <code>body</code></span></button></li><li><button type="button" class="opt correct"><span class="k">C</span><span class="t"><code>in</code> then <code>body</code> then <code>out</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>in</code> then <code>body</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>__enter__</code> runs first, then the block, then <code>__exit__</code>.</p></li><li class="mcq" data-right="B"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">class Quiet:
+    def __enter__(self):
+        return self
+    def __exit__(self, t, v, tb):
+        return True
+
+with Quiet():
+    raise ValueError(&quot;x&quot;)
+print(&quot;after&quot;)</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>ValueError</code></span></button></li><li><button type="button" class="opt correct"><span class="k">B</span><span class="t"><code>after</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>x</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>Nothing is printed</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>__exit__</code> returned <code>True</code>, which tells Python the exception has been handled, so the program carries on after the block.</p></li><li class="mcq" data-right="D"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">from contextlib import contextmanager
+
+@contextmanager
+def tag():
+    print(&quot;&lt;&quot;)
+    try:
+        yield
+    finally:
+        print(&quot;&gt;&quot;)
+
+with tag():
+    print(&quot;x&quot;)</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>&lt;</code> then <code>&gt;</code> then <code>x</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>x</code> then <code>&lt;</code> then <code>&gt;</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>&lt;</code> then <code>x</code></span></button></li><li><button type="button" class="opt correct"><span class="k">D</span><span class="t"><code>&lt;</code> then <code>x</code> then <code>&gt;</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">Everything before <code>yield</code> is <code>__enter__</code>, the block runs at the <code>yield</code>, and the <code>finally</code> part is <code>__exit__</code>.</p></li><li class="mcq" data-right="B"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">print(list(zip(&quot;ab&quot;, range(5))), list(enumerate(&quot;ab&quot;, start=1)))</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>[(&#x27;a&#x27;, 0), (&#x27;b&#x27;, 1), (None, 2)] [(1, &#x27;a&#x27;), (2, &#x27;b&#x27;)]</code></span></button></li><li><button type="button" class="opt correct"><span class="k">B</span><span class="t"><code>[(&#x27;a&#x27;, 0), (&#x27;b&#x27;, 1)] [(1, &#x27;a&#x27;), (2, &#x27;b&#x27;)]</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>[(&#x27;a&#x27;, 0), (&#x27;b&#x27;, 1)] [(&#x27;a&#x27;, 1), (&#x27;b&#x27;, 2)]</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>[(0, &#x27;a&#x27;), (1, &#x27;b&#x27;)] [(1, &#x27;a&#x27;), (2, &#x27;b&#x27;)]</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>zip</code> stops at the shorter input, and <code>enumerate</code> puts the counter first, starting at the <code>start</code> value.</p></li></ol><div class="score" aria-live="polite"></div></div>
+
+</div></section>
+<section class="chapter" id="py-lib" data-num="15" data-title="The standard library toolbox"><header><div class="kicker">Chapter 15</div><h2>The standard library toolbox</h2><p class="lead">The modules you reach for every week: counting, grouping, paths, dates, JSON and queues.</p></header><div class="body">
+
+<div class="goals"><b>In this chapter</b><ul>
+<li><code>collections</code>: <code>Counter</code>, <code>defaultdict</code>, <code>deque</code></li>
+<li><code>itertools.groupby</code> only groups neighbours</li>
+<li><code>pathlib</code>, <code>datetime</code> and <code>json</code> details</li></ul></div>
+
+<div class="quizbox" data-total="7"><b class="qh">Quiz</b><p class="qsub">Pick one answer per question, from memory. Each choice is checked as soon as you make it.</p><ol><li class="mcq" data-right="C"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">from collections import Counter
+print(Counter(&quot;banana&quot;).most_common(1))</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>[(&#x27;n&#x27;, 2)]</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>[(&#x27;b&#x27;, 1)]</code></span></button></li><li><button type="button" class="opt correct"><span class="k">C</span><span class="t"><code>[(&#x27;a&#x27;, 3)]</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>[(&#x27;a&#x27;, 3), (&#x27;n&#x27;, 2)]</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">"banana" has three <code>a</code>, two <code>n</code> and one <code>b</code>, and <code>most_common(1)</code> returns only the top pair.</p></li><li class="mcq" data-right="B"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">from collections import defaultdict
+d = defaultdict(list)
+d[&quot;a&quot;].append(1)
+print(dict(d), d[&quot;z&quot;])</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>{&#x27;a&#x27;: [1]} KeyError</code></span></button></li><li><button type="button" class="opt correct"><span class="k">B</span><span class="t"><code>{&#x27;a&#x27;: [1]} []</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>{&#x27;a&#x27;: [1], &#x27;z&#x27;: []} []</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>{&#x27;a&#x27;: 1} []</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">Reading <code>d[&quot;z&quot;]</code> creates it, but <code>dict(d)</code> was taken before that. The second value is the new empty list.</p></li><li class="mcq" data-right="D"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">from itertools import groupby
+print([(k, len(list(g))) for k, g in groupby(&quot;aabaa&quot;)])</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>[(&#x27;a&#x27;, 4), (&#x27;b&#x27;, 1)]</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>[(&#x27;a&#x27;, 2), (&#x27;b&#x27;, 1)]</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>[(&#x27;a&#x27;, 2), (&#x27;a&#x27;, 2), (&#x27;b&#x27;, 1)]</code></span></button></li><li><button type="button" class="opt correct"><span class="k">D</span><span class="t"><code>[(&#x27;a&#x27;, 2), (&#x27;b&#x27;, 1), (&#x27;a&#x27;, 2)]</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>groupby</code> groups consecutive equal keys only. Sort the data first if you want one group per key.</p></li><li class="mcq" data-right="A"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">from pathlib import Path
+p = Path(&quot;a/b/song.tar.gz&quot;)
+print(p.suffix, p.stem, p.parent)</code></pre><ul class="opts"><li><button type="button" class="opt correct"><span class="k">A</span><span class="t"><code>.gz song.tar a/b</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>.tar.gz song a/b</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>.gz song.tar a</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>gz song.tar.gz b</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>suffix</code> is only the last extension, and <code>stem</code> is the name without that one suffix.</p></li><li class="mcq" data-right="C"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">from datetime import datetime, timedelta
+print((datetime(2026, 1, 31) + timedelta(days=1)).date())</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>2026-01-32</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>2026-01-31</code></span></button></li><li><button type="button" class="opt correct"><span class="k">C</span><span class="t"><code>2026-02-01</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>2026-02-02</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">Adding a <code>timedelta</code> crosses the month boundary correctly, and <code>.date()</code> drops the time.</p></li><li class="mcq" data-right="A"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">import json
+print(json.dumps({&quot;a&quot;: (1, 2), &quot;b&quot;: None}))</code></pre><ul class="opts"><li><button type="button" class="opt correct"><span class="k">A</span><span class="t"><code>{&quot;a&quot;: [1, 2], &quot;b&quot;: null}</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>{&quot;a&quot;: (1, 2), &quot;b&quot;: None}</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>{&#x27;a&#x27;: [1, 2], &#x27;b&#x27;: null}</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>{&quot;a&quot;: [1, 2], &quot;b&quot;: &quot;None&quot;}</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">JSON has arrays and <code>null</code>, not tuples and <code>None</code>, and it requires double quotes.</p></li><li class="mcq" data-right="A"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">from collections import deque
+d = deque([1, 2, 3], maxlen=2)
+print(d)</code></pre><ul class="opts"><li><button type="button" class="opt correct"><span class="k">A</span><span class="t"><code>deque([2, 3], maxlen=2)</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>deque([1, 2], maxlen=2)</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>deque([1, 2, 3], maxlen=2)</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>ValueError</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">With a <code>maxlen</code>, adding items drops them from the opposite end, so the oldest value is gone.</p></li></ol><div class="score" aria-live="polite"></div></div>
+
+</div></section>
+<section class="chapter" id="py-async" data-num="16" data-title="async and await"><header><div class="kicker">Chapter 16</div><h2>async and await</h2><p class="lead">Cooperative concurrency: one thread, many tasks that take turns at each await. Fast for waiting on I/O, useless for heavy computing.</p></header><div class="body">
+
+<div class="goals"><b>In this chapter</b><ul>
+<li>An <code>async def</code> call returns a coroutine; nothing runs until it is awaited or scheduled</li>
+<li><code>gather</code>, <code>create_task</code> and the order things finish in</li>
+<li>Why a blocking call such as <code>time.sleep</code> freezes every task</li></ul></div>
+
+<div class="quizbox" data-total="7"><b class="qh">Quiz</b><p class="qsub">Pick one answer per question, from memory. Each choice is checked as soon as you make it.</p><ol><li class="mcq" data-right="D"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">import asyncio
+
+async def f():
+    return 1
+
+c = f()
+print(type(c).__name__)
+c.close()</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>int</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>Task</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>Future</code></span></button></li><li><button type="button" class="opt correct"><span class="k">D</span><span class="t"><code>coroutine</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">Calling an <code>async def</code> function does not run it. It returns a coroutine object that must be awaited or scheduled.</p></li><li class="mcq" data-right="A"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">import asyncio
+
+async def job(n, d):
+    await asyncio.sleep(d)
+    print(&quot;done&quot;, n)
+    return n
+
+async def main():
+    r = await asyncio.gather(job(1, 0.05), job(2, 0.01))
+    print(r)
+
+asyncio.run(main())</code></pre><ul class="opts"><li><button type="button" class="opt correct"><span class="k">A</span><span class="t"><code>done 2</code> then <code>done 1</code> then <code>[1, 2]</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>done 1</code> then <code>done 2</code> then <code>[1, 2]</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>done 2</code> then <code>done 1</code> then <code>[2, 1]</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>[1, 2]</code> then <code>done 2</code> then <code>done 1</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">The shorter sleep finishes first, but <code>gather</code> returns results in the order the awaitables were passed.</p></li><li class="mcq" data-right="B"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">import asyncio
+
+async def job(n):
+    print(&quot;done&quot;, n)
+
+async def main():
+    t = asyncio.create_task(job(&quot;t&quot;))
+    print(&quot;before&quot;)
+    await t
+
+asyncio.run(main())</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>done t</code> then <code>before</code></span></button></li><li><button type="button" class="opt correct"><span class="k">B</span><span class="t"><code>before</code> then <code>done t</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>before</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>done t</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>create_task</code> only schedules the job. It starts when <code>main</code> reaches an <code>await</code> and gives control to the loop.</p></li><li class="mcq" data-right="D"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">import asyncio
+
+async def agen():
+    for i in range(2):
+        yield i
+
+async def main():
+    print([i async for i in agen()])
+
+asyncio.run(main())</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>[&lt;async_generator&gt;]</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>TypeError</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>[]</code></span></button></li><li><button type="button" class="opt correct"><span class="k">D</span><span class="t"><code>[0, 1]</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp">An async comprehension with <code>async for</code> awaits each value, so the result is an ordinary list.</p></li><li class="mcq" data-right="B"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">import asyncio
+
+async def main():
+    try:
+        async with asyncio.timeout(0.01):
+            await asyncio.sleep(1)
+    except TimeoutError:
+        print(&quot;timeout&quot;)
+
+asyncio.run(main())</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>Nothing: it waits one second</code></span></button></li><li><button type="button" class="opt correct"><span class="k">B</span><span class="t"><code>timeout</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>CancelledError</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>asyncio.TimeoutError</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>asyncio.timeout</code> cancels the inner await after 0.01 s and raises <code>TimeoutError</code> at the end of the block.</p></li><li class="mcq" data-right="B"><p class="q">What does this print?</p><pre class="qcode"><code data-lang="python">import asyncio, time
+
+async def job(n, d):
+    time.sleep(d)
+    print(&quot;done&quot;, n)
+
+async def main():
+    await asyncio.gather(job(1, 0.05), job(2, 0.01))
+
+asyncio.run(main())</code></pre><ul class="opts"><li><button type="button" class="opt"><span class="k">A</span><span class="t"><code>done 2</code> then <code>done 1</code></span></button></li><li><button type="button" class="opt correct"><span class="k">B</span><span class="t"><code>done 1</code> then <code>done 2</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>done 1</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>done 2</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>time.sleep</code> blocks the single thread, so job 1 runs to the end before job 2 can even start. With <code>asyncio.sleep</code> the order would be reversed.</p></li><li class="mcq" data-right="A"><p class="q">What happens?</p><pre class="qcode"><code data-lang="python">async def f():
+    return 1
+
+def g():
+    return await f()</code></pre><ul class="opts"><li><button type="button" class="opt correct"><span class="k">A</span><span class="t"><code>SyntaxError</code></span></button></li><li><button type="button" class="opt"><span class="k">B</span><span class="t"><code>RuntimeError</code></span></button></li><li><button type="button" class="opt"><span class="k">C</span><span class="t"><code>TypeError</code></span></button></li><li><button type="button" class="opt"><span class="k">D</span><span class="t"><code>It returns a coroutine</code></span></button></li></ul><p class="fb" role="status"></p><p class="exp"><code>await</code> is only allowed inside an <code>async def</code> function. Python refuses the code before it runs.</p></li></ol><div class="score" aria-live="polite"></div></div>
+
+</div></section>
+</div></main>
+<script>
+/* Dependency-free: highlighter, step-by-step code walk-throughs, sidebar, progress. */
+(function () {
+  const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+  /* ---------------- syntax highlighting ---------------- */
+  const PY_KW = "False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield".split(" ");
+  const RULES = {
+    python: [
+      ["com", /#[^\n]*/y],
+      ["str", /(?:[rbfRBF]{0,2})(?:"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')/y],
+      ["dec", /@[A-Za-z_][\w.]*/y],
+      ["num", /\b\d[\d_]*(?:\.\d+)?\b/y],
+      ["id", /[A-Za-z_]\w*/y],
+    ],
+    bash: [["com", /#[^\n]*/y], ["str", /"(?:\\.|[^"\\])*"|'[^']*'/y], ["id", /[A-Za-z_][\w-]*/y]],
+    yaml: [["com", /#[^\n]*/y], ["str", /"(?:\\.|[^"\\\n])*"|'[^'\n]*'/y], ["id", /[A-Za-z_][\w-]*(?=\s*:)/y]],
+    toml: [["com", /#[^\n]*/y], ["str", /"(?:\\.|[^"\\\n])*"|'[^'\n]*'/y], ["id", /[A-Za-z_][\w.-]*(?=\s*=)|\[[^\]\n]+\]/y]],
+    dockerfile: [["com", /#[^\n]*/y], ["str", /"(?:\\.|[^"\\\n])*"/y], ["id", /^(?:FROM|RUN|COPY|ENV|WORKDIR|USER|EXPOSE|HEALTHCHECK|ENTRYPOINT|CMD)\b|\bAS\b/my]],
+    http: [["com", /#[^\n]*/y], ["str", /"(?:\\.|[^"\\\n])*"/y], ["id", /^(?:GET|POST|PATCH|DELETE|HTTP\/1\.1)\b|^[A-Za-z-]+(?=:)/my]],
+    json: [["str", /"(?:\\.|[^"\\\n])*"/y], ["num", /\b\d+(?:\.\d+)?\b/y], ["id", /\b(?:true|false|null)\b/y]],
+    text: [],
+  };
+  RULES.sh = RULES.bash; RULES.yml = RULES.yaml; RULES.ini = RULES.toml;
+
+  /* A token that spans lines is emitted one span per line, so the result can be split on "\n". */
+  const span = (type, text) => text.split("\n").map((p) => (p ? `<span class="t-${type}">${esc(p)}</span>` : "")).join("\n");
+
+  function highlight(code, lang) {
+    const rules = RULES[lang] || [];
+    if (!rules.length) return esc(code);
+    let out = "", i = 0, prevDef = false;
+    while (i < code.length) {
+      let hit = null;
+      for (const [type, re] of rules) {
+        re.lastIndex = i;
+        const m = re.exec(code);
+        if (m && m.index === i && m[0].length) { hit = [type, m[0]]; break; }
+      }
+      if (!hit) { out += esc(code[i]); i++; continue; }
+      let [type, text] = hit;
+      if (type === "id") {
+        if (lang === "python") {
+          type = PY_KW.includes(text) ? "kw" : prevDef ? "fn" : "plain";
+          prevDef = text === "def" || text === "class";
+        } else if (lang === "bash" || lang === "sh") {
+          type = /^(?:uv|make|git|docker|python|pytest|ruff|curl|cd|export|echo|exec|set)$/.test(text) ? "fn" : "plain";
+        } else type = lang === "dockerfile" ? "kw" : "fn";
+      } else if (lang === "python" && text.trim()) prevDef = false;
+      out += type === "plain" ? esc(text) : span(type, text);
+      i += text.length;
+    }
+    return out;
+  }
+
+  /* ---------------- step-by-step walk-throughs ---------------- */
+  document.querySelectorAll("figure.stepper").forEach((fig) => {
+    const lang = fig.dataset.lang;
+    const steps = [...fig.querySelectorAll(".steps-src .step")].map((sec) => ({
+      title: sec.querySelector("h5").textContent.replace(/^\d+/, ""),
+      note: sec.querySelector(".note").innerHTML,
+      pieces: [...sec.querySelectorAll("pre")].map((pre) => {
+        const code = pre.querySelector("code");
+        const html = highlight(code.textContent, lang);
+        code.innerHTML = html; // keeps the print / no-JS version highlighted too
+        return { file: pre.dataset.file, range: (pre.dataset.range || "0-0").split("-").map(Number), lines: html.split("\n") };
+      }),
+    }));
+    const files = new Set(steps.flatMap((s) => s.pieces.map((p) => p.file)).filter(Boolean));
+    const showFiles = files.size > 1;
+
+    const lines = []; // {html, step, kind}
+    let lastFile = null, lastEnd = null;
+    steps.forEach((s, si) => s.pieces.forEach((p) => {
+      if (showFiles && p.file !== lastFile) { lines.push({ html: esc(p.file), step: si, kind: "file" }); lastFile = p.file; }
+      else if (lastEnd !== null && p.range[0] > 0 && p.range[0] !== lastEnd + 1) lines.push({ html: "⋯", step: si, kind: "gap" });
+      lastEnd = p.range[1] || null;
+      p.lines.forEach((l) => lines.push({ html: l === "" ? " " : l, step: si, kind: "code" }));
+    }));
+
+    const live = fig.querySelector(".stepper-live");
+    live.innerHTML = `
+      <div class="stage" tabindex="0" role="group" aria-label="Code walk-through. Arrow keys move between steps."><pre><code></code></pre></div>
+      <div class="narr" aria-live="polite"></div>
+      <div class="ctrl">
+        <button type="button" data-a="prev" title="Previous step (left arrow)">◀ Prev</button>
+        <button type="button" data-a="play" title="Play automatically">▶ Play</button>
+        <button type="button" data-a="next" class="primary" title="Next step (right arrow)">Next ▶</button>
+        <span class="dots"></span>
+        <button type="button" data-a="restart" title="Start again">↺</button>
+      </div>`;
+    fig.classList.add("live");
+    const codeEl = live.querySelector("code");
+    const narr = live.querySelector(".narr");
+    const dots = live.querySelector(".dots");
+    codeEl.innerHTML = lines.map((l) => `<span class="ln ${l.kind} hid" data-s="${l.step}">${l.html}</span>`).join("");
+    const lnEls = [...codeEl.querySelectorAll(".ln")];
+    steps.forEach((_, i) => { const d = document.createElement("button"); d.type = "button"; d.className = "dot"; d.title = "Step " + (i + 1); d.dataset.i = i; dots.appendChild(d); });
+    const dotEls = [...dots.children];
+
+    let cur = -1, timer = null, playing = false;
+    function show(i, animate) {
+      cur = Math.max(0, Math.min(steps.length - 1, i));
+      let k = 0;
+      lnEls.forEach((el) => {
+        const s = +el.dataset.s;
+        el.classList.remove("past", "now", "hid", "enter");
+        el.style.animationDelay = "";
+        if (s > cur) el.classList.add("hid");
+        else if (s < cur) el.classList.add("past");
+        else {
+          el.classList.add("now");
+          if (animate) { el.classList.add("enter"); el.style.animationDelay = k++ * 130 + "ms"; }
+        }
+      });
+      const st = steps[cur];
+      narr.innerHTML = `<div class="nh"><span class="badge">Step ${cur + 1} of ${steps.length}</span><h5>${esc(st.title.trim())}</h5></div><div class="nb">${st.note}</div>`;
+      dotEls.forEach((d, j) => { d.classList.toggle("on", j === cur); d.classList.toggle("done", j < cur); });
+      live.querySelector('[data-a="prev"]').disabled = cur === 0;
+      live.querySelector('[data-a="next"]').disabled = cur === steps.length - 1;
+      const nowEls = lnEls.filter((el) => el.classList.contains("now"));
+      if (nowEls.length) {
+        const stage = live.querySelector(".stage");
+        const top = nowEls[0].offsetTop;
+        stage.scrollTop = Math.max(0, top - 40);
+      }
+      return nowEls.length;
+    }
+    function stop() { playing = false; clearTimeout(timer); live.querySelector('[data-a="play"]').textContent = "▶ Play"; }
+    function tick() {
+      if (!playing) return;
+      if (cur >= steps.length - 1) return stop();
+      const n = show(cur + 1, true);
+      timer = setTimeout(tick, 2200 + n * 130 + steps[cur].note.length * 18);
+    }
+    live.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (b) {
+        const a = b.dataset.a;
+        if (a === "next") { stop(); show(cur + 1, true); }
+        else if (a === "prev") { stop(); show(cur - 1, false); }
+        else if (a === "restart") { stop(); show(0, true); }
+        else if (a === "play") {
+          if (playing) return stop();
+          if (cur >= steps.length - 1) show(0, true);
+          playing = true; b.textContent = "❚❚ Pause"; timer = setTimeout(tick, 1800);
+        } else if (b.dataset.i !== undefined) { stop(); show(+b.dataset.i, +b.dataset.i > cur); }
+      } else if (e.target.closest(".stage") && cur < steps.length - 1) { stop(); show(cur + 1, true); }
+    });
+    live.querySelector(".stage").addEventListener("keydown", (e) => {
+      if (["ArrowRight", "ArrowDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); stop(); show(cur + 1, true); }
+      else if (["ArrowLeft", "ArrowUp"].includes(e.key)) { e.preventDefault(); stop(); show(cur - 1, false); }
+      else if (e.key === "Home") { e.preventDefault(); stop(); show(0, true); }
+    });
+    // Start the show when it scrolls into view.
+    const start = () => { if (cur < 0) show(0, true); };
+    if ("IntersectionObserver" in window) {
+      narr.innerHTML = '<div class="nb muted">Scroll here to start. Use Next, the arrow keys, or Play.</div>';
+      const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); start(); } }, { threshold: 0.35 });
+      io.observe(live);
+    } else start();
+  });
+
+
+  document.querySelectorAll("pre.qcode code").forEach((c) => { c.innerHTML = highlight(c.textContent, "python"); });
+
+  /* ---------------- multiple-choice quizzes ---------------- */
+  document.querySelectorAll(".quizbox").forEach((box) => {
+    const items = [...box.querySelectorAll(".mcq")];
+    const score = box.querySelector(".score");
+    function update() {
+      const done = items.filter((i) => i.classList.contains("done")).length;
+      const right = items.filter((i) => i.classList.contains("right")).length;
+      if (!done) { score.textContent = ""; return; }
+      score.innerHTML = done < items.length
+        ? `Score: <b>${right}</b> / ${items.length} (${done} answered)`
+        : `Final score: <b>${right} / ${items.length}</b> <button type="button" class="again">Try again</button>`;
+    }
+    box.addEventListener("click", (e) => {
+      const again = e.target.closest(".again");
+      if (again) {
+        items.forEach((li) => {
+          li.classList.remove("done", "right", "wrong");
+          li.querySelectorAll(".opt").forEach((b) => b.classList.remove("picked", "wrongpick", "reveal"));
+          li.querySelector(".fb").textContent = "";
+        });
+        update();
+        return;
+      }
+      const btn = e.target.closest(".opt");
+      if (!btn) return;
+      const li = btn.closest(".mcq");
+      if (li.classList.contains("done")) return;
+      li.classList.add("done");
+      const ok = btn.classList.contains("correct");
+      btn.classList.add("picked");
+      li.classList.add(ok ? "right" : "wrong");
+      li.querySelector(".opt.correct").classList.add("reveal");
+      if (!ok) btn.classList.add("wrongpick");
+      li.querySelector(".fb").textContent = ok ? "Correct." : `Not quite. The right answer is ${li.dataset.right}.`;
+      update();
+    });
+  });
+
+  /* ---------------- sidebar ---------------- */
+  const sidebar = document.getElementById("sidebar");
+  const nav = document.createElement("nav");
+  sidebar.appendChild(nav);
+  const links = new Map(), subsFor = new Map();
+  document.querySelectorAll("main .part-divider, main section.chapter").forEach((node) => {
+    if (node.classList.contains("part-divider")) {
+      const p = document.createElement("div"); p.className = "part"; p.textContent = node.dataset.title; nav.appendChild(p); return;
+    }
+    const a = document.createElement("a"); a.href = "#" + node.id;
+    a.innerHTML = `<span class="ch-num">${node.dataset.num || ""}</span>${node.dataset.title}`;
+    nav.appendChild(a); links.set(node.id, a);
+    const subs = document.createElement("div"); subs.className = "subs";
+    node.querySelectorAll("h3").forEach((h) => {
+      if (!h.id) h.id = node.id + "-" + h.textContent.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+      const s = document.createElement("a"); s.href = "#" + h.id; s.textContent = h.textContent.replace(/#$/, ""); subs.appendChild(s); links.set(h.id, s);
+      const an = document.createElement("a"); an.className = "anchor"; an.href = "#" + h.id; an.textContent = "#"; h.appendChild(an);
+    });
+    nav.appendChild(subs); subsFor.set(node.id, subs);
+  });
+
+  /* printable table of contents (shown only in the PDF) */
+  (function () {
+    const first = document.querySelector("main .part-divider");
+    if (!first) return;
+    const box = document.createElement("div"); box.className = "toc-print";
+    let html = "<h2>Contents</h2>", open = false;
+    document.querySelectorAll("main .part-divider, main section.chapter").forEach((n) => {
+      if (n.classList.contains("part-divider")) { if (open) html += "</ol>"; html += `<div class="tp">${n.dataset.title}</div><ol>`; open = true; }
+      else html += `<li><b>${n.dataset.num}</b>${n.dataset.title}</li>`;
+    });
+    box.innerHTML = html + (open ? "</ol>" : "");
+    first.parentNode.insertBefore(box, first);
+  })();
+
+  const heads = [...document.querySelectorAll("main section.chapter, main section.chapter h3")];
+  const bar = document.getElementById("progress");
+  function onScroll() {
+    const h = document.documentElement;
+    bar.style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight || 1)) * 100 + "%";
+    let current = null;
+    for (const el of heads) { if (el.getBoundingClientRect().top < 140) current = el; else break; }
+    links.forEach((a) => a.classList.remove("active"));
+    subsFor.forEach((s) => s.classList.remove("open"));
+    if (!current) return;
+    const chap = current.closest("section.chapter");
+    if (chap) { links.get(chap.id)?.classList.add("active"); subsFor.get(chap.id)?.classList.add("open"); }
+    if (current.tagName === "H3") links.get(current.id)?.classList.add("active");
+    const active = nav.querySelector("a.active");
+    if (active) { const r = active.getBoundingClientRect(); if (r.top < 60 || r.bottom > innerHeight - 40) active.scrollIntoView({ block: "center" }); }
+  }
+  addEventListener("scroll", onScroll, { passive: true }); onScroll();
+  document.getElementById("menu-btn").addEventListener("click", () => sidebar.classList.toggle("open"));
+  nav.addEventListener("click", (e) => { if (e.target.closest("a")) sidebar.classList.remove("open"); });
+  addEventListener("beforeprint", () => document.querySelectorAll("details").forEach((d) => (d.open = true)));
+})();
+
+</script>
+</body>
+</html>
