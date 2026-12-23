@@ -45,6 +45,15 @@ def test_make_admin_matches_the_pseudo_case_insensitively():
     assert get_user_model().objects.get(username=str(who)).is_staff is True
 
 
+def test_make_admin_also_verifies_the_account():
+    who = make_person("marie")
+    assert ParticipantModel.objects.get(id=who).verified_at is None
+
+    call_command("make_admin", "marie")
+
+    assert ParticipantModel.objects.get(id=who).verified_at is not None
+
+
 def test_make_admin_refuses_an_unknown_pseudo():
     with pytest.raises(CommandError):
         call_command("make_admin", "nobody")

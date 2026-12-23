@@ -1,4 +1,5 @@
 from django.core.management.base import BaseCommand, CommandError
+from django.utils import timezone
 
 from application.karaoke.commands.accounts.make_admin_command import MakeAdminCommand
 from domain.karaoke.exceptions.participant_exceptions import ParticipantNotFound
@@ -13,7 +14,7 @@ class Command(BaseCommand):
 
     def handle(self, *_args, pseudo: str, **_options) -> None:
         try:
-            accounts_composition.make_admin(MakeAdminCommand(pseudo=pseudo))
+            accounts_composition.make_admin(MakeAdminCommand(pseudo=pseudo, now=timezone.now()))
         except ParticipantNotFound as exc:
             raise CommandError(f"No participant has the pseudo {pseudo!r}.") from exc
         self.stdout.write(f"{pseudo} is now an admin.")

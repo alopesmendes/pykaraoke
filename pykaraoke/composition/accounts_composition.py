@@ -1,5 +1,7 @@
 """Wiring of the account use cases."""
 
+from django.db import transaction
+
 from application.karaoke.commands.accounts.make_admin_command import MakeAdminCommand
 from application.karaoke.commands.accounts.sign_in_command import SignInCommand
 from application.karaoke.commands.accounts.sign_up_command import SignUpCommand
@@ -28,5 +30,7 @@ def sign_in(command: SignInCommand) -> TokenPair:
     ).execute(command)
 
 
+@transaction.atomic
 def make_admin(command: MakeAdminCommand) -> None:
+    """Two writes, the admin role and the verification date: both happen or neither."""
     MakeAdminUseCase(participant_repository()).execute(command)
