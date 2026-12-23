@@ -9,6 +9,7 @@ from rest_framework.test import APIClient
 from adapters.outbound.db.karaoke.repositories.participant_repository_impl import (
     ParticipantRepositoryImpl,
 )
+from tests.fakes.builders.api_builders import verify
 
 pytestmark = pytest.mark.django_db
 
@@ -28,7 +29,9 @@ def sign_up(pseudo: str) -> dict:
         format="json",
     )
     assert response.status_code == 201
-    return response.json()
+    body = response.json()
+    verify(body["participant_id"])
+    return body
 
 
 def as_user(tokens: dict) -> SecureAPIClient:

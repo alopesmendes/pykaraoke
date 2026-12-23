@@ -16,6 +16,7 @@ from domain.karaoke.rules.verification_rules import (
     is_expired,
     new_code,
     normalise_phone_number,
+    resends_left,
 )
 
 
@@ -111,3 +112,12 @@ def test_is_expired_counts_ten_minutes_from_sending(age, expired):
     )
 
     assert is_expired(sent, sent_at + age) is expired
+
+
+@pytest.mark.parametrize(
+    ("codes_sent", "left"),
+    [(0, 3), (1, 3), (2, 2), (3, 1), (4, 0), (5, 0)],
+    ids=["none yet", "first code", "one re-send used", "two used", "none left", "never negative"],
+)
+def test_resends_left_does_not_count_the_first_code_as_a_resend(codes_sent, left):
+    assert resends_left(codes_sent) == left

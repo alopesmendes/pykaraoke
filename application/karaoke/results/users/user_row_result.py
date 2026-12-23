@@ -13,4 +13,5 @@ class UserRow:
     created_at: datetime
     karaoke_count: int
     is_globally_banned: bool
+    is_verified: bool
     event_status: UserEventStatus | None = None

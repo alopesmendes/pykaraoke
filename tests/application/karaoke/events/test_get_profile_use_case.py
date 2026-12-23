@@ -25,3 +25,15 @@ def test_profile_of_a_vanished_participant_is_refused(participants):
         GetProfileUseCase(participants).execute(
             GetProfileQuery(participant_id=uuid.uuid4(), is_staff=False)
         )
+
+
+def test_profile_says_whether_the_account_is_verified(participants):
+    marie = Participant(id=uuid.uuid4(), fullname="Marie Curie", pseudo="marie", created_at=START)
+    participants.add_with_password(marie, "hash")
+    ask = GetProfileUseCase(participants).execute
+    query = GetProfileQuery(participant_id=marie.id, is_staff=False)
+    assert ask(query).is_verified is False
+
+    participants.mark_verified(marie.id, START)
+
+    assert ask(query).is_verified is True

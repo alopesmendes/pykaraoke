@@ -14,4 +14,9 @@ class GetProfileUseCase:
         person = self._participants.get_many([query.participant_id]).get(query.participant_id)
         if person is None:
             raise ParticipantNotFound(str(query.participant_id))
-        return Profile(pseudo=person.pseudo, fullname=person.fullname, is_staff=query.is_staff)
+        return Profile(
+            pseudo=person.pseudo,
+            fullname=person.fullname,
+            is_staff=query.is_staff,
+            is_verified=person.verified_at is not None,
+        )

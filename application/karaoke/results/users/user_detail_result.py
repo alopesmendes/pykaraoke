@@ -13,4 +13,5 @@ class UserDetail:
     created_at: datetime
     is_staff: bool
     is_globally_banned: bool
+    is_verified: bool
     events: list[UserEventEntry]

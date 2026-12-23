@@ -18,6 +18,7 @@ def to_user_row_response(row: UserRow) -> UserRowResponse:
         created_at=row.created_at,
         karaoke_count=row.karaoke_count,
         is_globally_banned=row.is_globally_banned,
+        is_verified=row.is_verified,
         event_status=None if row.event_status is None else row.event_status.value,
     )
 
@@ -52,5 +53,6 @@ def to_user_detail_response(detail: UserDetail) -> UserDetailResponse:
         created_at=detail.created_at,
         is_staff=detail.is_staff,
         is_globally_banned=detail.is_globally_banned,
+        is_verified=detail.is_verified,
         events=[to_user_event_response(entry) for entry in detail.events],
     )

@@ -6,12 +6,27 @@ from application.karaoke.commands.accounts.confirm_code_command import ConfirmCo
 from application.karaoke.commands.accounts.issue_code_command import IssueCodeCommand
 from application.karaoke.commands.accounts.send_code_command import SendCodeCommand
 from application.karaoke.commands.accounts.validate_account_command import ValidateAccountCommand
+from application.karaoke.queries.accounts.check_account_verified_query import (
+    CheckAccountVerifiedQuery,
+)
+from application.karaoke.queries.accounts.get_verification_status_query import (
+    GetVerificationStatusQuery,
+)
 from application.karaoke.results.accounts.issued_code_result import IssuedCode
+from application.karaoke.results.accounts.verification_status_result import VerificationStatus
+from application.karaoke.use_cases.accounts.check_account_verified_use_case import (
+    CheckAccountVerifiedUseCase,
+)
 from application.karaoke.use_cases.accounts.confirm_code_use_case import ConfirmCodeUseCase
+from application.karaoke.use_cases.accounts.get_verification_status_use_case import (
+    GetVerificationStatusUseCase,
+)
 from application.karaoke.use_cases.accounts.issue_code_use_case import IssueCodeUseCase
 from application.karaoke.use_cases.accounts.send_code_use_case import SendCodeUseCase
 from application.karaoke.use_cases.accounts.validate_account_use_case import ValidateAccountUseCase
+from domain.karaoke.entities.verification_channel_entity import VerificationChannel
 from domain.karaoke.exceptions.verification_exceptions import ChannelUnavailable
+from pykaraoke.composition import adapter_factories
 from pykaraoke.composition.adapter_factories import (
     participant_repository,
     password_hasher,
@@ -52,3 +67,19 @@ def confirm_code(command: ConfirmCodeCommand) -> None:
 
 def validate_account(command: ValidateAccountCommand) -> None:
     ValidateAccountUseCase(participant_repository()).execute(command)
+
+
+def get_verification_status(query: GetVerificationStatusQuery) -> VerificationStatus:
+    return GetVerificationStatusUseCase(
+        participant_repository(), verification_code_repository()
+    ).execute(query)
+
+
+def available_channels() -> list[VerificationChannel]:
+    """The channels a person may pick. Email only for now, with keys or while developing."""
+    return adapter_factories.available_channels()
+
+
+def is_verified(query: CheckAccountVerifiedQuery) -> bool:
+    """Asked on every participant request, so unverified accounts reach only verification."""
+    return CheckAccountVerifiedUseCase(participant_repository()).execute(query)

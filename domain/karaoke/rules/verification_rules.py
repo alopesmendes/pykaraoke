@@ -74,5 +74,10 @@ def check_can_issue(
         raise SiteLimitReached()
 
 
+def resends_left(codes_sent: int) -> int:
+    """Re-sends still possible once `codes_sent` codes went out. The first code is not a re-send."""
+    return max(MAX_CODES - max(codes_sent, 1), 0)
+
+
 def is_expired(code: VerificationCode, now: datetime) -> bool:
     return now >= code.sent_at + CODE_LIFETIME

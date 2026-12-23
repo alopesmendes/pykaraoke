@@ -15,4 +15,5 @@ class IssuedCode:
     contact: str = field(repr=False)
     channel: VerificationChannel
     expires_at: datetime
+    resend_at: datetime
     resends_left: int

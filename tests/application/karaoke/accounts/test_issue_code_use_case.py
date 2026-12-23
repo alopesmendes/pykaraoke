@@ -64,6 +64,7 @@ def test_issue_stores_only_the_hash_and_returns_the_code_once(marie, participant
 
     assert result.code == "123456"
     assert result.expires_at == NOW + timedelta(minutes=10)
+    assert result.resend_at == NOW + timedelta(seconds=60)
     assert result.resends_left == 3
     [stored] = codes.rows
     assert stored.code_hash == "hashed:123456"

@@ -15,6 +15,7 @@ from adapters.outbound.db.karaoke.models.event_model import EventModel
 from adapters.outbound.db.karaoke.repositories.participant_repository_impl import (
     ParticipantRepositoryImpl,
 )
+from tests.fakes.builders.api_builders import verify
 
 pytestmark = pytest.mark.django_db
 
@@ -37,7 +38,9 @@ def sign_up(pseudo: str) -> dict:
         secure=True,
     )
     assert response.status_code == 201
-    return response.json()
+    body = response.json()
+    verify(body["participant_id"])
+    return body
 
 
 def as_user(body: dict) -> SecureAPIClient:
@@ -112,13 +115,18 @@ def test_me_answers_401_to_a_visitor() -> None:
     assert response.status_code == 401
 
 
-def test_me_gives_the_name_and_the_staff_flag_of_a_participant(marie) -> None:
+def test_me_gives_the_name_the_staff_flag_and_the_verification_of_a_participant(marie) -> None:
     client, _ = marie
 
     response = client.get(reverse("karaoke-me"))
 
     assert response.status_code == 200
-    assert response.json() == {"pseudo": "marie", "fullname": "Marie Curie", "is_staff": False}
+    assert response.json() == {
+        "pseudo": "marie",
+        "fullname": "Marie Curie",
+        "is_staff": False,
+        "is_verified": True,
+    }
 
 
 def test_me_says_a_staff_user_is_staff(admin) -> None:

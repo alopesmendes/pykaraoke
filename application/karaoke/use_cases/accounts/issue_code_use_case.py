@@ -13,12 +13,13 @@ from domain.karaoke.exceptions.participant_exceptions import ParticipantNotFound
 from domain.karaoke.exceptions.verification_exceptions import AlreadyVerified
 from domain.karaoke.rules.verification_rules import (
     CODE_LIFETIME,
-    MAX_CODES,
+    RESEND_WAIT,
     SITE_WINDOW,
     check_can_issue,
     check_email,
     new_code,
     normalise_phone_number,
+    resends_left,
 )
 
 
@@ -63,7 +64,8 @@ class IssueCodeUseCase:
             contact=contact,
             channel=command.channel,
             expires_at=command.now + CODE_LIFETIME,
-            resends_left=MAX_CODES - len(issued) - 1,
+            resend_at=command.now + RESEND_WAIT,
+            resends_left=resends_left(len(issued) + 1),
         )
 
 

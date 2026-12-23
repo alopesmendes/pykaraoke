@@ -22,6 +22,7 @@ class UserRowSerializer(serializers.Serializer):
     created_at = serializers.DateTimeField()
     karaoke_count = serializers.IntegerField()
     is_globally_banned = serializers.BooleanField()
+    is_verified = serializers.BooleanField()
 
 
 class UsersPageSerializer(serializers.Serializer):
@@ -49,4 +50,5 @@ class UserDetailSerializer(serializers.Serializer):
     created_at = serializers.DateTimeField()
     is_staff = serializers.BooleanField()
     is_globally_banned = serializers.BooleanField()
+    is_verified = serializers.BooleanField()
     events = UserEventSerializer(many=True)

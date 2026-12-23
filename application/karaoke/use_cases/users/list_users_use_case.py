@@ -70,6 +70,7 @@ class ListUsersUseCase:
                 created_at=person.created_at,
                 karaoke_count=karaokes.get(person.id, 0),
                 is_globally_banned=person.id in banned_globally,
+                is_verified=person.verified_at is not None,
                 event_status=None
                 if event_id is None
                 else event_status(

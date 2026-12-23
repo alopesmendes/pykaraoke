@@ -11,6 +11,7 @@ from adapters.inbound.api.karaoke.views import (
     participation_views,
     song_views,
     user_views,
+    verification_views,
 )
 
 urlpatterns = [
@@ -20,6 +21,17 @@ urlpatterns = [
     path("api/token/refresh/", TokenRefreshView.as_view(), name="karaoke-token-refresh"),
     # The signed-in participant: name, staff flag, own sign-ups
     path("api/me/", participant_views.MeView.as_view(), name="karaoke-me"),
+    # Verification: open to a signed-in account that is not verified yet
+    path(
+        "api/me/verification/",
+        verification_views.VerificationView.as_view(),
+        name="karaoke-verification",
+    ),
+    path(
+        "api/me/verification/confirm/",
+        verification_views.VerificationConfirmView.as_view(),
+        name="karaoke-verification-confirm",
+    ),
     path(
         "api/me/participations/",
         participation_views.MeParticipationsView.as_view(),
@@ -104,6 +116,11 @@ urlpatterns = [
         "api/admin/participants/<uuid:participant_id>/bans/",
         ban_views.AdminBanView.as_view(),
         name="karaoke-admin-bans",
+    ),
+    path(
+        "api/admin/participants/<uuid:participant_id>/verification/",
+        verification_views.AdminVerificationView.as_view(),
+        name="karaoke-admin-verification",
     ),
     path(
         "api/admin/participants/<uuid:participant_id>/history/",
