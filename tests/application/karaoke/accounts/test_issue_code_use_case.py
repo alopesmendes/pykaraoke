@@ -70,6 +70,18 @@ def test_issue_stores_only_the_hash_and_returns_the_code_once(marie, participant
     assert stored.sent_at == NOW
 
 
+@pytest.mark.parametrize(
+    ("channel", "typed", "ready_to_send"),
+    [(EMAIL, EMAIL_CONTACT, EMAIL_CONTACT), (SMS, SMS_CONTACT, "+33612345678")],
+)
+def test_issue_returns_the_contact_ready_to_send_to(
+    marie, participants, codes, hasher, channel, typed, ready_to_send
+):
+    result = issue(participants, codes, hasher, marie, channel=channel, contact=typed)
+
+    assert result.contact == ready_to_send
+
+
 def test_three_resends_are_allowed_and_the_fourth_is_refused(marie, participants, codes, hasher):
     for minutes in range(4):
         issue(participants, codes, hasher, marie, now=NOW + timedelta(minutes=minutes))

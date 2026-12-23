@@ -252,3 +252,11 @@ X_FRAME_OPTIONS = "DENY"
 # Song lengths. Empty means "not configured": the singer types the length by hand instead.
 # Keys come from the environment only, never from the repo. See .env.example.
 YOUTUBE_API_KEY = env("YOUTUBE_API_KEY", default="")
+
+
+# Verification codes by email, through Brevo's HTTPS API (Render's free plan blocks SMTP).
+# With DEBUG off, email is off until both values are set; with DEBUG on, the code goes to the
+# terminal or to mailpit instead. EMAIL_FROM must be a sender verified in Brevo. See .env.example.
+# A key present but blank is the same as absent here.
+BREVO_API_KEY = env("BREVO_API_KEY", default="")
+EMAIL_FROM = env("EMAIL_FROM", default="")

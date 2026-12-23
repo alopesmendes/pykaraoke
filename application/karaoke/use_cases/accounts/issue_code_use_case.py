@@ -39,7 +39,7 @@ class IssueCodeUseCase:
             raise ParticipantNotFound(str(command.participant_id))
         if person.verified_at is not None:
             raise AlreadyVerified()
-        _check_contact(command.channel, command.contact)
+        contact = _normalise_contact(command.channel, command.contact)
 
         issued = self._codes.list_for(command.participant_id)
         sent_today = self._codes.count_sent_since(command.channel, command.now - SITE_WINDOW)
@@ -57,14 +57,15 @@ class IssueCodeUseCase:
         )
         return IssuedCode(
             code=code,
+            contact=contact,
             channel=command.channel,
             expires_at=command.now + CODE_LIFETIME,
             resends_left=MAX_CODES - len(issued) - 1,
         )
 
 
-def _check_contact(channel: VerificationChannel, contact: str) -> None:
+def _normalise_contact(channel: VerificationChannel, contact: str) -> str:
     if channel is VerificationChannel.EMAIL:
         check_email(contact)
-    else:
-        normalise_phone_number(contact)
+        return contact
+    return normalise_phone_number(contact)

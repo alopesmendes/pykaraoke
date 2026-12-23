@@ -19,5 +19,12 @@ class CodeTooSoon(KaraokeError):
         self.retry_at = retry_at
 
 
+class CodeNotSent(KaraokeError):
+    """The provider did not take the code. It still counts as sent: a timeout may have delivered it.
+
+    The message never holds the contact or the code.
+    """
+
+
 class SiteLimitReached(KaraokeError):
     """Too many codes went out today for the whole site. Try again later, or ask an admin."""
