@@ -57,6 +57,15 @@ class ParticipantRepository(ABC):
         """Return how many participants `list_page` would find in total."""
 
     @abstractmethod
+    def lock(self, participant_id: uuid.UUID) -> None:
+        """Lock the participant until the surrounding transaction ends.
+
+        Two requests for the same account then run one after the other, so a limit counted from
+        their rows cannot be passed. Must run inside a transaction. A backend without row locks
+        may do nothing.
+        """
+
+    @abstractmethod
     def mark_verified(self, participant_id: uuid.UUID, verified_at: datetime) -> None:
         """Set the verification date. An account already verified keeps its first date."""
 

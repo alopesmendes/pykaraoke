@@ -26,5 +26,9 @@ class CodeNotSent(KaraokeError):
     """
 
 
+class ChannelUnavailable(KaraokeError):
+    """The channel is off on this site: no key is set, or it is not built yet. Nothing was saved."""
+
+
 class SiteLimitReached(KaraokeError):
     """Too many codes went out today for the whole site. Try again later, or ask an admin."""

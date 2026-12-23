@@ -70,6 +70,14 @@ def test_issue_stores_only_the_hash_and_returns_the_code_once(marie, participant
     assert stored.sent_at == NOW
 
 
+def test_issuing_locks_the_participant_before_counting_their_codes(
+    marie, participants, codes, hasher
+):
+    issue(participants, codes, hasher, marie)
+
+    assert participants.locked == [marie.id]
+
+
 @pytest.mark.parametrize(
     ("channel", "typed", "ready_to_send"),
     [(EMAIL, EMAIL_CONTACT, EMAIL_CONTACT), (SMS, SMS_CONTACT, "+33612345678")],

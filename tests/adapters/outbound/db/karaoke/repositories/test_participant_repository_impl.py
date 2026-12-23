@@ -307,6 +307,15 @@ def test_delete_of_an_unknown_participant_does_nothing():
     assert ParticipantRepositoryImpl().get_many([who]) != {}
 
 
+def test_lock_runs_inside_a_transaction_for_a_known_and_an_unknown_participant():
+    repo = ParticipantRepositoryImpl()
+    participant = make_participant("marie")
+    repo.add_with_password(participant, "a" * 64)
+
+    repo.lock(participant.id)
+    repo.lock(uuid.uuid4())
+
+
 def test_mark_verified_sets_the_date_once_and_the_mapper_reads_it():
     repo = ParticipantRepositoryImpl()
     participant = make_participant("Marie")

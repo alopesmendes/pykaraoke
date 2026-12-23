@@ -16,8 +16,12 @@ class FakeParticipantRepository(ParticipantRepository):
         self.participants: dict[str, Participant] = {}
         self.hashes: dict[str, str] = {}
         self.admins: set[str] = set()
+        self.locked: list[uuid.UUID] = []
         self._participations = participations
         self._bans = bans
+
+    def lock(self, participant_id: uuid.UUID) -> None:
+        self.locked.append(participant_id)
 
     def add_with_password(self, participant: Participant, password_hash: str) -> None:
         key = participant.pseudo.lower()

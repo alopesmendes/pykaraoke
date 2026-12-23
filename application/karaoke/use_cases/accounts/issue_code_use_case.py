@@ -34,6 +34,9 @@ class IssueCodeUseCase:
         self._hasher = hasher
 
     def execute(self, command: IssueCodeCommand) -> IssuedCode:
+        # Before counting the codes: two requests for one account then count one after the other,
+        # so the cap of four codes holds.
+        self._participants.lock(command.participant_id)
         person = self._participants.get_many([command.participant_id]).get(command.participant_id)
         if person is None:
             raise ParticipantNotFound(str(command.participant_id))

@@ -86,6 +86,9 @@ env = [
     "ENABLE_API_DOCS=False",
     # Blank means SQLite: tests must never create a database on the hosted server in .env.
     "DATABASE_URL=",
+    # A developer's .env may hold real Brevo keys. Blank here, no test can reach the provider.
+    "BREVO_API_KEY=",
+    "EMAIL_FROM=",
 ]
 
 [tool.coverage.run]

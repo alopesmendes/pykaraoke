@@ -14,6 +14,9 @@ from adapters.outbound.db.karaoke.repositories.participation_repository_impl imp
     ParticipationRepositoryImpl,
 )
 from adapters.outbound.db.karaoke.repositories.song_repository_impl import SongRepositoryImpl
+from adapters.outbound.db.karaoke.repositories.verification_code_repository_impl import (
+    VerificationCodeRepositoryImpl,
+)
 from adapters.outbound.external.brevo_email_sender_impl import BrevoEmailSenderImpl
 from adapters.outbound.external.console_email_sender_impl import ConsoleEmailSenderImpl
 from adapters.outbound.external.song_metadata_gateway_impl import SongMetadataGatewayImpl
@@ -27,6 +30,9 @@ from application.karaoke.ports.repositories.event_repository import EventReposit
 from application.karaoke.ports.repositories.participant_repository import ParticipantRepository
 from application.karaoke.ports.repositories.participation_repository import ParticipationRepository
 from application.karaoke.ports.repositories.song_repository import SongRepository
+from application.karaoke.ports.repositories.verification_code_repository import (
+    VerificationCodeRepository,
+)
 from application.karaoke.ports.security.password_hasher import PasswordHasher
 from application.karaoke.ports.security.token_issuer import TokenIssuer
 from domain.karaoke.entities.verification_channel_entity import VerificationChannel
@@ -50,6 +56,10 @@ def ban_repository() -> BanRepository:
 
 def song_repository() -> SongRepository:
     return SongRepositoryImpl()
+
+
+def verification_code_repository() -> VerificationCodeRepository:
+    return VerificationCodeRepositoryImpl()
 
 
 def duet_request_repository() -> DuetRequestRepository:

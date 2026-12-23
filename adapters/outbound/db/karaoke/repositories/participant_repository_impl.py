@@ -19,6 +19,10 @@ from domain.karaoke.rules.user_rules import UserStatusFilter
 
 
 class ParticipantRepositoryImpl(ParticipantRepository):
+    def lock(self, participant_id: uuid.UUID) -> None:
+        # Evaluated to force the row lock. Needs the surrounding transaction.atomic().
+        list(ParticipantModel.objects.select_for_update().filter(id=participant_id))
+
     def add_with_password(self, participant: Participant, password_hash: str) -> None:
         try:
             with transaction.atomic():
