@@ -16,6 +16,7 @@ class Participant:
     fullname: str
     pseudo: str
     created_at: datetime
+    verified_at: datetime | None = None
 
     def __post_init__(self) -> None:
         if len(self.fullname) > FULLNAME_MAX_LENGTH:
