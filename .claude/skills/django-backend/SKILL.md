@@ -5,7 +5,7 @@ description: Python style and Django adapter conventions for pykaraoke. Type hin
 
 # Django backend and Python (pykaraoke)
 
-Django 6.1, DRF, PostgreSQL 17, hexagonal layout. The folders, the naming table and the
+Django 6.1, DRF, PostgreSQL 18, hexagonal layout. The folders, the naming table and the
 dependency rule are in `docs/ARCHITECTURE.md`, and the models in `docs/DATABASE.md`. This skill
 holds what those do not: how to write the code.
 

@@ -7,6 +7,7 @@ only run on GitHub.
 """
 
 import re
+import subprocess
 import tomllib
 from pathlib import Path
 
@@ -284,3 +285,136 @@ def test_uptime_workflow_is_documented() -> None:
     for doc in ("docs/CI-CD.md", ".claude/skills/github-actions/SKILL.md", "CHANGELOG.md"):
         text = (ROOT / doc).read_text().lower()
         assert "uptime" in text, doc
+
+
+# --- backup.yml -------------------------------------------------------------------------
+
+
+def backup_job() -> dict:
+    return load("backup.yml")["jobs"]["backup"]
+
+
+def backup_step(name: str) -> dict:
+    return [s for s in backup_job()["steps"] if s.get("name") == name][0]
+
+
+def run_backup_config_check(**env: str) -> subprocess.CompletedProcess[str]:
+    script = backup_step("Check the secrets are set")["run"]
+    return subprocess.run(  # noqa: S603 - the script comes from this repo
+        ["/bin/bash", "-e", "-c", script], env=env, capture_output=True, text=True, check=False
+    )
+
+
+def test_backup_runs_every_sunday_and_by_hand() -> None:
+    triggers = load("backup.yml")[True]
+
+    assert set(triggers) == {"schedule", "workflow_dispatch"}
+    assert triggers["schedule"] == [{"cron": "17 3 * * 0"}]
+
+
+def test_backup_holds_no_token_permissions_and_uses_the_backup_environment() -> None:
+    assert load("backup.yml")["permissions"] == {}
+    assert "permissions" not in backup_job()
+    assert backup_job()["environment"]["name"] == "backup"
+
+
+def test_backup_saves_dev_and_prod_independently_each_from_its_own_secret() -> None:
+    strategy = backup_job()["strategy"]
+
+    assert strategy["fail-fast"] is False
+    assert strategy["matrix"]["include"] == [
+        {"target": "dev", "url_secret": "BACKUP_DATABASE_URL_DEV"},
+        {"target": "prod", "url_secret": "BACKUP_DATABASE_URL_PROD"},
+    ]
+    # `a && b || c` would silently back up dev as prod when the prod secret is missing.
+    for name in ("Check the secrets are set", "Dump and encrypt"):
+        assert backup_step(name)["env"]["DATABASE_URL"] == "${{ secrets[matrix.url_secret] }}"
+
+
+def test_backup_restores_the_encrypted_file_before_uploading_it() -> None:
+    steps = backup_job()["steps"]
+    names = [s["name"] for s in steps]
+
+    assert names == [
+        "Check the secrets are set",
+        "Install age",
+        "Dump and encrypt",
+        "Decrypt and restore into a throwaway database",
+        "Upload the encrypted backup",
+    ]
+    assert not any("if" in s or "continue-on-error" in s for s in steps)
+
+
+def test_backup_dump_goes_straight_into_age_and_never_to_a_file() -> None:
+    dump = backup_step("Dump and encrypt")
+
+    # Without pipefail (set by `shell: bash`), a failed pg_dump would still exit 0.
+    assert dump["shell"] == "bash"
+    assert re.search(r"pg_dump [^|>]*\|\s*age --encrypt", dump["run"].replace("\\\n", " "))
+    assert backup_step("Decrypt and restore into a throwaway database")["shell"] == "bash"
+
+
+def test_backup_restore_check_is_all_or_nothing_and_looks_for_rows() -> None:
+    script = backup_step("Decrypt and restore into a throwaway database")["run"]
+
+    assert "age --decrypt" in script
+    assert "--single-transaction" in script
+    assert "django_migrations" in script
+
+
+def test_backup_private_key_comes_only_from_its_secret_and_is_never_printed() -> None:
+    text = (WORKFLOWS / "backup.yml").read_text()
+    uses = [line for line in text.splitlines() if "$AGE_KEY" in line]
+
+    assert set(re.findall(r"AGE_KEY: (.+)", text)) == {"${{ secrets.BACKUP_AGE_KEY }}"}
+    assert "set -x" not in text
+    for line in uses:
+        is_emptiness_check = '[ -n "$AGE_KEY" ]' in line
+        is_age_identity = "--identity <(printf '%s\\n' \"$AGE_KEY\")" in line
+        assert is_emptiness_check or is_age_identity, line
+
+
+def test_backup_uploads_only_encrypted_files_for_30_days() -> None:
+    uploads = steps_using(backup_job(), "actions/upload-artifact")
+
+    assert len(uploads) == 1
+    assert uploads[0]["with"]["path"] == "*.age"
+    assert uploads[0]["with"]["retention-days"] == 30
+    assert uploads[0]["with"]["if-no-files-found"] == "error"
+
+
+def test_backup_fails_and_names_each_missing_secret() -> None:
+    result = run_backup_config_check(
+        DATABASE_URL="", URL_SECRET="BACKUP_DATABASE_URL_PROD", AGE_KEY=""
+    )
+
+    assert result.returncode == 1
+    assert "BACKUP_DATABASE_URL_PROD" in result.stderr
+    assert "BACKUP_AGE_KEY" in result.stderr
+
+
+def test_backup_config_check_passes_without_printing_the_secrets() -> None:
+    result = run_backup_config_check(
+        DATABASE_URL="postgres://secret-url", URL_SECRET="BACKUP_DATABASE_URL_DEV", AGE_KEY="k3y"
+    )
+
+    assert result.returncode == 0
+    assert result.stdout + result.stderr == ""
+
+
+def test_backup_uses_the_same_postgres_image_as_docker_compose() -> None:
+    compose = yaml.safe_load((ROOT / "docker-compose.yml").read_text())
+
+    image = backup_job()["services"]["postgres"]["image"]
+    assert image == compose["services"]["postgres"]["image"]
+
+
+def test_backup_workflow_is_documented() -> None:
+    for doc in (
+        "docs/CI-CD.md",
+        "docs/DATABASE.md",
+        "docs/SECURITY.md",
+        ".claude/skills/github-actions/SKILL.md",
+        "CHANGELOG.md",
+    ):
+        assert "backup.yml" in (ROOT / doc).read_text(), doc

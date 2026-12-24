@@ -59,6 +59,8 @@ full gotcha list is in `docs/learning/00-milestone-0-foundation.md`.
 - [x] `tests/factories.py` scaffold + `conftest.py` fixtures (#10). Removed in #47: nothing used them
 - [x] Deploy backend to Render, dev and prod, tag-driven CI/CD and Swagger (#26)
 - [x] Spec-driven GitHub setup: issue and PR templates, labels (#22)
+- [~] Databases on Neon instead of Render, with a weekly encrypted backup (#63)
+- [ ] Restore the first real backup (#65)
 - [x] Claude setup trimmed to what the project uses (#29)
 - [x] `/guide` guided feature skill with a final verify (#30)
 - [x] CI split into BUILD, LINT, TEST, ANALYSIS/SECURITY, DEPLOY (#31)

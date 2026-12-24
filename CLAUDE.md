@@ -5,7 +5,7 @@ A learning project: **understanding the code matters as much as shipping it.**
 
 ## Stack
 
-Django 6.1 · Python 3.13+ · PostgreSQL 17 (SQLite locally is fine) · uv · Ruff · pytest-django ·
+Django 6.1 · Python 3.13+ · PostgreSQL 18 (SQLite locally is fine) · uv · Ruff · pytest-django ·
 Django REST Framework for the HTTP API. Hexagonal architecture, see [Architecture](#architecture).
 
 ## Hard rules

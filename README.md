@@ -38,7 +38,7 @@ and prints emails to the console.
 
 ## Stack
 
-Django 6.1 · Python 3.13+ · PostgreSQL 17 · uv · Ruff · pytest-django
+Django 6.1 · Python 3.13+ · PostgreSQL 18 · uv · Ruff · pytest-django
 
 A JSON API (Django REST Framework) and a static frontend in `frontend/`: HTML, CSS and ES modules,
 no framework and no build step. How it is structured: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

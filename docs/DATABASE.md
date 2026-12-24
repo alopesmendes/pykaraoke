@@ -217,6 +217,7 @@ Constraints:
 | `BanModel` rows                 | until unbanned, or the event is deleted     | admin unban, event delete   | kept              |
 | `SongModel` rows                | until the owner stops going, or the event is deleted | withdrawal, event delete | kept |
 | `DuetRequestModel` rows         | until its song goes, or the event is deleted | withdrawal, event delete   | kept              |
+| Encrypted weekly backups (every table) | 30 days                              | GitHub artifact expiry      | automatic         |
 
 ### Deleting a participant
 
@@ -236,13 +237,94 @@ An admin can delete a participant for good (`DELETE /api/admin/participants/<id>
 - Seats freed this way promote nobody from the waiting list, like the admin placement override.
 - Refresh tokens are revoked before the delete.
 - The delete removes `pseudo` and `fullname` with the row. Until the purge command exists, it is the only
-  way a name leaves the database.
+  way a name leaves the database. Backups made before the delete still hold them for up to 30 days.
 
 The purge is a management command run on a schedule. Adding a PII field without adding it to the
 purge is a security finding. See [SECURITY.md](SECURITY.md).
 
 **Open:** `fullname` belongs to the person, not to an event, so a purge after one night would
 remove it for every night. The purge design has to decide this before it is built.
+
+## Hosting
+
+Dev and prod each have their own Neon project, on Postgres 18 in Frankfurt: `pykaraoke-dev` for dev,
+`pykaraoke` for prod.
+Neon's free plan does not expire, unlike Render's free Postgres, which is deleted after 30 days and a
+14-day grace period.
+
+- `neon link` records which project this folder uses in `.neon` (gitignored). It is linked to prod, so pass
+  `--project-id` for dev. Use `--no-env-pull`: without it, `neon` writes the prod URL into `.env` and
+  `make dev` runs on the live database.
+- `DATABASE_URL` on each Render service is Neon's **direct** connection string (the "Connection pooling"
+  toggle off), with `sslmode=require`. The container runs `migrate` with the same URL, and migrations
+  need a direct connection.
+- The database sleeps after 5 minutes idle, and the next query wakes it. `/health/` runs no query, so
+  the uptime check does not use up the 100 free compute hours a month.
+- A new database is empty: `docker-entrypoint.sh` creates the tables on the first start. Give yourself
+  the admin role from your computer: `DATABASE_URL='<neon url>' uv run python manage.py make_admin <pseudo>`.
+
+## Backup and restore
+
+`backup.yml` saves both databases every Sunday, encrypted, for 30 days. What it does step by step:
+[CI-CD.md](CI-CD.md#backupyml).
+
+### Set up, once
+
+1. On each Neon database, as the role that runs the migrations, once the tables exist. The last two
+   lines cover the tables of future migrations:
+
+   ```sql
+   CREATE ROLE backup_reader LOGIN PASSWORD '<generated>';
+   GRANT USAGE ON SCHEMA public TO backup_reader;
+   GRANT SELECT ON ALL TABLES IN SCHEMA public TO backup_reader;
+   GRANT SELECT ON ALL SEQUENCES IN SCHEMA public TO backup_reader;
+   ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO backup_reader;
+   ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON SEQUENCES TO backup_reader;
+   ```
+
+2. `brew install age`, then `age-keygen`. Save the whole output in a password manager: GitHub never
+   shows a secret again, and a restore from your computer needs the key.
+3. In GitHub, create the environment `backup`, limit it to `master`, and add the three secrets listed
+   in [CI-CD.md](CI-CD.md#backupyml).
+
+### Get a backup and check it
+
+```bash
+gh run list --workflow backup.yml
+gh run download <run-id> --name backup-prod --dir ~/pykaraoke-backups
+cd ~/pykaraoke-backups
+age --decrypt --identity age.key --output restore.dump pykaraoke-prod-<date>.dump.age
+```
+
+`age.key` holds the key from the password manager. Then, from the repository, restore into a new local
+database and look at it:
+
+```bash
+make db-up
+docker compose exec postgres createdb --username pykaraoke restore_check
+docker compose exec -T postgres pg_restore --username pykaraoke --dbname restore_check \
+  --no-owner --no-acl --single-transaction < ~/pykaraoke-backups/restore.dump
+DATABASE_URL=postgres://pykaraoke:pykaraoke@localhost:5432/restore_check make dev
+```
+
+### Restore for real
+
+Restore into a **new** database, so the old one stays as a way back.
+
+1. Create an empty database in the Neon project.
+2. From the repository, with `make db-up` running, restore with the container's `pg_restore`, which has the
+   right version:
+
+   ```bash
+   docker compose exec -T postgres pg_restore --dbname '<its url>' \
+     --no-owner --no-acl --single-transaction < ~/pykaraoke-backups/restore.dump
+   ```
+
+3. Set `DATABASE_URL` on the Render service to it and redeploy. `migrate` applies anything newer than the backup.
+4. Delete again every person deleted since the backup, and change `JWT_SIGNING_KEY`, so refresh tokens
+   revoked since then stay dead. Everyone signs in again.
+5. Repeat the grants for `backup_reader` on the new database, and update its `BACKUP_DATABASE_URL_*` secret.
+6. Delete `restore.dump` and `age.key` from your computer. The dump holds names and password hashes.
 
 ## Query expectations
 

@@ -120,7 +120,8 @@ Rules:
 
 - **An admin can delete a user for good.** The pseudo and the full name go with everything attached
   (sign-ups, bans, songs, duet requests), see [DATABASE.md](DATABASE.md). Refresh tokens are revoked
-  first and the sign-in account is removed, so the old access token gets 401.
+  first and the sign-in account is removed, so the old access token gets 401. Encrypted backups made
+  earlier keep the person for up to 30 days. After a restore, delete them again.
 - **No lock-out.** The caller and any other admin account cannot be deleted (409).
 - The users list search is bounded to 120 characters and goes through the ORM, so it is
   parameterized. `%` and `_` are plain characters, not wildcards.
@@ -131,11 +132,14 @@ Rules:
   `--access-logfile`) and Django's request logging leaves the query string out, but a platform
   log or the dev server may keep it. Accepted for admins only (#54).
 - No third-party trackers, no CDN that sees form contents, no external font that logs IPs.
-- The database lives on a private network; it is never exposed to the public internet.
+- The database is on Neon and reachable from the internet, protected by its password and TLS
+  (`sslmode=require`). A leaked `DATABASE_URL` is therefore enough to read and change everything:
+  reset the role's password in Neon first.
+- Neon stores every field above, for dev and prod. GitHub stores the encrypted backups.
 
 ## Retention and purge
 
-**Not built.** No purge job exists, so nothing below is removed yet. `docs/DATABASE.md` has the
+**Not built.** No purge job exists, so only the backups below are removed today. `docs/DATABASE.md` has the
 full table and the open question about `fullname`, which belongs to the person, not to an event.
 
 | Data | Kept until | Removed by |
@@ -144,6 +148,7 @@ full table and the open question about `fullname`, which belongs to the person, 
 | `SongModel` rows (`url`, `title`, owner) | 7 days after `starts_at` | purge job, planned |
 | `DuetRequestModel` rows | 7 days after `starts_at` | purge job, planned |
 | `pseudo`, placement, counts | kept, no longer personal once names are gone | n/a |
+| Weekly backups, all of the above | 30 days. **Built** | GitHub artifact expiry |
 
 The purge will be a Django management command (`purge_expired_data`, in `adapters/inbound/cli/`)
 run on a schedule by the platform's cron. It will be idempotent and log counts, never values.
@@ -168,6 +173,14 @@ send no personal data: no pseudo, no name, no participant id.
   only. Empty means the lookup is off. It is never logged, and the lookup error carries the
   song's id, not the key.
 - `.claude/settings.json` denies `Read(./.env)` and `Read(./.env.*)`, so Claude never sees them.
+- Backups (`backup.yml`) are encrypted with `age` before upload, because the repository is public and its
+  artifacts are too. Its three secrets are in the `backup` environment, limited to `master`, so a
+  workflow on another branch cannot read them. Whoever can change a workflow on `master` can open the
+  backups: accepted, since the same access already deploys the site.
+- The backup connects as `backup_reader`, which can only read. If that secret leaks, data can be read
+  but not changed.
+- If `BACKUP_AGE_KEY` leaks, replace it and delete the existing backup artifacts: a new key does not
+  protect files already encrypted with the old one.
 - `detect-private-key` runs in pre-commit; `bandit` runs in the ANALYSIS/SECURITY job and `pip-audit` in its own job, both in `ci.yml`.
 - A leaked secret is rotated first and cleaned from history second. Rotation is what actually
   fixes it.

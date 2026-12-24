@@ -10,6 +10,8 @@ Entries are written for someone **using** the site, not for someone reading the 
 ## [Unreleased]
 
 ### Added
+- Both databases are backed up every Sunday (`backup.yml`), encrypted and kept 30 days. Each backup is
+  test-restored before it is saved (#63).
 - Admin users list (#54): each row has `event_status` (going, waiting, not going, refused, banned or not
   signed up) for the chosen `event_id`, and the "Statut" column shows it as a chip. The event select is
   always on, and an unknown `event_id` now answers 404 whatever the status filter.
@@ -140,6 +142,9 @@ Entries are written for someone **using** the site, not for someone reading the 
   block are hardcoded per environment instead of read from `DJANGO_DEBUG`.
 - Every merge to `master` deploys to the development site and is tagged `vX.Y.Z-dev.N`.
   Production is deployed by hand, after a reviewer approves, and tagged `vX.Y.Z`.
+- The databases move from Render to Neon, whose free plan does not expire. The development site starts
+  again from empty: sign up again there (#63).
+- Postgres 18 instead of 17, locally and hosted. The local Docker database starts again from empty (#63).
 
 ### Removed
 - Spotify links in the playlist: only YouTube links are accepted now, and a Spotify link is

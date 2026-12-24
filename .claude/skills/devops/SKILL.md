@@ -15,7 +15,7 @@ you**. No Kubernetes, no Terraform.
 | Python + deps + venv | `uv`                     | One tool, `uv.lock` committed, fast CI cache       |
 | Lint/format          | `ruff`                   | Replaces Black + Flake8 + isort                    |
 | Task runner          | `make`                   | Already on every machine; self-documenting targets |
-| Local services       | `docker compose`         | Postgres 17 + mailpit, disposable                  |
+| Local services       | `docker compose`         | Postgres 18 + mailpit, disposable                  |
 | Image                | multi-stage `Dockerfile` | Render builds it from the repo; same file locally  |
 
 ## Environment variables
@@ -44,16 +44,17 @@ gets a `ImproperlyConfigured` on a fresh clone.
 ```yaml
 services:
   postgres:
-    image: postgres:17-alpine
+    image: postgres:18-alpine
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U pykaraoke"]
-    volumes: ["pgdata:/var/lib/postgresql/data"]
+    volumes: ["pgdata18:/var/lib/postgresql"]
   mailpit:
     image: axllent/mailpit
     ports: ["1025:1025", "8025:8025"]
 ```
 
-- Postgres 17 because Django 6.1 requires PostgreSQL 15+.
+- Postgres 18 because Neon runs it. Compose, `backup.yml` and Neon move to a new major version together:
+  `pg_dump` refuses a server newer than itself. Each major version gets a new volume name.
 - **Named volume**, not a bind mount. A bind mount on macOS is slow and permission-cursed.
 - mailpit will catch the confirmation emails (`docs/EPICS.md`, not built yet) at
   `http://localhost:8025`. No real mail is ever sent in development.
@@ -95,8 +96,8 @@ flowchart LR
 
 - Hooks live in GitHub secrets `RENDER_DEPLOY_HOOK_DEV` and `RENDER_DEPLOY_HOOK_PROD`.
 - **Auto-Deploy is OFF on both Render services**, or every push builds untagged, twice.
-- Free plan: spins down after 15 min idle; the disk is ephemeral, so SQLite resets on each deploy
-  (accepted for now).
+- Free plan: spins down after 15 min idle, and the disk is ephemeral. The data is on Neon, one project
+  each for dev and prod. With no `DATABASE_URL` the site silently uses SQLite, which resets on each deploy.
 - Tags come from `.github/scripts/next-version.sh`. Details in `docs/CI-CD.md`.
 
 Production checklist:
@@ -106,7 +107,7 @@ Production checklist:
 - [ ] Auto-Deploy off on both Render services
 - [ ] Required reviewer set on the GitHub `production` environment
 - [ ] `python manage.py check --deploy` clean
-- [ ] Managed Postgres with automated backups, before real data (SQLite resets on deploy)
+- [ ] `DATABASE_URL` set to the direct Neon connection, and `backup.yml` green for prod (`docs/DATABASE.md`)
 - [ ] The data-purge job scheduled (see `docs/SECURITY.md`)
 
 ## See also

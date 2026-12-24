@@ -84,6 +84,8 @@ env = [
     "DJANGO_ALLOWED_HOSTS=testserver",
     # The prod default is asserted by test_settings.py; a local .env must not change it.
     "ENABLE_API_DOCS=False",
+    # Blank means SQLite: tests must never create a database on the hosted server in .env.
+    "DATABASE_URL=",
 ]
 
 [tool.coverage.run]

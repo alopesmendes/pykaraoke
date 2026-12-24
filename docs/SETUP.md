@@ -92,6 +92,9 @@ Re-run `make migrate` after switching. SQLite and Postgres are separate database
 UI is at <http://localhost:8025>; `make db-down` stops both containers (data survives; `docker
 compose down -v` wipes it).
 
+Compose moved from Postgres 17 to 18 with a new volume, so a database from before starts empty: run
+`make migrate` again. The old volume is still there, `docker volume ls` shows it ending in `_pgdata`.
+
 > **Verified paths**: the SQLite default is the everyday path. The production `Dockerfile` was
 > built and its container health check passed locally. TODO(verify): `make db-up` (Postgres +
 > mailpit) was not re-run for this change.

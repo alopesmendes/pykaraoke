@@ -1,7 +1,8 @@
 # CI/CD
 
-*Four GitHub Actions workflows: `ci.yml` checks the code, two deploy workflows ship it, and `uptime.yml` watches the deployed site. What
-each step does, and what this pipeline does not do yet.*
+*Five GitHub Actions workflows: `ci.yml` checks the code, two deploy workflows ship it, `uptime.yml`
+watches the deployed site, and `backup.yml` saves the databases. What each step does, and what this
+pipeline does not do yet.*
 
 ## Pipeline overview
 
@@ -24,6 +25,7 @@ Two tag lines, one script. Dev deploys tag `vX.Y.(Z+1)-dev.N`; prod deploys tag 
 | `deploy-dev.yml` | `workflow_run` on CI, push to `master` only | tag the tested commit, call the dev hook | `development` | `RENDER_DEPLOY_HOOK_DEV` |
 | `deploy-prod.yml` | manual (`workflow_dispatch`), `bump` input | check CI for the commit, tag, call the prod hook | `production` (reviewer) | `RENDER_DEPLOY_HOOK_PROD` |
 | `uptime.yml` | every 15 minutes, manual | call `GET /health/` on the deployed dev and prod sites, fail if one does not answer `ok` | none | none (variables `UPTIME_URL_DEV`, `UPTIME_URL_PROD`) |
+| `backup.yml` | Sunday 03:17 UTC, manual | dump, encrypt, test-restore and keep the dev and prod databases | `backup` | none (see [`backup.yml`](#backupyml)) |
 
 Deploys never run on a pull request or the weekly schedule. Dev deploys only after CI passed on
 the commit pushed to master. Prod deploys only when a person starts them, and CI must have passed
@@ -156,6 +158,37 @@ Two jobs:
    so a push after the dispatch cannot change what gets tagged. Computes the next prod tag from
    `bump`, tags `vX.Y.Z` on that commit, and calls `RENDER_DEPLOY_HOOK_PROD` with `&ref=<sha>`.
 
+## `backup.yml`
+
+Neon's free plan only goes back 6 hours, so this keeps a weekly copy for 30 days. Triggers: Sunday
+03:17 UTC and manual. Start it by hand before a risky deploy. `permissions: {}`: it reads no code and
+writes nothing to the repo.
+
+One job per database (`dev`, `prod`), `fail-fast: false`, so one failing does not cost the other its
+backup.
+
+1. **Check the secrets are set**: fails and names each missing one.
+2. **Install age**: the encryption tool, from Ubuntu's packages.
+3. **Dump and encrypt**: `pg_dump` pipes straight into `age`, so the plain dump is never a file.
+   `shell: bash` turns on `pipefail`. Without it a failed `pg_dump` would upload an empty backup and
+   stay green.
+4. **Decrypt and restore into a throwaway database**: opens the encrypted file with the same key and
+   restores it into the job's Postgres container. A backup that does not restore fails here.
+5. **Upload the encrypted backup**: artifact `backup-dev` or `backup-prod`, `*.age` only, 30 days. The
+   repository is public, so assume anyone can download it. The encryption is what protects it.
+
+| Secret of the `backup` environment | Holds |
+|---|---|
+| `BACKUP_DATABASE_URL_DEV`, `BACKUP_DATABASE_URL_PROD` | direct Neon connection of the read-only role `backup_reader` |
+| `BACKUP_AGE_KEY` | the `age` private key (the `AGE-SECRET-KEY-1...` line). It encrypts and decrypts |
+
+The environment is limited to `master` in **Settings → Environments** and has no reviewer, because a
+scheduled run would wait for one. `pg_dump` runs in the `postgres` service container: it refuses a
+server newer than itself, so the image must have the major version Neon runs. It is the same image
+as `docker-compose.yml`, and a test checks that.
+
+Creating the role and restoring a backup: [DATABASE.md](DATABASE.md#backup-and-restore).
+
 ## Version tags
 
 `.github/scripts/next-version.sh` reads git tags only. No file in the repo stores a version.
@@ -194,8 +227,9 @@ its number, so tags are never deleted.
 - **Required status checks are not set.** Name BUILD, LINT, TEST and ANALYSIS/SECURITY as required
   checks on `master` once `ci.yml` has run green. Remove the old workflows at the same time.
 - **Render free plan limits.** No pre-deploy command, so `docker-entrypoint.sh` runs `migrate` at
-  start. The service spins down after 15 minutes idle, and the disk is ephemeral: SQLite resets on
-  every deploy and spin-down. Accepted for now, not for real data.
+  start. The service spins down after 15 minutes idle, and the disk is ephemeral. The data is on Neon,
+  but if `DATABASE_URL` is missing the site silently falls back to SQLite, which resets on every
+  deploy and spin-down.
 - **No dependency-update automation.** `pip-audit` detects known vulnerabilities; nothing (yet)
   opens a PR to fix them. No Dependabot or Renovate configuration exists.
 - **No error tracking.** `uptime.yml` tells you the site is down, not why.
@@ -204,6 +238,9 @@ its number, so tags are never deleted.
   the repository variables `UPTIME_URL_DEV` and `UPTIME_URL_PROD` (each site's public base URL);
   until one is set, its job fails on purpose. The alert is GitHub's failed-run email, sent to whoever last edited the cron
   line. For paging or a status page, use an external monitor instead.
+
+- **A backup that never ran sends no alert.** `backup.yml` has the same 60-day limit as `uptime.yml`,
+  and up to a week of data can be lost between two runs.
 
 ## See also
 
