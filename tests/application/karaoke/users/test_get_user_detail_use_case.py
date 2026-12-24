@@ -87,3 +87,12 @@ def test_other_users_events_are_left_out(detail, events, participants, participa
 def test_detail_of_an_unknown_user_is_refused(detail):
     with pytest.raises(UserNotFound):
         detail(uuid.uuid4())
+
+
+def test_detail_says_whether_the_account_is_verified(detail, participants):
+    who = add_user(participants, "marie")
+    assert detail(who).is_verified is False
+
+    participants.mark_verified(who, START)
+
+    assert detail(who).is_verified is True

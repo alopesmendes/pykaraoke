@@ -13,6 +13,7 @@ Run it: [frontend/README.md](../frontend/README.md). Design references: [fronten
 | Folder layout, tokens, CSS, API wrapper, session, i18n, UI helpers | Built (#43) |
 | Nine pages and the entry page | Built (#43), tested in jsdom only |
 | Admin users pages (#54) | Built. **Not run in a real browser yet**: only node tests, the i18n check and a syntax check |
+| Verification page and admin validation (#56) | Built. `npm run e2e` runs it in headless Chrome against a mock API (47 checks, French and Japanese, 390px and 1280px). **Not run against the real API yet** |
 | Locales (fr, ja) and the key check | Built. The Japanese is a first draft |
 | Browser run (Tests checklist in #43) | **Not done** |
 | 320, 768 and 1280px comparison | **Not done**: to be run in a browser against the HTML exports in `frontend/design/html/` |
@@ -23,7 +24,8 @@ Run it: [frontend/README.md](../frontend/README.md). Design references: [fronten
 |---|---|---|
 | `index.html` | everyone | none. Redirects to `events.html` or `sign-in.html` |
 | `sign-in.html` | visitor | `POST /sign-in/` |
-| `sign-up.html` | visitor | `POST /sign-up/` |
+| `sign-up.html` | visitor | `POST /sign-up/`, then goes to `verify.html` |
+| `verify.html` | signed in, not verified | `GET /api/me/`, `GET` / `POST /api/me/verification/`, `POST /api/me/verification/confirm/` |
 | `events.html` | signed in | `GET /api/events/`, `GET /api/me/participations/` |
 | `event.html?id=` | signed in | `GET /api/events/<id>/`, `GET` / `POST` / `PATCH /api/events/<id>/participation/` |
 | `playlist.html?id=` | signed in | the playlist and budget routes, duet requests and the inbox |
@@ -31,7 +33,7 @@ Run it: [frontend/README.md](../frontend/README.md). Design references: [fronten
 | `admin/events.html` | staff | `GET` / `POST /api/admin/events/`, `DELETE /api/admin/events/<id>/` |
 | `admin/roster.html?id=` | staff | the roster and placement routes |
 | `admin/participants.html` | staff | `GET /api/admin/participants/`, `GET /api/admin/events/`, `GET /api/admin/dashboard/` |
-| `admin/participant.html?id=` | staff | `GET` / `DELETE /api/admin/participants/<id>/`, the placement route and the ban routes |
+| `admin/participant.html?id=` | staff | `GET` / `DELETE /api/admin/participants/<id>/`, the placement route, the ban routes and `POST /api/admin/participants/<id>/verification/` |
 
 The full route list is in [API.md](API.md).
 
@@ -47,10 +49,42 @@ The users pages (#54):
 | Paging | Reuses the `playlist.prev`, `playlist.next` and `playlist.pageInfo` strings |
 | Detail | The user's events, each with a placement select and a per-event ban, a site-wide ban, and a delete behind a confirmation dialog (`<dialog>`, not `confirm()`). Both pages follow the Stitch exports in `design/html/` |
 
+The verification page (#56):
+
+```mermaid
+flowchart TD
+  Any[any signed-in page] --> Boot[ui.boot]
+  Boot --> Me[GET /api/me/]
+  Me -->|is_verified false| Verify[verify.html]
+  Verify --> Form[email form]
+  Form -->|POST verification| Dialog[code dialog]
+  Dialog -->|POST confirm, 204| Events[events.html]
+  Dialog -->|resend| Form
+```
+
+| Part | Behaviour |
+|---|---|
+| Redirect | `boot()` sends an account with `is_verified === false` to `verify.html`. `bootVerify()` does the reverse: a verified account on `verify.html` goes to `events.html` |
+| Form | One email field (`autocomplete="email"`) with the line that the address is used once and not saved. Only the `channels` the API lists are offered, and an empty list shows the unavailable message |
+| Dialog | A native `<dialog>` opened with `showModal()`. Escape is refused (`cancel` is prevented, and a `close` that was not ours reopens it, because some browsers close on a second Escape). The way out is the buttons inside |
+| Code field | `inputmode="numeric"`, `autocomplete="one-time-code"`, six digits. The 6-digit check only enables the button, the server still decides |
+| Resend | A countdown from `resend_at`, and "Envois restants" from `resends_left`. With none left the button gives way to the admin message. The last code still works until it expires |
+| Address | Kept in a page variable only, because the server stores none. After a reload the person types it again |
+| Reload | A live code (`expires_at` in the future) reopens the dialog |
+| Help | "Un problème ? Contactez un administrateur…" with a button that asks `/api/me/` again and goes on when an admin has validated the account. Built once by `fillHelp()` and used in the page and the dialog |
+| Design | Follows the Stitch exports for the email form, the code dialog and the no-way-to-send screen (see [design/README.md](../frontend/design/README.md)). Notes are an icon and a text (`.note`, with `--error` and `--banner`), buttons in the dialog are full width, and "ask an admin" has a `--primary` variant for the screen where no code can be sent |
+| Errors | `js/verification.js` maps the API `code` to a text key (`errorKey`). A 429 is not a distinct `kind` in `api.js`, so the page reads `err.code`, never the status |
+| Admin | The users list has a "Non vérifié" chip and an `unverified` filter. The user page has a "Vérification" panel with a "Valider le compte" button, shown only while the account is unverified |
+
+The pure parts (error codes, countdown, resend state, code shape) are in `js/verification.js` with no DOM,
+so `scripts/verification.test.mjs` runs them in node.
+
 Preview mode (for an IDE preview with no backend): open a page with `?preview=1` and it skips sign-in and
 answers the API from sample data in `js/dev/preview.js`; `?preview=0` turns it off. It is kept for the browser tab
 (`sessionStorage`), and `previewEnabled()` in `js/config.js` refuses it on the deployed hosts. Only the header and
-the two admin users pages have sample data; any other route shows a 404 message. Writes succeed and change nothing.
+the two admin users pages and `verify.html` have sample data; any other route shows a 404 message. On `verify.html`
+only, `/api/me/` says the caller is not verified, because any other page would send them there. Open
+`verify.html?preview=1` directly: `sign-in.html` is public and ignores preview. Writes succeed and change nothing.
 The server still checks every real request, so this changes what a page shows, not what anyone may do.
 
 The create form on `admin/events.html` starts with the API defaults: title, place, seats and length are
@@ -91,7 +125,7 @@ flowchart TD
   | Module | Holds |
   |---|---|
   | `dom.js` | `pageUrl`, `queryParam`, `el`, `span`, `actionButton`, status chips |
-  | `layout.js` | `boot()`, `bootPublic()`, the site header (brand, pill navigation, language and theme buttons, account menu, drawer below 56rem) and footer |
+  | `layout.js` | `boot()`, `bootVerify()`, `bootPublic()`, the site header (brand, pill navigation, language and theme buttons, account menu, drawer below 56rem) and footer |
   | `theme.js` | light and dark |
   | `format.js` | `formatDate`, `formatDay`, `formatTime`, `formatCountdown`, `formatSpan`, `formatDuration` (`m:ss`) |
   | `feedback.js` | inline messages, error mapping, `refuseNonStaff`, toasts (an `aria-live` region), the native `<dialog>` helper that returns focus |
@@ -145,6 +179,7 @@ Re-run `node frontend/scripts/make-tokens.mjs` only when the seed or the scheme 
 |---|---|---|
 | Unit tests | `npm test` (in `frontend/`) | `api.js`: Bearer, renewal, sign-out, error mapping, no `fetch` in pages. `i18n.js`, `ui/format.js` (dates, countdown), `session.js`, `password.js` (the five password rules), and that every page's stylesheets and scripts exist |
 | Keys | `npm run i18n` (in `frontend/`) | Keys used in code and pages exist in both locales |
+| Browser | `npm run e2e` (in `frontend/`) | `verify.html` and the admin validation UI in headless Chrome, against a mock API. See below |
 | Tokens | `node frontend/scripts/make-tokens.mjs` | Contrast of every text pair |
 | Gate | `make check` | Repository lint and tests (the frontend is not part of the Python tests) |
 
@@ -152,7 +187,16 @@ The pages were also opened in headless Chrome against a mock API, outside the re
 event detail, playlist, sign-in, sign-up, history and an admin page, in French and Japanese, dark
 and light, with the phone drawer, the account menu and the cancel dialog open. That run found a
 bug that unit tests had missed (the admin pages pointed at the wrong script path), which
-`scripts/paths.test.mjs` now guards. The mock is not kept in the repo.
+`scripts/paths.test.mjs` now guards. That mock is not kept in the repo.
+
+`scripts/verify-page.e2e.mjs` (#56) is kept. It starts a static server and a mock API, drives Chrome over
+the DevTools pipe (nothing to install) and prints one PASS or FAIL per check. It covers what the node tests
+cannot: Escape keeping the dialog open, the resend countdown, a reload reopening a live code, the
+redirects, the screens for no re-send left and for no way to receive a code, and the admin chip, filter and
+validate button. It is not in `npm test` because it needs Chrome and takes about 40 seconds. Set
+`CHROME_PATH` when Chrome is not in a usual place, and pass `-- --shots <dir>` to save screenshots. A check
+that passes first time proves little: break the page on purpose (remove the Escape handlers in
+`verify.js`) and see it fail.
 
 Still to do, from the Tests checklist in issue #43: a browser run of every page against
 `make dev` with no console errors, the full sign-up to duet flow, the 320, 768 and 1280px
@@ -172,6 +216,7 @@ comparison, and FR/JA switching on every page.
 | Japanese | First draft | Needs a native review before release |
 | Design references | The Stitch HTML exports only, no screenshots | Visual checks compare against the exports. The exports load CDN assets, so the pages are rebuilt, not copied |
 | Password rules | The five rules of the API: 8 to 24 characters, upper case, lower case, digit, special character | `js/password.js` mirrors `domain/karaoke/rules/account_rules.py`. The server still has the final say |
+| Verification error text | Literal keys in `js/verification.js` (`ERROR_KEYS`), not built at run time | `npm run i18n` only sees literal keys, so a built key would pass the check and be missing |
 | Page title | Set through `data-i18n` after the locale loads | Until then the browser shows the default title in the HTML (`pykaraoke`) |
 
 ## See also

@@ -54,5 +54,6 @@ class GetUserDetailUseCase:
             created_at=person.created_at,
             is_staff=self._participants.is_staff(person.id),
             is_globally_banned=any(b.event_id is None for b in bans),
+            is_verified=person.verified_at is not None,
             events=entries,
         )

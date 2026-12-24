@@ -10,6 +10,7 @@ class ProfileResponse(ResponseBody):
     pseudo: str
     fullname: str
     is_staff: bool
+    is_verified: bool
 
 
 @dataclass(frozen=True)

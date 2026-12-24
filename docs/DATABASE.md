@@ -2,7 +2,7 @@
 
 *The data model, its invariants, and how long each row is kept.*
 
-Status: **events, participation, participants and the playlist implemented** (Milestones 2 and 3).
+Status: **events, participation, participants, the playlist and account verification implemented** (Milestones 2 and 3).
 The purge job and the access links of the first design are not built.
 
 ## Entity relationships
@@ -18,6 +18,7 @@ erDiagram
   PARTICIPANT ||--o{ SONG : "adds"
   SONG ||--o{ DUET_REQUEST : "is asked to sing with"
   PARTICIPANT ||--o{ DUET_REQUEST : "asks"
+  PARTICIPANT ||--o{ VERIFICATION_CODE : "is sent"
 
   EVENT {
     uuid id PK
@@ -56,6 +57,15 @@ erDiagram
     string fullname
     string pseudo
     datetime created_at
+    datetime verified_at "null means not verified"
+  }
+  VERIFICATION_CODE {
+    int id PK
+    uuid participant_id FK
+    string channel
+    string code_hash
+    datetime sent_at
+    int failed_tries
   }
   BAN {
     int id PK
@@ -107,6 +117,7 @@ One person who has an account. Created at sign-up.
 | `fullname`   | `CharField(120)`                         | **PII**. Read by admins only                |
 | `pseudo`     | `CharField(60)`                          | Shown to admins and to other participants   |
 | `created_at` | `DateTimeField`                          |                                             |
+| `verified_at`| `DateTimeField`, null                    | Null means not verified. Set by a right code or by an admin. Migration `0007` sets it to `created_at` for every account that existed before, so nobody is locked out |
 
 Constraints:
 - `UniqueConstraint(Lower("pseudo"), name="unique_pseudo_ci")`: one pseudo per person, whatever its case.
@@ -148,6 +159,27 @@ Seats: a participation takes `1 + invites` seats only when `intent = going` and
 Priority at the deadline: tier A (first time, or the last signed-up event ended `waiting` or
 `refused`) before tier B (the last signed-up event ended `accepted`). The previous participation is
 read with `last_before`, which uses the latest earlier event the person signed up to.
+
+## VerificationCodeModel
+
+One code sent to a participant to verify their account.
+
+| Field          | Type                                      | Notes                                                       |
+|----------------|-------------------------------------------|-------------------------------------------------------------|
+| `id`           | `BigAutoField` (pk)                       |                                                             |
+| `participant`  | `ForeignKey(ParticipantModel, CASCADE)`   | `related_name="verification_codes"`                         |
+| `channel`      | `CharField(8)`: `email`, `sms`            | `sms` is a valid value, but no SMS sender exists yet (#58)  |
+| `code_hash`    | `CharField(128)`                          | A salted hash (`PasswordHasher`), never the code            |
+| `sent_at`      | `DateTimeField`                           | Starts the 10-minute life and the 60-second wait            |
+| `failed_tries` | `PositiveSmallIntegerField`, default 0    | Counted before the compare. 5 kills the code                |
+
+Constraints:
+- `Index` `verification_person_send_idx` on `(participant, sent_at)`, for "the codes of this person, oldest first".
+- No column holds an email address or a phone number. The contact is used once, in memory, to send the code.
+
+Why rows stay: the limits (4 codes per account, 100 emails per site per 24 hours) are counted from these
+rows, not from a cache, because the free Render instance loses its memory each time it sleeps. Only the
+newest code of a participant counts when confirming, so a new code replaces the older ones without deleting them.
 
 ## BanModel
 
@@ -218,6 +250,8 @@ Constraints:
 | `SongModel` rows                | until the owner stops going, or the event is deleted | withdrawal, event delete | kept |
 | `DuetRequestModel` rows         | until its song goes, or the event is deleted | withdrawal, event delete   | kept              |
 | Encrypted weekly backups (every table) | 30 days                              | GitHub artifact expiry      | automatic         |
+| `VerificationCodeModel` rows    | while the account is not verified. Once it is, 24 hours after `sent_at` | the next successful confirmation, by anyone | kept until then; no schedule |
+| The email address a code went to | never stored                                | n/a                         | not kept          |
 
 ### Deleting a participant
 
@@ -229,6 +263,7 @@ An admin can delete a participant for good (`DELETE /api/admin/participants/<id>
 | The `ParticipantModel` row and its auth user  | deleted directly                                     |
 | Their `ParticipationModel` rows               | cascade from the participant                         |
 | Their `BanModel` rows, global and per event   | cascade from the participant                         |
+| Their `VerificationCodeModel` rows            | cascade from the participant                         |
 | Their `SongModel` rows                        | cascade from the participant                         |
 | `DuetRequestModel` rows on those songs        | cascade from the song                                |
 | `DuetRequestModel` rows they made             | cascade from the requester                           |

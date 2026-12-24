@@ -1,6 +1,6 @@
 import re
 import secrets
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from domain.karaoke.entities.verification_channel_entity import VerificationChannel
 from domain.karaoke.entities.verification_code_entity import VerificationCode
@@ -37,7 +37,7 @@ SITE_WINDOW = timedelta(hours=24)
 SITE_DAILY_LIMITS = {VerificationChannel.EMAIL: 100, VerificationChannel.SMS: 20}
 
 
-def check_email(email) -> None:
+def check_email(email: str) -> None:
     if len(email) > EMAIL_MAX_LENGTH:
         raise InvalidEmail("email is too long")
     if EMAIL_PATTERN.fullmatch(email) is None:
@@ -63,12 +63,21 @@ def new_code() -> str:
 
 
 def check_can_issue(
-    issued: list[VerificationCode], *, channel: VerificationChannel, now, sent_today: int
+    issued: list[VerificationCode], *, channel: VerificationChannel, now: datetime, sent_today: int
 ) -> None:
-    """`ìssued` holds every code of the participant, oldest first."""
+    """`issued` holds every code of the participant, oldest first."""
     if len(issued) >= MAX_CODES:
         raise NoResendLeft()
     if issued and now < issued[-1].sent_at + RESEND_WAIT:
         raise CodeTooSoon(issued[-1].sent_at + RESEND_WAIT)
     if sent_today >= SITE_DAILY_LIMITS[channel]:
         raise SiteLimitReached()
+
+
+def resends_left(codes_sent: int) -> int:
+    """Re-sends still possible once `codes_sent` codes went out. The first code is not a re-send."""
+    return max(MAX_CODES - max(codes_sent, 1), 0)
+
+
+def is_expired(code: VerificationCode, now: datetime) -> bool:
+    return now >= code.sent_at + CODE_LIFETIME

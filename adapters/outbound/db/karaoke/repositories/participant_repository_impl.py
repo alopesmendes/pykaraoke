@@ -1,5 +1,6 @@
 import uuid
 from collections.abc import Iterable
+from datetime import datetime
 
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
@@ -18,6 +19,10 @@ from domain.karaoke.rules.user_rules import UserStatusFilter
 
 
 class ParticipantRepositoryImpl(ParticipantRepository):
+    def lock(self, participant_id: uuid.UUID) -> None:
+        # Evaluated to force the row lock. Needs the surrounding transaction.atomic().
+        list(ParticipantModel.objects.select_for_update().filter(id=participant_id))
+
     def add_with_password(self, participant: Participant, password_hash: str) -> None:
         try:
             with transaction.atomic():
@@ -80,6 +85,12 @@ class ParticipantRepositoryImpl(ParticipantRepository):
     ) -> int:
         return _filtered(status, event_id, search).count()
 
+    def mark_verified(self, participant_id: uuid.UUID, verified_at: datetime) -> None:
+        # The filter keeps the first date: a second call finds no row to update.
+        ParticipantModel.objects.filter(id=participant_id, verified_at__isnull=True).update(
+            verified_at=verified_at
+        )
+
     def is_staff(self, participant_id: uuid.UUID) -> bool:
         return get_user_model().objects.filter(username=str(participant_id), is_staff=True).exists()
 
@@ -104,6 +115,8 @@ def _filtered(
     bans = BanModel.objects.filter(participant=OuterRef("pk"))
     if status is UserStatusFilter.GLOBALLY_BANNED:
         return people.filter(Exists(bans.filter(event__isnull=True)))
+    if status is UserStatusFilter.UNVERIFIED:
+        return people.filter(verified_at__isnull=True)
     if event_id is None:
         return people.none()
     if status is UserStatusFilter.BANNED_FROM_EVENT:

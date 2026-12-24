@@ -17,6 +17,7 @@ const STATUSES = [
   ['waiting', 'admin.statusWaiting'],
   ['banned_from_event', 'admin.statusBannedFromEvent'],
   ['globally_banned', 'admin.statusGloballyBanned'],
+  ['unverified', 'admin.statusUnverified'],
 ];
 
 const error = document.getElementById('error');
@@ -42,9 +43,11 @@ const EVENT_CHIPS = {
   not_signed_up: ['none', 'circle', 'placement.none'],
 };
 
-// A site-wide ban first, then the status for the chosen event, else a plain "active".
+// A site-wide ban first, then an account no one has verified yet, then the status for the chosen event,
+// else a plain "active".
 function statusChipFor(user) {
   if (user.is_globally_banned) return statusChip('refused', 'cancel', t('admin.bannedGlobally'));
+  if (!user.is_verified) return statusChip('waiting', 'clock', t('admin.unverified'));
   const chip = EVENT_CHIPS[user.event_status];
   if (chip) return statusChip(chip[0], chip[1], t(chip[2]));
   return statusChip('accepted', 'check-circle', t('admin.statusActive'));

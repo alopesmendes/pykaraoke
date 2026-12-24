@@ -10,6 +10,7 @@ from adapters.outbound.db.karaoke.models.event_model import EventModel
 from adapters.outbound.db.karaoke.models.song_model import SongModel
 from domain.karaoke.exceptions.song_exceptions import SongLookupFailed
 from pykaraoke.composition import playlist_composition
+from tests.fakes.builders.api_builders import verify
 
 pytestmark = pytest.mark.django_db
 
@@ -48,7 +49,9 @@ def sign_up(pseudo: str) -> dict:
         secure=True,
     )
     assert response.status_code == 201
-    return response.json()
+    body = response.json()
+    verify(body["participant_id"])
+    return body
 
 
 def as_user(pseudo: str) -> tuple[SecureAPIClient, str]:

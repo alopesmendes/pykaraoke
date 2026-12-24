@@ -933,6 +933,134 @@ th { font-size: var(--label-lg); font-weight: 600; }
   margin-top: var(--space-lg);
 }
 
+/* ---- Verification (#56). Follows the Stitch exports pykaraoke_v_rifier_compte_email_*,
+   pykaraoke_saisissez_votre_code_* and pykaraoke_envoi_indisponible_* in design/html ---- */
+.button--block { width: 100%; }
+
+/* One line of feedback: an icon and a text. `--error` is for a refusal, `--banner` for a boxed message. */
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.375rem;
+  margin: 0;
+  font-size: var(--body-sm);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.note .icon { width: 1rem; height: 1rem; margin-top: 0.125rem; }
+.note.note--error { color: var(--md-sys-color-error); }
+
+.note.note--banner {
+  gap: 0.75rem;
+  padding: 0.875rem var(--space-md);
+  border-radius: var(--shape-md);
+  font-size: var(--body-md);
+  color: var(--md-sys-color-on-surface);
+  background: var(--md-sys-color-surface-container-high);
+}
+
+.note.note--banner.note--error {
+  color: var(--md-sys-color-on-error-container);
+  background: var(--md-sys-color-error-container);
+}
+
+.note--banner .icon { width: 1.25rem; height: 1.25rem; }
+
+/* A field with an icon inside its start edge. */
+.input-icon { position: relative; display: flex; align-items: center; }
+
+.input-icon__glyph {
+  position: absolute;
+  inset-inline-start: 0.875rem;
+  display: inline-flex;
+  color: var(--md-sys-color-on-surface-variant);
+  pointer-events: none;
+}
+
+.input-icon__glyph .icon { width: 1.25rem; height: 1.25rem; }
+.field .input-icon input { padding-inline-start: 2.75rem; }
+
+.verify-card { gap: 1.25rem; border-radius: var(--shape-lg); }
+.verify-card__head { display: grid; gap: 0.75rem; }
+.verify-card__head p { font-size: var(--body-md); }
+
+.verify-badge {
+  display: inline-grid;
+  place-items: center;
+  justify-self: start;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--shape-full);
+  color: var(--md-sys-color-on-primary-container);
+  background: var(--md-sys-color-primary-container);
+}
+
+.verify-badge .icon { width: 1.5rem; height: 1.5rem; }
+
+.verify-form { display: grid; gap: var(--space-md); }
+.verify-form .field, .code-dialog__form .field { margin: 0; }
+
+/* The code dialog: one 6-digit field, full-width buttons, no close button. */
+.code-dialog { box-shadow: 0 8px 24px color-mix(in srgb, var(--md-sys-color-shadow) 25%, transparent); }
+.code-dialog__form { display: grid; gap: 1.25rem; }
+.code-dialog__head { display: grid; gap: var(--space-sm); }
+.code-dialog__head h2, .code-dialog__head p { margin: 0; }
+.code-dialog__head p { font-size: var(--body-md); }
+
+.field .code-input {
+  min-height: 3.5rem;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: var(--headline-md);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.1em;
+}
+
+.field .code-input::placeholder { color: color-mix(in srgb, var(--md-sys-color-on-surface-variant) 40%, transparent); }
+.code-dialog__form .field .note { margin-top: var(--space-xs); }
+
+.verify-resend { display: grid; justify-items: center; gap: 0.375rem; }
+
+.verify-resend__count {
+  margin: 0;
+  font-size: var(--body-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.verify-resend .note--banner { justify-self: stretch; }
+
+/* "Ask an admin", under the form and in the dialog. `--primary` is the main way forward, when no code can be sent. */
+.verify-help {
+  display: grid;
+  gap: 0.75rem;
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.verify-help__text { display: flex; align-items: flex-start; gap: var(--space-sm); margin: 0; font-size: var(--body-sm); }
+.verify-help__text .icon { margin-top: 0.125rem; }
+.verify-help__actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
+.verify-help__actions .button { font-size: var(--label-md); padding-inline: var(--space-md); }
+
+.verify-help--primary { padding-top: 0.25rem; border-top: 0; }
+.verify-help--primary .verify-help__text { font-size: var(--body-md); color: var(--md-sys-color-on-surface); }
+.verify-help--primary .verify-help__text .icon { width: 1.25rem; height: 1.25rem; color: var(--md-sys-color-primary); }
+.verify-help--primary .verify-help__actions { flex-direction: column; }
+.verify-help--primary .verify-help__actions .button { width: 100%; font-size: var(--label-lg); padding-inline: var(--space-lg); }
+
+@media (min-width: 48rem) {
+  .verify-card { gap: var(--space-lg); }
+  .verify-card__head p { font-size: var(--body-lg); }
+  .code-dialog { padding: var(--space-xl); }
+  .code-dialog__form { gap: var(--space-lg); }
+  .verify-help__text { font-size: var(--body-md); }
+  .verify-help__actions { gap: 0.75rem; }
+  .verify-help__actions .button { font-size: var(--label-lg); padding-inline: 1.25rem; }
+  .verify-help--primary .verify-help__actions { flex-direction: row; align-items: center; }
+  .verify-help--primary .verify-help__actions .button { width: auto; }
+}
+
 .details {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);

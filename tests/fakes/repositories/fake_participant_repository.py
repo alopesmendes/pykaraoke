@@ -1,5 +1,7 @@
 import uuid
 from collections.abc import Iterable
+from dataclasses import replace
+from datetime import datetime
 
 from application.karaoke.ports.repositories.participant_repository import ParticipantRepository
 from domain.karaoke.entities.participant_entity import Participant
@@ -14,8 +16,12 @@ class FakeParticipantRepository(ParticipantRepository):
         self.participants: dict[str, Participant] = {}
         self.hashes: dict[str, str] = {}
         self.admins: set[str] = set()
+        self.locked: list[uuid.UUID] = []
         self._participations = participations
         self._bans = bans
+
+    def lock(self, participant_id: uuid.UUID) -> None:
+        self.locked.append(participant_id)
 
     def add_with_password(self, participant: Participant, password_hash: str) -> None:
         key = participant.pseudo.lower()
@@ -58,6 +64,11 @@ class FakeParticipantRepository(ParticipantRepository):
     ) -> int:
         return len(self._found(status, event_id, search))
 
+    def mark_verified(self, participant_id: uuid.UUID, verified_at: datetime) -> None:
+        person = self.get_many([participant_id]).get(participant_id)
+        if person is not None and person.verified_at is None:
+            self.participants[person.pseudo.lower()] = replace(person, verified_at=verified_at)
+
     def is_staff(self, participant_id: uuid.UUID) -> bool:
         person = self.get_many([participant_id]).get(participant_id)
         return person is not None and person.pseudo.lower() in self.admins
@@ -94,4 +105,5 @@ class FakeParticipantRepository(ParticipantRepository):
             participation=participation,
             banned_from_event=event_id is not None and self._bans.is_banned_from(p.id, event_id),
             globally_banned=self._bans.is_globally_banned(p.id),
+            verified=p.verified_at is not None,
         )

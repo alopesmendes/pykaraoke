@@ -60,6 +60,7 @@ frontend/
         ui.test.mjs         # tests for js/i18n.js, ui/format.js, session.js (npm test)
         password.test.mjs   # tests for js/password.js, the five password rules (npm test)
         paths.test.mjs      # every page's stylesheets and scripts exist (npm test)
+        verify-page.e2e.mjs # verify.html and the admin validation UI in headless Chrome (npm run e2e, needs Chrome)
     design/                 # reference only: Stitch exports and screen notes
         README.md           # maps each page to its Stitch export and endpoints
         html/               # Stitch HTML exports (reference only)
@@ -106,6 +107,7 @@ renewal fails. See `docs/SECURITY.md`.
 node frontend/scripts/make-tokens.mjs   # regenerate css/tokens.css (only when the seed changes)
 node frontend/scripts/check-i18n.mjs    # every key in fr.json and ja.json, and every key used
 npm test --prefix frontend              # unit tests for js/api.js (fake fetch, no server)
+npm run e2e --prefix frontend           # the verification page in headless Chrome, against a mock API
 make check                              # the full local gate
 ```
 

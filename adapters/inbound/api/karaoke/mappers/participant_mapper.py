@@ -7,7 +7,10 @@ from adapters.inbound.api.karaoke.responses.participant_responses import (
 
 def to_profile_response(profile) -> ProfileResponse:
     return ProfileResponse(
-        pseudo=profile.pseudo, fullname=profile.fullname, is_staff=profile.is_staff
+        pseudo=profile.pseudo,
+        fullname=profile.fullname,
+        is_staff=profile.is_staff,
+        is_verified=profile.is_verified,
     )
 
 

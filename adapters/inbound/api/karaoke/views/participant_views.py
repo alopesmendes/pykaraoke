@@ -13,7 +13,7 @@ from adapters.inbound.api.karaoke.mappers.participant_mapper import (
     to_admin_history_response,
     to_profile_response,
 )
-from adapters.inbound.api.karaoke.permissions import IsAdminOr404, IsParticipant, participant_id_of
+from adapters.inbound.api.karaoke.permissions import IsAdminOr404, IsSignedIn, participant_id_of
 from adapters.inbound.api.karaoke.serializers.common_serializers import ErrorSerializer
 from adapters.inbound.api.karaoke.serializers.participant_serializers import (
     HistoryEntrySerializer,
@@ -29,10 +29,14 @@ from pykaraoke.composition import events_composition
 
 
 class MeView(APIView):
-    """Who the caller is. The frontend shows the name and the admin links from it."""
+    """Who the caller is. The frontend shows the name and the admin links from it.
+
+    Open to an unverified account too: the frontend reads `is_verified` here to decide
+    whether to send the person to the verification page.
+    """
 
     authentication_classes = [ParticipantJWTAuthentication]
-    permission_classes = [IsParticipant]
+    permission_classes = [IsSignedIn]
 
     @extend_schema(
         operation_id="karaoke_me", responses={200: ProfileSerializer, 401: ErrorSerializer}

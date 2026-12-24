@@ -12,6 +12,18 @@ Entries are written for someone **using** the site, not for someone reading the 
 ### Added
 - Both databases are backed up every Sunday (`backup.yml`), encrypted and kept 30 days. Each backup is
   test-restored before it is saved (#63).
+- Account verification (#56): after sign-up, a person gets a 6-digit code by email and types it in a
+  window that cannot be closed with Escape. The code lasts 10 minutes, can be re-sent 3 times (60 seconds
+  apart), and an account that cannot receive it can be validated by an admin ("Un problème ? Contactez un
+  administrateur"). Until then an account can do nothing but verify. The email address is used once to send
+  the code and is never saved. Existing accounts count as verified. Routes: `GET` and `POST
+  /api/me/verification/`, `POST /api/me/verification/confirm/`, `POST
+  /api/admin/participants/<id>/verification/`. `GET /api/me/` and the admin users routes gain `is_verified`,
+  and every other participant route answers 403 `account_unverified` for an unverified account. French and
+  Japanese strings included. Email goes through Brevo, see `docs/SETUP.md`. SMS is planned in #58.
+- Admin users: a "Non vérifié" chip and an `unverified` filter in the list, and a "Valider le compte" button
+  on the user page. `make_admin` also validates the account (#56).
+- Frontend preview mode (`?preview=1`) now covers `verify.html` too (#56).
 - Admin users list (#54): each row has `event_status` (going, waiting, not going, refused, banned or not
   signed up) for the chosen `event_id`, and the "Statut" column shows it as a chip. The event select is
   always on, and an unknown `event_id` now answers 404 whatever the status filter.

@@ -1,9 +1,26 @@
 import uuid
 
 from django.http import Http404
+from django.utils.translation import gettext_lazy as _
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import BasePermission
 from rest_framework.request import Request
 from rest_framework.views import APIView
+
+from application.karaoke.queries.accounts.check_account_verified_query import (
+    CheckAccountVerifiedQuery,
+)
+from domain.karaoke.exceptions.participant_exceptions import ParticipantNotFound
+from pykaraoke.composition import verification_composition
+
+
+class AccountUnverified(PermissionDenied):
+    """403 whose body names the reason, so the frontend can open the verification page."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            detail={"detail": _("Verify your account first"), "code": "account_unverified"}
+        )
 
 
 class IsAdminOr404(BasePermission):
@@ -16,8 +33,12 @@ class IsAdminOr404(BasePermission):
         raise Http404
 
 
-class IsParticipant(BasePermission):
-    """Signed-in participants. The JWT user's username is the participant's uuid."""
+class IsSignedIn(BasePermission):
+    """Signed-in participants, verified or not.
+
+    Only `/api/me/` and the verification routes use it, so an unverified account can see who it is
+    and verify itself, and nothing else. Every other participant route uses `IsParticipant`.
+    """
 
     def has_permission(self, request: Request, _view: APIView) -> bool:
         user = request.user
@@ -27,6 +48,27 @@ class IsParticipant(BasePermission):
             uuid.UUID(user.username)
         except ValueError:
             return False
+        return True
+
+
+class IsParticipant(IsSignedIn):
+    """Signed-in participants with a verified account. The JWT user's username is their uuid.
+
+    The strict check lives here, in the class every participant route already uses, so a new
+    route is closed to unverified accounts unless someone names `IsSignedIn` on purpose.
+    """
+
+    def has_permission(self, request: Request, view: APIView) -> bool:
+        if not super().has_permission(request, view):
+            return False
+        try:
+            verified = verification_composition.is_verified(
+                CheckAccountVerifiedQuery(participant_id=participant_id_of(request))
+            )
+        except ParticipantNotFound:
+            return False
+        if not verified:
+            raise AccountUnverified()
         return True
 
 

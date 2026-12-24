@@ -1,6 +1,7 @@
 import uuid
 from abc import ABC, abstractmethod
 from collections.abc import Iterable
+from datetime import datetime
 
 from domain.karaoke.entities.participant_entity import Participant
 from domain.karaoke.rules.user_rules import UserStatusFilter
@@ -44,8 +45,8 @@ class ParticipantRepository(ABC):
     ) -> list[Participant]:
         """Return one page of participants, newest first, narrowed by `status` and `search`.
 
-        `status` follows `matches_status` for the event `event_id`; `GLOBALLY_BANNED` and None
-        ignore the event. `search` is a case-insensitive "contains" on pseudo or fullname,
+        `status` follows `matches_status` for the event `event_id`; `GLOBALLY_BANNED`, `UNVERIFIED`
+        and None ignore the event. `search` is a case-insensitive "contains" on pseudo or fullname,
         and an empty string matches everyone.
         """
 
@@ -54,6 +55,19 @@ class ParticipantRepository(ABC):
         self, *, status: UserStatusFilter | None, event_id: uuid.UUID | None, search: str
     ) -> int:
         """Return how many participants `list_page` would find in total."""
+
+    @abstractmethod
+    def lock(self, participant_id: uuid.UUID) -> None:
+        """Lock the participant until the surrounding transaction ends.
+
+        Two requests for the same account then run one after the other, so a limit counted from
+        their rows cannot be passed. Must run inside a transaction. A backend without row locks
+        may do nothing.
+        """
+
+    @abstractmethod
+    def mark_verified(self, participant_id: uuid.UUID, verified_at: datetime) -> None:
+        """Set the verification date. An account already verified keeps its first date."""
 
     @abstractmethod
     def is_staff(self, participant_id: uuid.UUID) -> bool:

@@ -16,12 +16,10 @@ from domain.karaoke.exceptions.participant_exceptions import (
 )
 from domain.karaoke.exceptions.verification_exceptions import (
     AlreadyVerified,
+    ChannelUnavailable,
     CodeTooSoon,
     NoResendLeft,
     SiteLimitReached,
-)
-from tests.fakes.repositories.fake_verification_code_repository import (
-    FakeVerificationCodeRepository,
 )
 
 NOW = datetime(2027, 1, 1, 12, 0, tzinfo=UTC)
@@ -37,19 +35,24 @@ def fixed_code(monkeypatch):
 
 
 @pytest.fixture
-def codes():
-    return FakeVerificationCodeRepository()
-
-
-@pytest.fixture
 def marie(participants):
     person = Participant(id=uuid.uuid4(), fullname="Marie Curie", pseudo="marie", created_at=NOW)
     participants.add_with_password(person, "hash")
     return person
 
 
-def issue(participants, codes, hasher, person, *, channel=EMAIL, contact=EMAIL_CONTACT, now=NOW):
-    return IssueCodeUseCase(participants, codes, hasher).execute(
+def issue(
+    participants,
+    codes,
+    hasher,
+    person,
+    *,
+    channel=EMAIL,
+    contact=EMAIL_CONTACT,
+    now=NOW,
+    channels=(EMAIL, SMS),
+):
+    return IssueCodeUseCase(participants, codes, hasher, channels).execute(
         IssueCodeCommand(participant_id=person.id, channel=channel, contact=contact, now=now)
     )
 
@@ -72,10 +75,31 @@ def test_issue_stores_only_the_hash_and_returns_the_code_once(marie, participant
 
     assert result.code == "123456"
     assert result.expires_at == NOW + timedelta(minutes=10)
+    assert result.resend_at == NOW + timedelta(seconds=60)
     assert result.resends_left == 3
     [stored] = codes.rows
     assert stored.code_hash == "hashed:123456"
     assert stored.sent_at == NOW
+
+
+def test_issuing_locks_the_participant_before_counting_their_codes(
+    marie, participants, codes, hasher
+):
+    issue(participants, codes, hasher, marie)
+
+    assert participants.locked == [marie.id]
+
+
+@pytest.mark.parametrize(
+    ("channel", "typed", "ready_to_send"),
+    [(EMAIL, EMAIL_CONTACT, EMAIL_CONTACT), (SMS, SMS_CONTACT, "+33612345678")],
+)
+def test_issue_returns_the_contact_ready_to_send_to(
+    marie, participants, codes, hasher, channel, typed, ready_to_send
+):
+    result = issue(participants, codes, hasher, marie, channel=channel, contact=typed)
+
+    assert result.contact == ready_to_send
 
 
 def test_three_resends_are_allowed_and_the_fourth_is_refused(marie, participants, codes, hasher):
@@ -173,3 +197,21 @@ def test_codes_older_than_a_day_do_not_count_towards_the_site_limit(
     issue(participants, codes, hasher, marie, channel=SMS, contact=SMS_CONTACT)
 
     assert len(codes.rows) == 21
+
+
+def test_a_channel_that_is_off_is_refused_before_anything_is_saved(
+    participants, codes, hasher, marie
+):
+    with pytest.raises(ChannelUnavailable):
+        issue(participants, codes, hasher, marie, channels=())
+
+    assert codes.list_for(marie.id) == []
+
+
+def test_only_the_listed_channels_are_open(participants, codes, hasher, marie):
+    with pytest.raises(ChannelUnavailable):
+        issue(
+            participants, codes, hasher, marie, channel=SMS, contact=SMS_CONTACT, channels=(EMAIL,)
+        )
+
+    assert issue(participants, codes, hasher, marie, channels=(EMAIL,)).channel is EMAIL

@@ -25,6 +25,13 @@
           <dl class="details" id="profile"></dl>
         </section>
 
+        <section class="panel" aria-labelledby="verification-title">
+          <h2 id="verification-title" data-i18n="admin.verification">Vérification</h2>
+          <p id="verification-state"></p>
+          <p class="muted" data-i18n="admin.verificationHint">Valide le compte sans code, par exemple quand le code n'arrive pas.</p>
+          <div><button class="button button--filled" type="button" id="validate" hidden data-i18n="admin.validateAccount">Valider le compte</button></div>
+        </section>
+
         <section class="panel" aria-labelledby="ban-title">
           <h2 id="ban-title" data-i18n="admin.ban">Bannissement</h2>
           <p id="global-state"></p>

@@ -3,7 +3,7 @@
 *Every URL, what it accepts, what it returns, and who is allowed to reach it.*
 
 This is a JSON API built with Django REST Framework. Routes are reversed by name, never hardcoded.
-Status: **auth, events, participation and the playlist implemented** (Milestones 2 and 3). The HTML
+Status: **auth, account verification, events, participation and the playlist implemented** (Milestones 2 and 3). The HTML
 overview is planned for Milestone 3 and is not described here.
 
 ## Operational endpoints
@@ -41,14 +41,15 @@ JSON, no session, no CSRF. Both answer with `Cache-Control: no-store`.
 | Name                  | Pattern               | Methods | View                    | Body / headers                     | Success                                   | Errors                                              |
 |-----------------------|-----------------------|---------|-------------------------|------------------------------------|-------------------------------------------|-----------------------------------------------------|
 | `karaoke-token-refresh` | `/api/token/refresh/` | POST    | `TokenRefreshView` (SimpleJWT) | `refresh`                   | 200 `access`, `refresh`                   | 401 unknown, expired, already used or revoked token |
-| `karaoke-me`          | `/api/me/`            | GET     | `MeView`                | `Authorization: Bearer <access_token>` | 200 `pseudo`, `fullname`, `is_staff`      | 401 no token, bad or expired token                  |
+| `karaoke-me`          | `/api/me/`            | GET     | `MeView`                | `Authorization: Bearer <access_token>` | 200 `pseudo`, `fullname`, `is_staff`, `is_verified` | 401 no token, bad or expired token                  |
 | `karaoke-me-participations` | `/api/me/participations/` | GET | `MeParticipationsView` | `Authorization: Bearer <access_token>` | 200 list of own sign-ups: `id` (the event id), `title`, `place`, `starts_at`, `placement`, `intent` | 401 no token, bad or expired token |
 
 - The refresh token rotates. Each response carries a new one and the old one is blacklisted, so a
   refresh token works once. A banned person's refresh tokens are revoked, so they cannot renew.
 - The access token lasts 10 minutes. Renewing it is a call to the refresh route, not a new sign-in.
-- `/api/me/` reads the name and the staff flag from the database and the signed-in user. The frontend
-  uses it to show the name and to decide whether the admin links appear. It is never a permission
+- `/api/me/` reads the name, the staff flag and the verification state from the database and the signed-in
+  user. The frontend uses it to show the name, to decide whether the admin links appear, and to send an
+  unverified account to `verify.html`. It is never a permission
   check: admin routes still answer 404 to non-staff.
 - `/api/me/participations/` lists every event the caller signed up to, closed ones included, so the
   history page can show them. A closed event still answers 404 on its own route.
@@ -63,6 +64,7 @@ sign-up or sign-in.
 |-------------|--------------------------------------------------------------|---------------------|
 | Visitor     | no token, or a bad or expired token                          | 401 on participant routes, 404 on admin routes |
 | Participant | a valid token. The token's user is the participant, and is not globally banned | 404 on admin routes |
+| Verified participant | a participant whose account is verified (see [Account verification](#account-verification)) | 403 `account_unverified` on every participant route below |
 | Admin       | a valid token, and the user has `is_staff`                   | access granted      |
 
 - A browser on another origin (the frontend) can call the API only from the origins listed in
@@ -72,6 +74,62 @@ sign-up or sign-in.
   `python manage.py make_admin <pseudo>`.
 - Admin routes answer **404 to everyone who is not staff**, including anonymous visitors and
   holders of an expired or invalid token. A 401 or 403 would confirm the routes exist.
+
+## Account verification
+
+After sign-up an account is **not verified**. It can read `/api/me/`, refresh its token and use the three
+routes below, and nothing else: every other participant route answers 403. A code is sent by email, or an
+admin validates the account. All answers carry `Cache-Control: no-store`.
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant A as API
+  participant D as Database
+  participant P as Brevo
+  B->>A: POST verification (channel, contact, language)
+  A->>D: check the limits, save the code hash, commit
+  A->>P: send the code to the contact
+  A-->>B: 202, the contact is forgotten
+  B->>A: POST confirm (code)
+  A->>D: count the try, compare the hash
+  A-->>B: 204, or 400 invalid_code
+```
+
+| Name                           | Pattern                                      | Methods | Access        | Request body                    | Success                                                         | Errors |
+|--------------------------------|----------------------------------------------|---------|---------------|---------------------------------|-----------------------------------------------------------------|--------|
+| `karaoke-verification`         | `/api/me/verification/`                      | GET     | signed in     | none                            | 200 `channels`, `expires_at`, `resend_at`, `resends_left`       | 401    |
+| `karaoke-verification`         | `/api/me/verification/`                      | POST    | signed in     | `channel`, `contact`, `language` (`fr` or `ja`, default `fr`) | 202 `expires_at`, `resend_at`, `resends_left` | 400 `invalid_contact` or `channel_unavailable`, 409 `already_verified`, 429 `too_many_codes` or `no_resend_left`, 503 `code_not_sent` |
+| `karaoke-verification-confirm` | `/api/me/verification/confirm/`              | POST    | signed in     | `code`                          | 204                                                             | 400 `invalid_code`, 409 `already_verified` |
+| `karaoke-admin-verification`   | `/api/admin/participants/<id>/verification/` | POST    | admin         | none                            | 204, also when the account is already verified                  | 404 unknown id, or not an admin |
+
+- These routes use `IsSignedIn`, not `IsParticipant`, on purpose. `IsParticipant` extends it and also
+  refuses an unverified account, so a **new participant route is closed by default**.
+- The participant comes from the token, never from the body.
+- `GET` lists `channels`, the ways to receive a code that are on. Today that is `["email"]`, and an empty
+  list in production means email is not configured. `channel` accepts `email` and `sms`, and `sms` is
+  refused with `channel_unavailable` until it is built (#58). `expires_at` and `resend_at` are `null` with no live code.
+- `resends_left` counts re-sends after the first code. The first code is not a re-send, so a new account
+  starts at 3 and the answer to the fourth code says 0.
+- A refused `POST` still may have used a code. A failed send (`code_not_sent`) counts, because a timeout may
+  have delivered the email.
+- `confirm` answers `invalid_code` for a wrong, expired, missing or malformed code, with the same body, so the
+  answer says nothing about which. A wrong try is counted even though the request is refused.
+- The email address is used once and not stored. No answer, error or log holds it or the code.
+- `429 too_many_codes` has a `Retry-After` header (whole seconds) when the cause is the 60 seconds between
+  two codes. It has none when the cause is the site-wide daily limit.
+- `make_admin` also validates the account, so the first admin of a fresh site is never stuck.
+
+| Limit                      | Value                                                |
+|----------------------------|------------------------------------------------------|
+| Lifetime of a code         | 10 minutes, one use                                  |
+| Wrong tries per code       | 5, then the code is dead                             |
+| Wait between two codes     | 60 seconds                                           |
+| Codes per account          | 4: the first and 3 re-sends, never reset. Then an admin validates |
+| Emails for the whole site  | 100 in 24 hours                                      |
+
+The unverified wall answers 403 with `{"detail": "...", "code": "account_unverified"}`. The frontend reads the
+`code`, never the text. Every error body in this section carries a `code`.
 
 ## Events and participation
 
@@ -136,7 +194,7 @@ whose deadline has passed. Schedule it with the platform's cron (not yet set up)
 ### Admin users
 
 Both routes answer with `Cache-Control: no-store`. The list is newest account first. Each result has
-`id`, `pseudo`, `fullname`, `created_at`, `karaoke_count`, `is_globally_banned` and `event_status`.
+`id`, `pseudo`, `fullname`, `created_at`, `karaoke_count`, `is_globally_banned`, `is_verified` and `event_status`.
 `event_status` is where that user stands in the event in `event_id`: `going`, `waiting`, `not_going`,
 `refused`, `banned` (a ban on that event or a global one wins over the sign-up) or `not_signed_up`. It is
 `null` when no `event_id` is given.
@@ -152,6 +210,7 @@ placement accepted, whatever the filter.
 | `not_going`         | intent not_going                                         | yes              |
 | `banned_from_event` | a ban on that event, or a global ban                     | yes              |
 | `globally_banned`   | a global ban                                             | no               |
+| `unverified`        | an account that is not verified yet                      | no               |
 
 - A status that needs an event, with no `event_id`, answers 200 with an empty page (`count` 0), not an
   error. An unknown `event_id` with such a status answers 404.
@@ -162,7 +221,7 @@ placement accepted, whatever the filter.
   whatever the page size.
 
 The detail (`karaoke-admin-user` GET) returns `id`, `pseudo`, `fullname`, `created_at`, `is_staff`,
-`is_globally_banned` and `events`, latest start first. Each event has `event_id`, `title`, `place`,
+`is_globally_banned`, `is_verified` and `events`, latest start first. Each event has `event_id`, `title`, `place`,
 `starts_at`, `intent`, `placement`, `invites` and `is_banned`.
 
 - `events` holds every event the user signed up to plus every event with a ban on them. For a ban
@@ -281,6 +340,14 @@ sign-in does not check its length, so older longer passwords still work.
 | Duet answer not accepted or declined         | 400    | A duet is accepted or declined                    |
 | Duet inbox, caller has no song in the event  | 403    | Only the singer who added this song can change it |
 | Signed-in participant no longer exists       | 401    | Sign in again                                     |
+| Unverified account on a participant route    | 403    | `detail` plus `"code": "account_unverified"`      |
+| Verification: bad email address              | 400    | `detail` plus `"code": "invalid_contact"`          |
+| Verification: wrong, expired or malformed code | 400  | `detail` plus `"code": "invalid_code"`             |
+| Verification: way not available              | 400    | `detail` plus `"code": "channel_unavailable"`      |
+| Verification: account already verified       | 409    | `detail` plus `"code": "already_verified"`         |
+| Verification: asked too soon, or site limit  | 429    | `detail` plus `"code": "too_many_codes"`           |
+| Verification: no re-send left                | 429    | `detail` plus `"code": "no_resend_left"`           |
+| Verification: the code could not be sent     | 503    | `detail` plus `"code": "code_not_sent"`            |
 | User not found (admin users)                 | 404    | Not found. `UserNotFound`                         |
 | Deleting your own account                    | 409    | You cannot delete your own account. `CannotDeleteSelf` |
 | Deleting an admin account                    | 409    | An admin account cannot be deleted. `CannotDeleteStaff` |

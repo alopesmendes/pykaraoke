@@ -12,7 +12,8 @@ in order:
 2. Personal data lingers for years after a night nobody remembers.
 3. A secret ends up committed to a public GitHub repository.
 4. Someone floods sign-up and sign-in: junk accounts, or password guessing. No rate limit exists
-   yet (see Abuse).
+   yet (see Abuse). The verification step slows junk accounts down but does not stop a stranger who
+   has the link: a code proves someone owns an inbox, not that they are a friend.
 
 Explicitly **not** in the threat model: a targeted attacker, insider threat, DDoS.
 
@@ -44,6 +45,10 @@ Rules:
   hashes the password in every case, so it cannot be used to probe pseudos or measure time.
 - An unknown or closed event, and an event the caller is not going to, answer **404, not 403**.
   A 403 confirms the event exists.
+- **An unverified account can do nothing but verify.** `IsParticipant`, the class every participant route
+  uses, also refuses an account with no `verified_at` (403, `code: account_unverified`). Only `/api/me/`
+  and the verification routes use `IsSignedIn`, which skips that check, so a new route is closed by
+  default. See [API.md](API.md#account-verification).
 - Admin routes require `is_staff` through Django's auth and answer **404** to everyone else, a bad
   token included (`AdminJWTAuthentication`, `IsAdminOr404`).
 - The admin flag is set on the server with `make_admin`, never through the API.
@@ -115,6 +120,7 @@ on another port or host that skips Render.
 |------------|------------------------------------|----------------|-----------------------------------|
 | `pseudo`   | shown in the playlist and rosters  | pseudonymous   | participants and admins           |
 | `fullname` | so the admin knows who is coming   | **PII**        | admins only, through the roster, history, users list and user detail routes, sent with `no-store` |
+| email address (verification) | to send one code      | **PII**        | **no one: used once in memory, never stored** |
 
 Rules:
 
@@ -123,6 +129,11 @@ Rules:
   first and the sign-in account is removed, so the old access token gets 401. Encrypted backups made
   earlier keep the person for up to 30 days. After a restore, delete them again.
 - **No lock-out.** The caller and any other admin account cannot be deleted (409).
+- **The email address is not saved.** It is read for one call to the sender, then dropped. It is not in a
+  column, a log line, an error message or an answer, and the command that carries it hides it from its
+  `repr`. Only a hash of the code is stored, for 10 minutes of use (see [DATABASE.md](DATABASE.md)).
+- Brevo keeps its own sending log, outside this site. Its retention is Brevo's, so check it before
+  claiming a number here.
 - The users list search is bounded to 120 characters and goes through the ORM, so it is
   parameterized. `%` and `_` are plain characters, not wildcards.
 - **Collect the minimum.** Every new PII field must justify itself in the PR description.
@@ -146,6 +157,7 @@ full table and the open question about `fullname`, which belongs to the person, 
 |---|---|---|
 | `ParticipantModel.fullname` | 7 days after the event's `starts_at` | purge job, planned |
 | `SongModel` rows (`url`, `title`, owner) | 7 days after `starts_at` | purge job, planned |
+| `VerificationCodeModel` rows (a hash, no contact) | while the account is unverified, then 24 hours | the next successful confirmation |
 | `DuetRequestModel` rows | 7 days after `starts_at` | purge job, planned |
 | `pseudo`, placement, counts | kept, no longer personal once names are gone | n/a |
 | Weekly backups, all of the above | 30 days. **Built** | GitHub artifact expiry |
@@ -165,6 +177,20 @@ The server never fetches the link a singer sends, so a link cannot make it call 
 Each call has a 5-second timeout. A failure means the singer types the length by hand. Calls
 send no personal data: no pseudo, no name, no participant id.
 
+The verification code goes out through one more call:
+
+- Brevo's HTTPS API, `api.brevo.com`, with the email address, the code and the sender. It is the one call
+  that sends personal data (the address) outside the site, and only once per code.
+- The URL is fixed in code, never typed by a person. The timeout is 5 seconds. Any answer other than 2xx
+  is a failure, a redirect included, so the API key is never sent to another host. The answer body
+  is never read or kept, because it could echo the address.
+- A failure counts as a code sent (a timeout may have delivered it) and answers 503 `code_not_sent`
+  without the address in the message.
+- Render's free plan blocks SMTP (ports 25, 465, 587), so Django's SMTP backend cannot send in production.
+- With `DEBUG` on and no key, the code goes to the console or mailpit. In production a missing key turns
+  email off and it is not offered. It never falls back to the console, which would write the code and the
+  address to the logs.
+
 ## Secrets
 
 - `.env` is gitignored; `.env.example` holds placeholders only and is committed.
@@ -172,6 +198,10 @@ send no personal data: no pseudo, no name, no participant id.
 - `YOUTUBE_API_KEY` is read from the environment
   only. Empty means the lookup is off. It is never logged, and the lookup error carries the
   song's id, not the key.
+- `BREVO_API_KEY` and `EMAIL_FROM` are read from the environment only. Empty means email is off in
+  production. Tests blank both (`pytest-env` in `pyproject.toml`), so no test can reach Brevo.
+- Brevo's authorised-IP list stays off: Render's outgoing addresses change, so a list would block the
+  site at random.
 - `.claude/settings.json` denies `Read(./.env)` and `Read(./.env.*)`, so Claude never sees them.
 - Backups (`backup.yml`) are encrypted with `age` before upload, because the repository is public and its
   artifacts are too. Its three secrets are in the `backup` environment, limited to `master`, so a
@@ -187,13 +217,43 @@ send no personal data: no pseudo, no name, no participant id.
 
 ## Abuse
 
-**Rate limiting is not built.** Sign-up, sign-in and every write route accept any number of
+**Rate limiting per IP address is not built.** Sign-up, sign-in and every write route accept any number of
 requests, so password guessing is limited only by the cost of hashing. The target is 10 requests
 a minute per IP on sign-up and sign-in, answered with 429; it is open in `docs/EPICS.md`.
 
 What exists today:
 
 - Global and per-event bans, checked on every request.
+- Account verification limits, counted from database rows and not from a cache:
+
+  | Limit | Value |
+  |---|---|
+  | Lifetime of a code | 10 minutes, one use |
+  | Wrong tries per code | 5, counted before the compare in one atomic update, so simultaneous guesses all count |
+  | Wait between two codes | 60 seconds |
+  | Codes per account | 4 (the first and 3 re-sends), never reset. Then an admin validates |
+  | Emails for the whole site | 100 in 24 hours |
+
+  An attacker gets 20 guesses in a million per account, once. Wrong, expired and missing codes get one
+  answer, so the answer leaks nothing. Reaching the site limit blocks codes for everyone until it clears;
+  the admin can still validate.
+
+  Known gaps of the verification step:
+
+  - Issuing a code locks the participant row first, so two simultaneous requests cannot both pass the
+    4-code limit. The lock does nothing on SQLite and has never run on Postgres. The only race test
+    covers confirming (`count_try`), and it is skipped on SQLite. No test runs two simultaneous
+    `issue_code` calls, so write one and run both against Postgres before relying on the lock.
+  - The site-wide count (100 emails a day) is not under a shared lock. Simultaneous requests from
+    several accounts can each see 99 and pass the limit by the number of requests.
+  - Sign-up has no limit, so a script can make accounts and ask for one code each, using up the 100
+    emails a day. Real friends are then blocked until an admin validates them, and the site's Brevo
+    sender emails the addresses the script chose, with a fixed text. The per-IP limit above is the
+    fix, and a per-recipient limit would need a keyed hash of the address, which is personal data.
+  - The 403 `account_unverified` answer has no `Cache-Control: no-store`, unlike the verification routes.
+  - Every participant request makes one extra database query, to read `verified_at`.
+  - There is no limit per IP address or per recipient. The site-wide limit is the only bound on someone
+    typing another person's address.
 - Database constraints against duplicates: `unique_pseudo_ci` (a pseudo, whatever its case),
   `unique_participation_per_event` (one seat per person), `unique_song_per_event`,
   `unique_duet_per_song`.

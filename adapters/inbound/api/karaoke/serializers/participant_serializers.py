@@ -5,6 +5,7 @@ class ProfileSerializer(serializers.Serializer):
     pseudo = serializers.CharField()
     fullname = serializers.CharField()
     is_staff = serializers.BooleanField()
+    is_verified = serializers.BooleanField()
 
 
 class HistoryEntrySerializer(serializers.Serializer):

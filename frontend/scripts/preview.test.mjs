@@ -39,3 +39,25 @@ test('sample answers: staff profile, a page of users, a detail, and 404 for the 
   assert.equal(previewResponse('/api/events/').status, 404);
   assert.equal(previewResponse('/api/admin/participants/x/bans/', 'POST').status, 200);
 });
+
+test('on verify.html the caller is not verified, and everywhere else they are', async () => {
+  assert.equal((await previewResponse('/api/me/', 'GET', '/verify.html').json()).is_verified, false);
+  assert.equal((await previewResponse('/api/me/', 'GET', '/events.html').json()).is_verified, true);
+  assert.equal((await previewResponse('/api/me/', 'GET', '/admin/participants.html').json()).is_verified, true);
+});
+
+test('sample answers for the verification routes', async () => {
+  const status = await previewResponse('/api/me/verification/').json();
+  assert.deepEqual(status, { channels: ['email'], expires_at: null, resend_at: null, resends_left: 3 });
+
+  const sent = previewResponse('/api/me/verification/', 'POST');
+  assert.equal(sent.status, 202);
+  const body = await sent.json();
+  assert.ok(Date.parse(body.expires_at) > Date.now());
+  assert.ok(Date.parse(body.resend_at) > Date.now());
+  assert.equal(body.resends_left, 3);
+
+  const confirmed = previewResponse('/api/me/verification/confirm/', 'POST');
+  assert.equal(confirmed.status, 204);
+  assert.equal(await confirmed.text(), '');
+});

@@ -193,6 +193,14 @@ def test_globally_banned_needs_no_event_and_leaves_out_event_bans():
     assert page(status=UserStatusFilter.GLOBALLY_BANNED) == ["banned"]
 
 
+def test_unverified_needs_no_event_and_finds_only_accounts_with_no_verification_date():
+    add_user("waiting")
+    verified = add_user("verified")
+    ParticipantRepositoryImpl().mark_verified(verified, NOW)
+
+    assert page(status=UserStatusFilter.UNVERIFIED) == ["waiting"]
+
+
 def test_an_event_status_without_an_event_finds_nobody():
     add_user("marie")
 
@@ -305,3 +313,24 @@ def test_delete_of_an_unknown_participant_does_nothing():
     ParticipantRepositoryImpl().delete(uuid.uuid4())
 
     assert ParticipantRepositoryImpl().get_many([who]) != {}
+
+
+def test_lock_runs_inside_a_transaction_for_a_known_and_an_unknown_participant():
+    repo = ParticipantRepositoryImpl()
+    participant = make_participant("marie")
+    repo.add_with_password(participant, "a" * 64)
+
+    repo.lock(participant.id)
+    repo.lock(uuid.uuid4())
+
+
+def test_mark_verified_sets_the_date_once_and_the_mapper_reads_it():
+    repo = ParticipantRepositoryImpl()
+    participant = make_participant("Marie")
+    repo.add_with_password(participant, "a" * 64)
+    first = datetime(2027, 1, 1, 12, 0, tzinfo=UTC)
+
+    repo.mark_verified(participant.id, first)
+    repo.mark_verified(participant.id, first + timedelta(days=1))
+
+    assert repo.get_many([participant.id])[participant.id].verified_at == first

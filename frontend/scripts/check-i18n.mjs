@@ -15,7 +15,7 @@ const readJson = (rel) => JSON.parse(read(rel));
 const NAMESPACES = [
   'nav', 'signin', 'signup', 'events', 'event', 'playlist', 'history', 'admin',
   'roster', 'participant', 'field', 'common', 'error', 'placement', 'intent', 'title',
-  'theme', 'footer', 'account', 'lang', 'menu', 'time',
+  'theme', 'footer', 'account', 'lang', 'menu', 'time', 'verify',
 ];
 const LITERAL_KEY = new RegExp(`['"\`]((?:${NAMESPACES.join('|')})\\.[A-Za-z][A-Za-z.]*)['"\`]`, 'g');
 
