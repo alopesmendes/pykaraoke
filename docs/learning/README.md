@@ -39,6 +39,7 @@ feature. Every feature gets one file here.
 | 19 | [Remove Spotify: data migration, YouTube only](19-remove-spotify.md) | 3 | todo |
 | 20 | [Event defaults and limits: clock as input, zoneinfo, reset](20-event-defaults-and-limits.md) | 3 | todo |
 | 21 | [Admin users dashboard: paging, Exists filters, deleting a user](21-admin-users-dashboard.md) | 3 | todo |
+| 22 | [Neon and the weekly encrypted backup: pipefail, age, least privilege](22-neon-and-weekly-backup.md) | 3 | todo |
 
 New entries are appended here by `/learning-checklist`.
 

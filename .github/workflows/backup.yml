@@ -1,0 +1,100 @@
+name: Backup
+
+# Dumps the dev and prod databases every weekend, encrypts them and keeps them 30 days as
+# artifacts. The repository is public and the dumps hold names and password hashes, so nothing
+# unencrypted is ever uploaded, written to disk or printed.
+# How to restore one: docs/DATABASE.md, "Backup and restore".
+on:
+  schedule:
+    # Sunday 03:17 UTC. Not on the hour, when GitHub delays or drops the most runs.
+    - cron: "17 3 * * 0"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  backup:
+    name: backup (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Holds the three secrets and is limited to master. No reviewer: a scheduled run would wait.
+    environment:
+      name: backup
+    strategy:
+      # One database failing must not cost the other its backup.
+      fail-fast: false
+      matrix:
+        include:
+          - target: dev
+            url_secret: BACKUP_DATABASE_URL_DEV
+          - target: prod
+            url_secret: BACKUP_DATABASE_URL_PROD
+    concurrency:
+      group: backup-${{ matrix.target }}
+      cancel-in-progress: false
+    # Two uses: its pg_dump matches the server's major version, and it is the empty database the
+    # backup is restored into. Destroyed with the job.
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        options: >-
+          --health-cmd "pg_isready --username postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Check the secrets are set
+        env:
+          DATABASE_URL: ${{ secrets[matrix.url_secret] }}
+          URL_SECRET: ${{ matrix.url_secret }}
+          AGE_KEY: ${{ secrets.BACKUP_AGE_KEY }}
+        run: |
+          status=0
+          [ -n "$DATABASE_URL" ] || { echo "Secret $URL_SECRET is not set." >&2; status=1; }
+          [ -n "$AGE_KEY" ] || { echo "Secret BACKUP_AGE_KEY is not set." >&2; status=1; }
+          exit "$status"
+
+      - name: Install age
+        run: sudo apt-get update -qq && sudo apt-get install -qq --yes age
+
+      # shell: bash turns pipefail on, so a failed pg_dump fails the step.
+      - name: Dump and encrypt
+        shell: bash
+        env:
+          DATABASE_URL: ${{ secrets[matrix.url_secret] }}
+          AGE_KEY: ${{ secrets.BACKUP_AGE_KEY }}
+          POSTGRES: ${{ job.services.postgres.id }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          docker exec --env DATABASE_URL "$POSTGRES" \
+            sh -c 'pg_dump "$DATABASE_URL" --format=custom --no-owner --no-acl' \
+            | age --encrypt \
+              --identity <(printf '%s\n' "$AGE_KEY") \
+              --output "pykaraoke-$TARGET-$(date -u +%F).dump.age"
+
+      - name: Decrypt and restore into a throwaway database
+        shell: bash
+        env:
+          AGE_KEY: ${{ secrets.BACKUP_AGE_KEY }}
+          POSTGRES: ${{ job.services.postgres.id }}
+        run: |
+          age --decrypt \
+            --identity <(printf '%s\n' "$AGE_KEY") \
+            pykaraoke-*.dump.age \
+            | docker exec --interactive "$POSTGRES" \
+              pg_restore --username postgres --dbname postgres \
+                --no-owner --no-acl --single-transaction
+          rows="$(docker exec "$POSTGRES" psql --username postgres --tuples-only --no-align \
+            --command 'SELECT count(*) FROM django_migrations')"
+          echo "Restored a database with $rows applied migrations."
+          [ "$rows" -gt 0 ]
+
+      - name: Upload the encrypted backup
+        uses: actions/upload-artifact@v7
+        with:
+          name: backup-${{ matrix.target }}
+          path: "*.age"
+          retention-days: 30
+          if-no-files-found: error

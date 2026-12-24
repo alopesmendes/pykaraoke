@@ -5,8 +5,9 @@ description: GitHub Actions conventions for pykaraoke. Workflow anatomy, uv cach
 
 # GitHub Actions (pykaraoke)
 
-Four workflows. `ci.yml` checks the code: BUILD, LINT, TEST, ANALYSIS/SECURITY, plus pip-audit and
-the coverage jobs. `uptime.yml` pings `/health/` on the deployed site every 15 minutes. Two deploy
+Five workflows. `ci.yml` checks the code: BUILD, LINT, TEST, ANALYSIS/SECURITY, plus pip-audit and
+the coverage jobs. `uptime.yml` pings `/health/` on the deployed site every 15 minutes.
+`backup.yml` saves the databases every Sunday, encrypted. Two deploy
 workflows wait for CI: `deploy-dev.yml` (after a push to master) and
 `deploy-prod.yml` (manual, with a reviewer). The pipeline as a whole is documented in
 `docs/CI-CD.md`.
@@ -89,7 +90,7 @@ CI. Add this block to the `test` job in `ci.yml` to close that gap.
 ```yaml
     services:
       postgres:
-        image: postgres:17-alpine
+        image: postgres:18-alpine
         env:
           POSTGRES_USER: pykaraoke
           POSTGRES_PASSWORD: pykaraoke
@@ -105,6 +106,8 @@ CI. Add this block to the `test` job in `ci.yml` to close that gap.
 The `--health-cmd` block is not optional: without it the test step starts before Postgres accepts
 connections and fails intermittently. The job then reaches it at
 `DATABASE_URL: postgres://pykaraoke:pykaraoke@localhost:5432/pykaraoke_test`.
+Remove the blank `DATABASE_URL=` from the pytest `env` list in `pyproject.toml` at the same time: it wins
+over the job's value, so the tests would stay on SQLite.
 
 ## Secrets and environments
 
@@ -112,8 +115,11 @@ connections and fails intermittently. The job then reaches it at
 |---|---|---|
 | Non-secret config | `env:` in the workflow | `DJANGO_SETTINGS_MODULE` |
 | Repository secret | `${{ secrets.X }}` | `RENDER_DEPLOY_HOOK_DEV`, `RENDER_DEPLOY_HOOK_PROD` |
-| Environment secret | `environment: production` + `${{ secrets.X }}` | a token only prod may read |
+| Environment secret | `environment: backup` + `${{ secrets.X }}` | `BACKUP_AGE_KEY`, readable from `master` only |
 | Built-in | `${{ secrets.GITHUB_TOKEN }}` | `gh` calls in a workflow, no PAT needed |
+
+Pick a secret per matrix entry with `secrets[matrix.name]`, never `a && b || c`: with the prod secret
+missing, the second form silently uses the dev one.
 
 **Never `echo` a secret**, never put one in a job name or an artifact. GitHub masks known secrets
 in logs, but not values you derive from them.

@@ -59,3 +59,4 @@ htmlcov/
 
 # Frontend generator dependencies (scripts/make-tokens.mjs)
 frontend/node_modules/
+.neon
