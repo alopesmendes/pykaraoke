@@ -4,12 +4,13 @@
 
 | Name                                                                                    |    Stmts |     Miss |   Cover |   Missing |
 |---------------------------------------------------------------------------------------- | -------: | -------: | ------: | --------: |
-| adapters/inbound/api/karaoke/permissions.py                                             |       23 |        2 |     91% |     28-29 |
+| adapters/inbound/api/karaoke/permissions.py                                             |       42 |        4 |     90% |49-50, 68-69 |
 | adapters/inbound/api/karaoke/views/ban\_views.py                                        |       38 |        2 |     95% |     45-46 |
 | adapters/inbound/api/karaoke/views/event\_views.py                                      |       62 |        3 |     95% |53-54, 101 |
-| adapters/inbound/api/karaoke/views/participant\_views.py                                |       31 |        2 |     94% |     48-49 |
+| adapters/inbound/api/karaoke/views/participant\_views.py                                |       31 |        2 |     94% |     52-53 |
 | adapters/inbound/api/karaoke/views/participation\_views.py                              |       85 |        4 |     95% |155-156, 183-184 |
 | adapters/inbound/api/karaoke/views/song\_views.py                                       |       79 |        2 |     97% |   142-143 |
+| adapters/inbound/api/karaoke/views/verification\_views.py                               |       81 |        3 |     96% |107, 132-133 |
 | adapters/outbound/db/karaoke/models/ban\_model.py                                       |       12 |        2 |     83% |     32-33 |
 | adapters/outbound/db/karaoke/models/duet\_request\_model.py                             |       15 |        1 |     93% |        28 |
 | adapters/outbound/db/karaoke/models/event\_model.py                                     |       15 |        1 |     93% |        25 |
@@ -18,7 +19,7 @@
 | adapters/outbound/db/karaoke/models/song\_model.py                                      |       21 |        1 |     95% |        34 |
 | adapters/outbound/db/karaoke/models/verification\_code\_model.py                        |       12 |        1 |     92% |        21 |
 | adapters/outbound/db/karaoke/repositories/duet\_request\_repository\_impl.py            |       30 |        1 |     97% |        29 |
-| adapters/outbound/db/karaoke/repositories/participant\_repository\_impl.py              |       71 |        1 |     99% |        37 |
+| adapters/outbound/db/karaoke/repositories/participant\_repository\_impl.py              |       78 |        2 |     97% |    42, 67 |
 | adapters/outbound/db/karaoke/repositories/song\_repository\_impl.py                     |       41 |        1 |     98% |        35 |
 | adapters/outbound/external/song\_metadata\_gateway\_impl.py                             |       42 |        4 |     90% | 31, 37-39 |
 | application/karaoke/use\_cases/events/ban\_participant\_use\_case.py                    |       54 |        1 |     98% |        77 |
@@ -27,10 +28,9 @@
 | application/karaoke/use\_cases/playlist/answer\_duet\_use\_case.py                      |       30 |        2 |     93% |    27, 33 |
 | application/karaoke/use\_cases/playlist/update\_song\_use\_case.py                      |       55 |        3 |     95% | 58-61, 96 |
 | application/karaoke/use\_cases/playlist/withdraw\_songs\_if\_not\_singing\_use\_case.py |       18 |        1 |     94% |        29 |
-| domain/karaoke/entities/verification\_code\_entity.py                                   |       18 |        1 |     94% |        25 |
-| **TOTAL**                                                                               | **3401** |   **40** | **99%** |           |
+| **TOTAL**                                                                               | **3828** |   **45** | **99%** |           |
 
-246 files skipped due to complete coverage.
+270 files skipped due to complete coverage.
 
 
 ## Setup coverage badge
