@@ -41,6 +41,7 @@ feature. Every feature gets one file here.
 | 21 | [Admin users dashboard: paging, Exists filters, deleting a user](21-admin-users-dashboard.md) | 3 | todo |
 | 22 | [Neon and the weekly encrypted backup: pipefail, age, least privilege](22-neon-and-weekly-backup.md) | 3 | todo |
 | 23 | [Account verification: counted tries, send after commit, the unverified wall, a blocking dialog](23-account-verification.md) | 3 | todo |
+| 24 | [Production API base for the static site: host map, hasOwn, CORS](24-production-api-base.md) | 3 | todo |
 
 New entries are appended here by `/learning-checklist`.
 
