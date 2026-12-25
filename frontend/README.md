@@ -15,7 +15,9 @@ make dev                              # JSON API on http://localhost:8000
 python -m http.server 5500 -d frontend  # this frontend on http://localhost:5500
 ```
 
-The API base URL is set in `js/config.js` (`API_BASE`, default `http://localhost:8000`).
+The API base URL is chosen by the host serving the page, in `js/config.js` (`apiBaseFor`): the dev static site
+(`pykaraoke-web-dev.onrender.com`) uses the dev API, the production static site (`pykaraoke-web.onrender.com`)
+uses the production API, and any other host (localhost, a LAN IP) uses `http://localhost:8000`.
 
 ## Folder map
 

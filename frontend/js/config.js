@@ -1,10 +1,15 @@
 // Base URL of the JSON API, chosen by the host serving the frontend. Change it here only.
 const API_BY_HOST = {
   'pykaraoke-web-dev.onrender.com': 'https://pykaraoke-dev.onrender.com',
+  'pykaraoke.onrender.com': 'https://pykaraoke-prod.onrender.com',
 };
 
 // Any other host (localhost, a LAN IP) talks to the local backend.
-export const API_BASE = API_BY_HOST[globalThis.location?.hostname] ?? 'http://localhost:8000';
+export function apiBaseFor(hostname) {
+  return Object.hasOwn(API_BY_HOST, hostname) ? API_BY_HOST[hostname] : 'http://localhost:8000';
+}
+
+export const API_BASE = apiBaseFor(globalThis.location?.hostname ?? '');
 
 // Preview mode: open a page with ?preview=1 and it skips sign-in and shows sample data (js/dev/preview.js),
 // for an IDE preview with no backend. ?preview=0 turns it off. It is remembered for the tab, and it can never
