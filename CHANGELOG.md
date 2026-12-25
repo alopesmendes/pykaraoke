@@ -171,6 +171,8 @@ Entries are written for someone **using** the site, not for someone reading the 
   vulnerabilities reported by `pip-audit`.
 
 ### Fixed
+- Sign-up on the production site (`pykaraoke-web.onrender.com`) reached `localhost:8000` and failed with
+  "Connexion impossible". The production site now talks to the production API (#66).
 - `page` on the playlist and the users list is capped at 100000. A page number past the database
   integer range answered 500 instead of 400 (#54).
 - Lint and security workflows failed at dependency install because `uv` picked Python 3.15. They

@@ -79,6 +79,10 @@ flowchart TD
 The pure parts (error codes, countdown, resend state, code shape) are in `js/verification.js` with no DOM,
 so `scripts/verification.test.mjs` runs them in node.
 
+The API base is chosen by host in `js/config.js` (`apiBaseFor`): the dev static site uses the dev API, the production
+static site (`pykaraoke-web.onrender.com`) uses the production API (`pykaraoke-prod.onrender.com`), and any other host
+uses `http://localhost:8000`. A new deployed static host must be added to that map, or it will call localhost.
+
 Preview mode (for an IDE preview with no backend): open a page with `?preview=1` and it skips sign-in and
 answers the API from sample data in `js/dev/preview.js`; `?preview=0` turns it off. It is kept for the browser tab
 (`sessionStorage`), and `previewEnabled()` in `js/config.js` refuses it on the deployed hosts. Only the header and
