@@ -61,23 +61,58 @@
   --font-sans: var(--font-body);
 }
 
-/* ---- Type scale (M3 roles). Mobile size at 320px, desktop size at 1120px. ---- */
+/* ---- Type scale: the seven roles of the design spec (section 1.3). Each role sets a size, a line
+   height and a weight. Mobile sizes apply at 320px; the desktop sizes apply from 56rem. The older
+   size names (--display-md and so on) are aliases of a role, kept until the components are rebuilt. ---- */
 :root {
-  --display-lg: clamp(2rem, 1.6rem + 2vw, 2.75rem);     /* 32px to 44px */
-  --display-md: clamp(1.75rem, 1.5rem + 1.5vw, 2.25rem); /* 28px to 36px */
-  --headline-lg: clamp(1.5rem, 1.35rem + 0.8vw, 2rem);   /* 24px to 32px */
-  --headline-md: clamp(1.4rem, 1.3rem + 0.5vw, 1.75rem); /* 22px to 28px */
-  --headline-sm: clamp(1.25rem, 1.2rem + 0.3vw, 1.5rem); /* 20px to 24px */
-  --title-lg: 1.375rem;   /* 22px */
-  --title-md: 1rem;       /* 16px */
-  --title-sm: 0.875rem;   /* 14px */
-  --body-lg: 1rem;        /* 16px */
-  --body-md: 0.875rem;    /* 14px */
-  --body-sm: 0.75rem;     /* 12px */
-  --label-lg: 0.875rem;   /* 14px */
-  --label-md: 0.75rem;    /* 12px */
-  --label-sm: 0.6875rem;  /* 11px */
-  --mono-sm: 0.8125rem;   /* 13px */
+  --type-display-size: 1.75rem;     /* 28px */
+  --type-display-leading: 2.125rem; /* 34px */
+  --type-display-weight: 700;
+  --type-headline-size: 1.375rem;   /* 22px */
+  --type-headline-leading: 1.75rem; /* 28px */
+  --type-headline-weight: 700;
+  --type-title-size: 1.125rem;      /* 18px */
+  --type-title-leading: 1.5rem;     /* 24px */
+  --type-title-weight: 600;
+  --type-body-size: 1rem;           /* 16px */
+  --type-body-leading: 1.5rem;      /* 24px */
+  --type-body-weight: 400;
+  --type-label-size: 0.875rem;      /* 14px */
+  --type-label-leading: 1.25rem;    /* 20px */
+  --type-label-weight: 600;
+  --type-caption-size: 0.75rem;     /* 12px */
+  --type-caption-leading: 1rem;     /* 16px */
+  --type-caption-weight: 500;
+  --type-mono-size: 0.875rem;       /* 14px, tabular digits */
+  --type-mono-leading: 1.25rem;     /* 20px */
+  --type-mono-weight: 500;
+
+  --display-lg: var(--type-display-size);
+  --display-md: var(--type-display-size);
+  --headline-lg: var(--type-headline-size);
+  --headline-md: var(--type-headline-size);
+  --headline-sm: var(--type-title-size);
+  --title-lg: var(--type-headline-size);
+  --title-md: var(--type-title-size);
+  --title-sm: var(--type-label-size);
+  --body-lg: var(--type-body-size);
+  --body-md: var(--type-body-size);
+  --body-sm: var(--type-caption-size);
+  --label-lg: var(--type-label-size);
+  --label-md: var(--type-caption-size);
+  --label-sm: var(--type-caption-size);
+  --mono-sm: var(--type-mono-size);
+}
+
+@media (min-width: 56rem) {
+  :root {
+    --type-display-size: 2.25rem;     /* 36px */
+    --type-display-leading: 2.75rem;  /* 44px */
+    --type-headline-size: 1.625rem;   /* 26px */
+    --type-headline-leading: 2.125rem; /* 34px */
+    --type-title-size: 1.25rem;       /* 20px */
+    --type-title-leading: 1.75rem;    /* 28px */
+  }
 }
 
 /* ---- Spacing: 4px / 8px grid, with fluid page margins and sections ---- */
@@ -128,8 +163,9 @@ body {
   margin: 0;
   min-width: 0;
   font-family: var(--font-sans);
-  font-size: var(--body-lg);
-  line-height: 1.5;
+  font-size: var(--type-body-size);
+  font-weight: var(--type-body-weight);
+  line-height: var(--type-body-leading);
   letter-spacing: 0.25px;
   color: var(--md-sys-color-on-background);
   background: var(--md-sys-color-background);
@@ -146,12 +182,22 @@ video {
 
 h1, h2, h3 {
   margin: 0 0 var(--space-md);
-  font-weight: 400;
-  line-height: 1.2;
 }
-h1 { font-size: var(--display-md); }
-h2 { font-size: var(--headline-md); }
-h3 { font-size: var(--title-lg); font-weight: 600; }
+h1 {
+  font-size: var(--type-display-size);
+  font-weight: var(--type-display-weight);
+  line-height: var(--type-display-leading);
+}
+h2 {
+  font-size: var(--type-headline-size);
+  font-weight: var(--type-headline-weight);
+  line-height: var(--type-headline-leading);
+}
+h3 {
+  font-size: var(--type-title-size);
+  font-weight: var(--type-title-weight);
+  line-height: var(--type-title-leading);
+}
 
 p { margin: 0 0 var(--space-md); }
 
