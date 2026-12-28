@@ -125,9 +125,10 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-sm);
+  flex-wrap: wrap;
   width: 100%;
   max-width: var(--header-max);
-  height: 4rem;
+  min-height: 4rem; /* grows with 200% text instead of clipping */
   margin-inline: auto;
   padding-inline: var(--page-margin);
 }
@@ -140,7 +141,7 @@
 }
 
 .site-header__start { gap: var(--space-xl); }
-.site-header__end { gap: var(--space-xs); flex-shrink: 0; }
+.site-header__end { gap: var(--space-xs); flex-shrink: 1; flex-wrap: wrap; justify-content: flex-end; }
 
 .brand {
   display: inline-flex;
@@ -423,6 +424,8 @@
 /* ---- Cards and panels ---- */
 .card,
 .panel {
+  container-type: inline-size;
+  container-name: panel;
   padding: var(--space-lg);
   border: 1px solid var(--color-outline-variant);
   border-radius: var(--shape-lg);
@@ -501,6 +504,8 @@
 }
 
 .event-card {
+  container-type: inline-size;
+  container-name: event-card;
   display: flex;
   align-items: stretch;
   overflow: hidden;
@@ -728,6 +733,8 @@
 .inbox { display: flex; flex-direction: column; gap: var(--space-md); margin: 0; padding: 0; list-style: none; }
 
 .inbox__item {
+  container-type: inline-size;
+  container-name: inbox__item;
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
@@ -744,6 +751,8 @@
 .song-list { display: flex; flex-direction: column; gap: var(--space-md); margin: 0; padding: 0; list-style: none; }
 
 .song-row {
+  container-type: inline-size;
+  container-name: song-row;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -807,6 +816,7 @@ dialog p { margin: var(--space-sm) 0 0; color: var(--color-on-surface-variant); 
   border: 1px solid var(--color-outline);
   border-radius: var(--shape-md);
   font: inherit;
+  font-size: var(--body-lg);
   background: var(--color-surface-lowest);
   color: var(--color-on-surface);
   width: 100%;
@@ -1005,7 +1015,11 @@ th { font-size: var(--label-lg); font-weight: 600; }
 .verify-form .field, .code-dialog__form .field { margin: 0; }
 
 /* The code dialog: one 6-digit field, full-width buttons, no close button. */
-.code-dialog { box-shadow: var(--elevation-2); }
+.code-dialog {
+  container-type: inline-size;
+  container-name: code-dialog;
+  box-shadow: var(--elevation-2);
+}
 .code-dialog__form { display: grid; gap: 1.25rem; }
 .code-dialog__head { display: grid; gap: var(--space-sm); }
 .code-dialog__head h2, .code-dialog__head p { margin: 0; }
@@ -1113,7 +1127,7 @@ th { font-size: var(--label-lg); font-weight: 600; }
 
 .stat {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
   grid-template-areas: "tile . value" "label label label";
   align-items: center;
   gap: var(--space-sm) var(--space-md);
@@ -1305,7 +1319,11 @@ th { font-size: var(--label-lg); font-weight: 600; }
 }
 
 .auth-card {
+  container-type: inline-size;
+  container-name: auth-card;
+  min-width: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-lg);
   width: min(100%, 36rem);
   padding: clamp(1.5rem, 1.2rem + 1vw, 2rem);
@@ -1318,8 +1336,9 @@ th { font-size: var(--label-lg); font-weight: 600; }
 .auth-card p { margin: 0; color: var(--color-on-surface-variant); }
 
 /* Password field: the show/hide button sits inside the input's right edge. */
-.password-field { position: relative; }
-.password-field input { padding-inline-end: 6.5rem; }
+.password-field { position: relative; min-width: 0; }
+/* The show/hide button reserves its space, capped at half the field so a 200% text size still fits. */
+.password-field input { min-width: 0; padding-inline-end: min(6.5rem, 50%); }
 
 .password-field .button--text {
   position: absolute;
@@ -1438,4 +1457,26 @@ th { font-size: var(--label-lg); font-weight: 600; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
   .spinner { animation: none; }
+}
+
+/* ---- Container queries: a component adapts to the space it is given, not to the viewport. A query
+   styles the descendants of its container, so each one changes a child of the component. ---- */
+@container event-card (min-width: 28rem) {
+  .event-card__body { flex-direction: row; flex-wrap: wrap; align-items: center; }
+}
+@container song-row (min-width: 32rem) {
+  .song-row__actions { flex: none; }
+}
+@container inbox__item (min-width: 28rem) {
+  .inbox__actions .button { flex: 0 0 auto; min-width: 8rem; }
+}
+@container panel (max-width: 20rem) {
+  .panel .button { width: 100%; }
+}
+@container auth-card (max-width: 22rem) {
+  .auth-card .button { width: 100%; }
+}
+@container code-dialog (min-width: 24rem) {
+  .dialog-actions { flex-direction: row; }
+  .dialog-actions .button { flex: 1 1 0; }
 }
