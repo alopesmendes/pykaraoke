@@ -574,6 +574,9 @@
   color: var(--color-on-surface-variant);
 }
 
+/* Seats on the left, the deadline on the right, as in the design export. */
+.event-card__meta .meta--group { flex: 1 1 100%; justify-content: space-between; }
+
 .meta {
   display: inline-flex;
   align-items: center;
