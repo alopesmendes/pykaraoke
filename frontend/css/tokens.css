@@ -3,9 +3,7 @@
    radius, elevation, motion). Load this file before base.css. Light is the default; the system
    setting picks dark when no data-theme is set, and data-theme="dark" or "light" overrides it.
 
-   The Material names at the end (--md-sys-color-*) are aliases kept for the pages that are not
-   rebuilt yet. They point at the v2 roles, so they change with the theme. Remove them with the
-   last page rebuild (#70). */
+   --color-scrim is the overlay behind a dialog; it is the only colour that is not a role of the spec. */
 
 /* ---- Light (default) ---- */
 :root {
@@ -75,43 +73,7 @@
   --duration-slow: 360ms;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
 
-  /* Compatibility aliases: the Material names, each pointing at a v2 role. */
-  --md-sys-color-primary: var(--color-primary);
-  --md-sys-color-on-primary: var(--color-on-primary);
-  --md-sys-color-primary-container: var(--color-primary-container);
-  --md-sys-color-on-primary-container: var(--color-on-primary-container);
-  --md-sys-color-secondary: var(--color-secondary);
-  --md-sys-color-on-secondary: var(--color-on-secondary);
-  --md-sys-color-secondary-container: var(--color-secondary-container);
-  --md-sys-color-on-secondary-container: var(--color-on-secondary-container);
-  --md-sys-color-tertiary: var(--color-tertiary);
-  --md-sys-color-on-tertiary: var(--color-on-tertiary);
-  --md-sys-color-tertiary-container: var(--color-tertiary-container);
-  --md-sys-color-on-tertiary-container: var(--color-on-tertiary-container);
-  --md-sys-color-error: var(--color-error);
-  --md-sys-color-on-error: var(--color-on-error);
-  --md-sys-color-error-container: var(--color-error-container);
-  --md-sys-color-on-error-container: var(--color-on-error-container);
-  --md-sys-color-background: var(--color-surface);
-  --md-sys-color-on-background: var(--color-on-surface);
-  --md-sys-color-surface: var(--color-surface);
-  --md-sys-color-on-surface: var(--color-on-surface);
-  --md-sys-color-surface-variant: var(--color-surface-high);
-  --md-sys-color-on-surface-variant: var(--color-on-surface-variant);
-  --md-sys-color-outline: var(--color-outline);
-  --md-sys-color-outline-variant: var(--color-outline-variant);
-  --md-sys-color-surface-dim: var(--color-surface-high);
-  --md-sys-color-surface-bright: var(--color-surface-lowest);
-  --md-sys-color-surface-container-lowest: var(--color-surface-lowest);
-  --md-sys-color-surface-container-low: var(--color-surface-low);
-  --md-sys-color-surface-container: var(--color-surface);
-  --md-sys-color-surface-container-high: var(--color-surface-high);
-  --md-sys-color-surface-container-highest: var(--color-surface-highest);
-  --md-sys-color-inverse-surface: var(--color-on-surface);
-  --md-sys-color-inverse-on-surface: var(--color-surface-lowest);
-  --md-sys-color-inverse-primary: var(--color-primary-container);
-  --md-sys-color-shadow: #000000;
-  --md-sys-color-scrim: #000000;
+  --color-scrim: #000000;
 }
 
 /* ---- Dark: the system setting, when no data-theme is set ---- */

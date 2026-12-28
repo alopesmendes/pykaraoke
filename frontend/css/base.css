@@ -132,19 +132,19 @@
 
 /* ---- Shape scale ---- */
 :root {
-  --shape-sm: 4px;
-  --shape-default: 8px;
-  --shape-md: 12px;
-  --shape-lg: 16px;
-  --shape-xl: 24px;
-  --shape-full: 9999px;
+  --shape-sm: var(--radius-xs);
+  --shape-default: var(--radius-sm);
+  --shape-md: var(--radius-md);
+  --shape-lg: var(--radius-lg);
+  --shape-xl: var(--radius-xl);
+  --shape-full: var(--radius-full);
 }
 
 /* ---- Motion: short, transform/opacity/colour only ---- */
 :root {
-  --motion-state: 100ms ease-out;
-  --motion-enter: 250ms cubic-bezier(0.2, 0, 0, 1);
-  --motion-exit: 150ms cubic-bezier(0.3, 0, 1, 1);
+  --motion-state: var(--duration-fast) var(--ease-standard);
+  --motion-enter: var(--duration-normal) var(--ease-standard);
+  --motion-exit: var(--duration-fast) var(--ease-standard);
 }
 
 /* ---- Colour scheme follows the data-theme override ---- */
@@ -167,8 +167,8 @@ body {
   font-weight: var(--type-body-weight);
   line-height: var(--type-body-leading);
   letter-spacing: 0.25px;
-  color: var(--md-sys-color-on-background);
-  background: var(--md-sys-color-background);
+  color: var(--color-on-surface);
+  background: var(--color-surface);
   overflow-wrap: anywhere;
 }
 
@@ -202,7 +202,7 @@ h3 {
 p { margin: 0 0 var(--space-md); }
 
 :focus-visible {
-  outline: 2px solid var(--md-sys-color-primary);
+  outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
 }
 
@@ -285,12 +285,12 @@ dialog {
   border: 0;
   border-radius: var(--shape-xl);
   padding: var(--space-lg);
-  color: var(--md-sys-color-on-surface);
-  background: var(--md-sys-color-surface-container-high);
+  color: var(--color-on-surface);
+  background: var(--color-surface-high);
 }
 
 dialog::backdrop {
-  background: color-mix(in srgb, var(--md-sys-color-scrim) 40%, transparent);
+  background: color-mix(in srgb, var(--color-scrim) 40%, transparent);
 }
 
 /* ---- Reduced motion ---- */
@@ -305,4 +305,4 @@ dialog::backdrop {
 }
 
 /* Links use the primary colour, not the browser's default blue and purple. */
-a { color: var(--md-sys-color-primary); }
+a { color: var(--color-primary); }

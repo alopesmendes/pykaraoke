@@ -4,7 +4,7 @@
   "type": "module",
   "description": "Build-time tooling for the static frontend. Not loaded by the pages.",
   "scripts": {
-    "test": "node --test scripts/api.test.mjs scripts/config.test.mjs scripts/ui.test.mjs scripts/password.test.mjs scripts/paths.test.mjs scripts/preview.test.mjs scripts/youtube-only.test.mjs scripts/verification.test.mjs scripts/tokens.test.mjs scripts/fonts.test.mjs scripts/type.test.mjs",
+    "test": "node --test scripts/api.test.mjs scripts/config.test.mjs scripts/ui.test.mjs scripts/password.test.mjs scripts/paths.test.mjs scripts/preview.test.mjs scripts/youtube-only.test.mjs scripts/verification.test.mjs scripts/tokens.test.mjs scripts/fonts.test.mjs scripts/type.test.mjs scripts/components.test.mjs",
     "i18n": "node scripts/check-i18n.mjs",
     "e2e": "node scripts/verify-page.e2e.mjs"
   }
