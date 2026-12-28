@@ -163,19 +163,15 @@ element. No page uses `innerHTML`. `npm test` checks that no page calls `fetch` 
 
 ## Tokens and themes
 
-`css/tokens.css` is generated once by `scripts/make-tokens.mjs` from the seed `#CAF7F9`, using
-`@material/material-color-utilities` (pinned to 0.3.0; 0.4.0 does not load under Node 20). The
-file is committed and no page loads the generator.
+`css/tokens.css` is written by hand from the v2 spec, `frontend/design/pykaraoke_design_system_v2_foundations_specs.md`
+(§1.1 colour, §1.4 spacing, radius, elevation and motion). There is no generator.
 
-- Every colour role comes from `frontend/design/pykaraoke_design_system.md`, which the script
-  reads for both modes. The Material 3 library output is only the fallback for a role the file
-  does not list. That keeps the warm `tertiary` of the "En attente" chip and the dark primary
-  `#A2CED1` the same as in the exports.
-- `data-theme="light"` or `"dark"` on `<html>` overrides the system setting.
-- Every text pair is checked against 4.5:1. A pair that fails steps its text tone darker and is
-  reported. The script exits with 1 if a pair cannot pass.
-
-Re-run `node frontend/scripts/make-tokens.mjs` only when the seed or the scheme changes.
+- Each colour role has a light value, a dark value for the system setting, and a dark value for
+  `data-theme="dark"`. `data-theme="light"` on `<html>` overrides the system setting.
+- The old Material names (`--md-sys-color-*`) are aliases of the v2 roles, so pages not yet
+  rebuilt keep working. They go with the last page rebuild.
+- `scripts/tokens.test.mjs` checks the values against the spec's colour table, checks every pair of
+  the contrast table, and fails if a hex value appears in `base.css` or `components.css`.
 
 ## Testing
 
@@ -184,7 +180,7 @@ Re-run `node frontend/scripts/make-tokens.mjs` only when the seed or the scheme 
 | Unit tests | `npm test` (in `frontend/`) | `api.js`: Bearer, renewal, sign-out, error mapping, no `fetch` in pages. `i18n.js`, `ui/format.js` (dates, countdown), `session.js`, `password.js` (the five password rules), and that every page's stylesheets and scripts exist |
 | Keys | `npm run i18n` (in `frontend/`) | Keys used in code and pages exist in both locales |
 | Browser | `npm run e2e` (in `frontend/`) | `verify.html` and the admin validation UI in headless Chrome, against a mock API. See below |
-| Tokens | `node frontend/scripts/make-tokens.mjs` | Contrast of every text pair |
+| Tokens | `npm test` (`scripts/tokens.test.mjs`) | The v2 colour table, contrast of every pair, spacing, radius, elevation, motion, no hex in components |
 | Gate | `make check` | Repository lint and tests (the frontend is not part of the Python tests) |
 
 The pages were also opened in headless Chrome against a mock API, outside the repository: events,
