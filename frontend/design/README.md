@@ -49,11 +49,11 @@ Every signed-in page also calls `GET /api/me/` once, at start-up, for the name a
   (Actif or Banni du site) replaces it, as the design owner asked.
 - **Seats.** The exports show "14 / 18 places" and an occupancy meter. The participant API returns
   only the capacity (`seats_taken` is admin-only), so the pages show "18 places" and no meter.
-  The "Qui vient ?" card is the placeholder the export itself shows.
+  The "Qui vient ?" card is not built: the participant list is not in the API yet.
 - **Playlist rows.** The exports show a planned start time per song. The API does not return one,
   so a row shows the owner and the length only.
 - **Guests.** The exports cap guests at the seats left. The API does not give the seats left, so
-  the stepper has no cap and a 409 on save shows the "not enough seats" message.
+  the stepper stops at 3 (the API limit per member), and a 409 on save shows the "not enough seats" message.
 
 ## Coverage
 
