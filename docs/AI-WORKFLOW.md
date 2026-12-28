@@ -69,6 +69,7 @@ version-pinned page instead of guessing.
 | `github-actions`     | Workflow anatomy, uv caching, service containers, environments       |
 | `devops`             | uv, Makefile, Docker, env vars, Postgres, deploy skeleton            |
 | `docs-writing`       | Doc structure, mermaid rules, doc ownership, sentence style          |
+| `responsive-components` | Frontend layouts that resize: container queries, 320px reflow, 200% text and 400% zoom, touch targets |
 | `guide`              | `/guide [level]`: feature walkthrough by layer, `/guide next` verifies, commits the step and shows the next, `/guide verify` at the end |
 | `learning-checklist` | `/learning-checklist`, the retention step at the end of a feature    |
 
