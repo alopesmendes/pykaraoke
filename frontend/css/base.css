@@ -184,11 +184,13 @@ h1, h2, h3 {
   margin: 0 0 var(--space-md);
 }
 h1 {
+  font-family: var(--font-display);
   font-size: var(--type-display-size);
   font-weight: var(--type-display-weight);
   line-height: var(--type-display-leading);
 }
 h2 {
+  font-family: var(--font-display);
   font-size: var(--type-headline-size);
   font-weight: var(--type-headline-weight);
   line-height: var(--type-headline-leading);
