@@ -11,7 +11,7 @@ const store = () => {
 };
 
 test('API base is the production API on the production static host', () => {
-  assert.equal(apiBaseFor('pykaraoke-web.onrender.com'), 'https://pykaraoke-prod.onrender.com');
+  assert.equal(apiBaseFor('pykaraoke.onrender.com'), 'https://pykaraoke-prod.onrender.com');
 });
 
 test('API base is the dev API on the dev static host', () => {
@@ -26,6 +26,6 @@ test('API base stays http://localhost:8000 on localhost and on any other host', 
 
 test('preview is disabled on the production static host, even when asked for', () => {
   const storage = store();
-  assert.equal(previewEnabled({ hostname: 'pykaraoke-web.onrender.com', search: '?preview=1', storage }), false);
+  assert.equal(previewEnabled({ hostname: 'pykaraoke.onrender.com', search: '?preview=1', storage }), false);
   assert.equal(storage.getItem('pykaraoke.preview'), null);
 });

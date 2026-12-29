@@ -429,7 +429,10 @@ try {
 
   await go(`event.html?id=1`);
   check('components: a disabled stepper button is dimmed and not allowed', await evaluate(`(() => { const b = document.getElementById('guest-minus'); const s = getComputedStyle(b); return b.disabled && s.cursor === 'not-allowed' && parseFloat(s.opacity) < 0.5; })()`));
-  check('components: the going/not-going control is a pressed group', await evaluate(`document.querySelector('[data-intent="going"]').getAttribute('aria-pressed') === 'true' && document.querySelector('[data-intent="not_going"]').getAttribute('aria-pressed') === 'false'`));
+  // The "Je viens" switch is role=switch with aria-checked, and a click turns it off and back on.
+  await sleep(200);
+  const sw = await evaluate(`(() => { const s = document.getElementById('intent'); const before = s.getAttribute('aria-checked'); s.click(); const off = s.getAttribute('aria-checked'); s.click(); return { role: s.getAttribute('role'), before, off, back: s.getAttribute('aria-checked') }; })()`);
+  check('aria: the "Je viens" switch is role=switch, aria-checked, and flips on click', sw.role === 'switch' && sw.before === 'true' && sw.off === 'false' && sw.back === 'true', JSON.stringify(sw));
 
   // ---------- 7b. ARIA at runtime: the drawer and the progress bars ----------
   state.staff = true;

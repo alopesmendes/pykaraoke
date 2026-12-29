@@ -18,6 +18,7 @@ Entries are written for someone **using** the site, not for someone reading the 
 - The history page (#70) has filters for accepted and absent events, and each event shows its date tile and
   a Playlist or Details button. The admin events page (#70) puts the create form in two columns on a desktop,
   with a count of events and the roster and delete buttons on each row.
+- On the event page, "Je viens" is a switch, as in the design export, in place of the two-button choice.
 - Both databases are backed up every Sunday (`backup.yml`), encrypted and kept 30 days. Each backup is
   test-restored before it is saved (#63).
 - Account verification (#56): after sign-up, a person gets a 6-digit code by email and types it in a

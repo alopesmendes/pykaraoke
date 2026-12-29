@@ -81,7 +81,7 @@ The pure parts (error codes, countdown, resend state, code shape) are in `js/ver
 so `scripts/verification.test.mjs` runs them in node.
 
 The API base is chosen by host in `js/config.js` (`apiBaseFor`): the dev static site uses the dev API, the production
-static site (`pykaraoke-web.onrender.com`) uses the production API (`pykaraoke-prod.onrender.com`), and any other host
+static site (`pykaraoke.onrender.com`) uses the production API (`pykaraoke-prod.onrender.com`), and any other host
 uses `http://localhost:8000`. A new deployed static host must be added to that map, or it will call localhost.
 
 Preview mode (for an IDE preview with no backend): open a page with `?preview=1` and it skips sign-in and
@@ -220,7 +220,7 @@ progress values at run time. It is not in `npm test`: it needs Chrome.
 | Tokens in `localStorage` | Accepted, documented in [SECURITY.md](SECURITY.md) | `HttpOnly` cookies need CSRF protection on every call; not in this issue |
 | Fonts | Self-hosted Plus Jakarta Sans, IBM Plex Sans and IBM Plex Mono (#70) | The spec names these families. No external request, so nothing leaves the machine |
 | Admin roster (#70) | No "Bannis" filter and no "Banni" status | The roster rows carry no ban state. Unban stays on the participant page |
-| Switch (`role="switch"`) | Styled in `components.css`, used by no page yet | Nothing to test in the browser run until a page uses it |
+| Switch (`role="switch"`) | The event page's "Je viens", in place of the two-button control, as in the export | The browser run checks its role, `aria-checked` and the click |
 | "Cancel" on an event | Sets intent to `not_going` | The API has no delete route for a sign-up |
 | Duet "pending" | Kept in memory for the session | No endpoint lists the duets a caller already sent |
 | Sign-up conflict | Shows a translated message | The server's `detail` is English unless a language is requested, and the frontend sends no `Accept-Language` |

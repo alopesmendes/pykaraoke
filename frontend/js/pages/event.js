@@ -43,9 +43,7 @@ async function loadEvent() {
 }
 
 function drawControls() {
-  document.querySelectorAll('[data-intent]').forEach((button) => {
-    button.setAttribute('aria-pressed', String(button.dataset.intent === intent));
-  });
+  document.getElementById('intent').setAttribute('aria-checked', String(intent === 'going'));
   setText('guest-count', String(guests));
   document.getElementById('guest-minus').disabled = guests <= 0;
   document.getElementById('guest-plus').disabled = guests >= MAX_GUESTS;
@@ -93,11 +91,10 @@ async function send(method, body, { done, conflict }) {
   }
 }
 
-document.querySelectorAll('[data-intent]').forEach((button) => {
-  button.addEventListener('click', () => {
-    intent = button.dataset.intent;
-    drawControls();
-  });
+// The switch is "Je viens" (on) or not going (off); Enregistrer saves it.
+document.getElementById('intent').addEventListener('click', () => {
+  intent = intent === 'going' ? 'not_going' : 'going';
+  drawControls();
 });
 
 document.getElementById('guest-minus').addEventListener('click', () => {

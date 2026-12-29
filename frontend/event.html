@@ -44,13 +44,10 @@
               <span id="placement"></span>
             </div>
 
-            <div class="stack-tight">
-              <span class="field-label" id="intent-label" data-i18n="event.intentLabel">Votre réponse</span>
-              <div class="segmented" role="group" aria-labelledby="intent-label">
-                <button type="button" id="intent-going" data-intent="going" aria-pressed="true"><span data-icon="check"></span><span data-i18n="event.going">Je viens</span></button>
-                <button type="button" id="intent-not-going" data-intent="not_going" aria-pressed="false"><span data-icon="check"></span><span data-i18n="event.notGoing">Je ne viens pas</span></button>
-              </div>
-            </div>
+            <button type="button" id="intent" class="switch" role="switch" aria-checked="true">
+              <span class="switch__track" aria-hidden="true"></span>
+              <span data-i18n="event.going">Je viens</span>
+            </button>
 
             <div class="stack-tight">
               <div class="stepper-row">
