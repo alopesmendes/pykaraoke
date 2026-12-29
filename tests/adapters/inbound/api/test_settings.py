@@ -6,9 +6,21 @@ then reload it again afterwards so later tests see the real values.
 """
 
 import importlib
+import logging
 import re
+from io import StringIO
 
+import pytest
 from django.conf import settings
+from django.urls import path
+
+
+def boom(_request, who: str):
+    raise RuntimeError(f"cannot load {who}")
+
+
+# Only used by the error log test, through `pytest.mark.urls`.
+urlpatterns = [path("boom/<str:who>/", boom)]
 
 
 def test_prod_trusts_the_proxy_for_https() -> None:
@@ -81,3 +93,21 @@ def test_dev_allows_the_local_frontend_by_default(monkeypatch) -> None:
 def test_no_spotify_credentials_are_read() -> None:
     assert not hasattr(settings, "SPOTIFY_CLIENT_ID")
     assert not hasattr(settings, "SPOTIFY_CLIENT_SECRET")
+
+
+@pytest.mark.urls(__name__)
+def test_prod_writes_a_server_error_to_the_log_without_personal_data(client) -> None:
+    """With DEBUG off, Django's default logging writes nothing, so Render showed no trace."""
+    [handler] = logging.getLogger("django.request").handlers
+    log = StringIO()
+    previous = handler.setStream(log)
+    client.raise_request_exception = False
+    try:
+        response = client.get("/boom/marie/", secure=True)
+    finally:
+        handler.setStream(previous)
+
+    assert response.status_code == 500
+    assert "status=500 method=GET route=boom/<str:who>/" in log.getvalue()
+    assert "builtins.RuntimeError" in log.getvalue()
+    assert "marie" not in log.getvalue()

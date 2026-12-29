@@ -43,6 +43,7 @@ feature. Every feature gets one file here.
 | 23 | [Account verification: counted tries, send after commit, the unverified wall, a blocking dialog](23-account-verification.md) | 3 | todo |
 | 24 | [Production API base for the static site: host map, hasOwn, CORS](24-production-api-base.md) | 3 | todo |
 | 25 | [Error pages for an API that cannot answer: timeouts, retries, no sign-out on outage](25-error-pages-outages.md) | 3 | todo |
+| 26 | [Production error logs: Django's default logging, a custom formatter, no personal data](26-production-error-logs.md) | 3 | todo |
 
 New entries are appended here by `/learning-checklist`.
 

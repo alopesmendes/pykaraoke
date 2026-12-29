@@ -140,8 +140,12 @@ Rules:
 - Personal data never reaches logs, error messages, exception reports, or an analytics call.
   One accepted exception: the users list search sends what the admin types, often a full name,
   in the query string of a `GET`. The app writes no access log (`gunicorn` has no
-  `--access-logfile`) and Django's request logging leaves the query string out, but a platform
+  `--access-logfile`) and the server error log writes no URL, but a platform
   log or the dev server may keep it. Accepted for admins only (#54).
+- In production, a 500 or 503 writes one entry to the hosting logs (`ErrorLogFormatter`): status,
+  method, route pattern, then each error type with the lines of code it went through. It never writes
+  the error message or the path, which can hold a pseudo or a participant id. Local development keeps
+  Django's full traceback.
 - No third-party trackers, no CDN that sees form contents, no external font that logs IPs.
 - The database is on Neon and reachable from the internet, protected by its password and TLS
   (`sslmode=require`). A leaked `DATABASE_URL` is therefore enough to read and change everything:

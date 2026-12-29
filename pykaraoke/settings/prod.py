@@ -21,3 +21,18 @@ CSRF_COOKIE_SECURE = True
 SECURE_HSTS_SECONDS = 31536000
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 SECURE_HSTS_PRELOAD = True
+
+# With DEBUG off, Django's default logging only emails ADMINS, which is empty: a 500 left no trace.
+# The formatter leaves out the error message and the path (docs/SECURITY.md).
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "server_error": {
+            "()": "adapters.outbound.observability.error_log_formatter.ErrorLogFormatter"
+        }
+    },
+    "handlers": {"server_errors": {"class": "logging.StreamHandler", "formatter": "server_error"}},
+    # 5xx only: Django logs 4xx answers as warnings.
+    "loggers": {"django.request": {"handlers": ["server_errors"], "level": "ERROR"}},
+}

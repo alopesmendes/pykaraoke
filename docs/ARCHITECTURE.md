@@ -51,6 +51,7 @@ adapters/
     db/karaoke/            # Django app: models/, mappers/, repositories/, ...
     security/              # password hasher, token issuer
     external/              # song metadata gateway
+    observability/         # server error log formatter
 tests/                     # domain/, application/, adapters/ mirror the source; fakes/
 frontend/                  # static pages, see FRONTEND.md
 ```

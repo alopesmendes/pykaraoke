@@ -10,6 +10,8 @@ Entries are written for someone **using** the site, not for someone reading the 
 ## [Unreleased]
 
 ### Added
+- A server error (500 or 503) now leaves a trace in the hosting logs: the route, the type of error and
+  where it was raised, with no personal data.
 - A database outage answers `503` JSON (`code: service_unavailable`, `Retry-After: 30`) instead of Django's HTML 500
   page, so the frontend shows the unavailable screen (#61).
 - A 404 page for unknown addresses, in French and Japanese, with a way back to the home page (#61).
