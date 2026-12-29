@@ -1362,9 +1362,9 @@ th { font-size: var(--label-lg); font-weight: 600; }
 /* Password field: the show/hide button sits inside the input's right edge. */
 .password-field { position: relative; min-width: 0; }
 /* The show/hide button reserves its space, capped at half the field so a 200% text size still fits. */
-.password-field input { min-width: 0; padding-inline-end: min(6.5rem, 50%); }
+.password-field input { min-width: 0; padding-inline-end: min(calc(var(--touch-min) + var(--space-sm)), 50%); }
 
-.password-field .button--text {
+.password-field .tool {
   position: absolute;
   top: 0;
   inset-inline-end: 0;

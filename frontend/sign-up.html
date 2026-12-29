@@ -44,7 +44,7 @@
             <label for="password" data-i18n="field.password">Mot de passe</label>
             <div class="password-field">
               <input id="password" name="password" type="password" autocomplete="new-password" required aria-describedby="password-rules">
-              <button id="toggle-password" type="button" class="button button--text" aria-pressed="false" data-i18n="signup.showPassword">Afficher</button>
+              <button id="toggle-password" type="button" class="tool" aria-pressed="false"></button>
             </div>
             <ul id="password-rules" class="checklist" aria-live="polite">
               <li data-rule="length" data-met="false" data-i18n="signup.ruleLength">8 à 24 caractères</li>
@@ -57,10 +57,10 @@
 
           <p id="error" class="error" role="alert" hidden></p>
 
-          <button class="button button--filled" type="submit" data-i18n="signup.submit">Créer mon compte</button>
+          <button id="signup-submit" class="button button--filled" type="submit"><span class="spinner" id="signup-spinner" aria-hidden="true" hidden></span><span data-i18n="signup.submit">Créer mon compte</span></button>
         </form>
 
-        <p><a href="sign-in.html" data-i18n="signup.toSignIn">J'ai déjà un compte</a></p>
+        <a class="button button--text" href="sign-in.html" data-i18n="signup.toSignIn">J'ai déjà un compte</a>
       </section>
     </main>
 
