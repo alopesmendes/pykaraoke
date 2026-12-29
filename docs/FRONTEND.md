@@ -199,7 +199,7 @@ display and headings, IBM Plex Sans for the rest, IBM Plex Mono for figures.
 |---|---|---|
 | Unit tests | `npm test` (in `frontend/`) | `api.js`: Bearer, renewal, sign-out, error mapping, outage kinds, retries, timeout, the no-sign-out rule, no `fetch` in pages. `unavailable.test.mjs`: the `next` check and the screen for each error. `i18n.js`, `ui/format.js` (dates, countdown), `session.js`, `password.js` (the five password rules), and that every page's stylesheets and scripts exist |
 | Keys | `npm run i18n` (in `frontend/`) | Keys used in code and pages exist in both locales |
-| Browser | `npm run e2e` (in `frontend/`) | `verify.html` and the admin validation UI in headless Chrome, against a mock API. See below |
+| Browser | `npm run e2e` (in `frontend/`) | `verify.html` and the admin validation UI, and `unavailable.html` (the four screens, focus, 320px layout, the return to `next`, the redirects from a real page), in headless Chrome, against a mock API. See below |
 | Tokens | `npm test` (`scripts/tokens.test.mjs`) | The v2 colour table, contrast of every pair, spacing, radius, elevation, motion, no hex in components |
 | Gate | `make check` | Repository lint and tests (the frontend is not part of the Python tests) |
 
