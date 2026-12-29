@@ -28,9 +28,9 @@
 | application/karaoke/use\_cases/playlist/answer\_duet\_use\_case.py                      |       30 |        2 |     93% |    27, 33 |
 | application/karaoke/use\_cases/playlist/update\_song\_use\_case.py                      |       55 |        3 |     95% | 58-61, 96 |
 | application/karaoke/use\_cases/playlist/withdraw\_songs\_if\_not\_singing\_use\_case.py |       18 |        1 |     94% |        29 |
-| **TOTAL**                                                                               | **3841** |   **45** | **99%** |           |
+| **TOTAL**                                                                               | **3858** |   **45** | **99%** |           |
 
-271 files skipped due to complete coverage.
+273 files skipped due to complete coverage.
 
 
 ## Setup coverage badge
