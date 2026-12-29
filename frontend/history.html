@@ -11,10 +11,17 @@
 <body>
   <div class="site">
     <main class="site-main">
-      <h1 data-i18n="history.title">Mes soirées passées</h1>
+      <div class="page-head">
+        <div class="page-head__titles">
+          <h1 data-i18n="history.title">Mes soirées passées</h1>
+        </div>
+      </div>
       <p id="error" class="error" role="alert" hidden></p>
-      <p id="empty" class="hint" hidden data-i18n="history.empty">Aucune soirée pour l'instant.</p>
       <ul class="list" id="history"></ul>
+      <div id="empty" class="empty-state" hidden>
+        <span class="empty-state__mark"><span data-icon="history"></span></span>
+        <p data-i18n="history.empty">Aucune soirée pour l'instant.</p>
+      </div>
     </main>
   </div>
   <script type="module" src="js/pages/history.js"></script>
