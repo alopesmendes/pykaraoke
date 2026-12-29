@@ -2,7 +2,7 @@
 // Every change goes through an existing admin route; the page reloads the user afterwards.
 import { api } from '../api.js';
 import { boot } from '../ui/layout.js';
-import { refuseNonStaff, adminErrorMessage, showMessage, toast, openDialog } from '../ui/feedback.js';
+import { refuseNonStaff, adminErrorMessage, showMessage, toast, openDialog, showOutagePanel } from '../ui/feedback.js';
 import { actionButton, queryParam, statusChip } from '../ui/dom.js';
 import { formatDate } from '../ui/format.js';
 import { t } from '../i18n.js';
@@ -149,7 +149,7 @@ async function load() {
     user = await api(userUrl);
     render();
   } catch (err) {
-    showMessage(error, adminErrorMessage(err));
+    if (!showOutagePanel(err, load)) showMessage(error, adminErrorMessage(err));
   }
 }
 

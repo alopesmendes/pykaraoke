@@ -2,7 +2,7 @@
 import { api, ApiError } from '../api.js';
 import { boot } from '../ui/layout.js';
 import { queryParam, placementChip, statusChip } from '../ui/dom.js';
-import { errorMessage, showMessage, openDialog, toast } from '../ui/feedback.js';
+import { errorMessage, showMessage, openDialog, toast, showOutagePanel } from '../ui/feedback.js';
 import { formatShortDateTime, formatCountdown } from '../ui/format.js';
 import { placeNode } from '../ui/place-link.js';
 import { MAX_GUESTS } from '../ui/event-defaults.js';
@@ -40,6 +40,11 @@ async function loadEvent() {
   setText('event-deadline', formatShortDateTime(event.signup_deadline));
   showCountdown(event.signup_deadline);
   document.getElementById('playlist-link').href = `playlist.html?id=${encodeURIComponent(eventId)}`;
+}
+
+async function loadPage() {
+  await loadEvent();
+  await loadParticipation();
 }
 
 function drawControls() {
@@ -132,10 +137,9 @@ if (profile) {
     showMessage(error, t('error.notFound'));
   } else {
     try {
-      await loadEvent();
-      await loadParticipation();
+      await loadPage();
     } catch (err) {
-      showMessage(error, errorMessage(err));
+      if (!showOutagePanel(err, loadPage)) showMessage(error, errorMessage(err));
     }
   }
 }

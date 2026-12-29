@@ -86,6 +86,8 @@ SIMPLE_JWT = {
 # reads that schema and serves it, with Swagger UI, under /api/ (see adapters/inbound/api/).
 REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    # A database outage answers 503 JSON, not Django's HTML 500 page (see the module for why).
+    "EXCEPTION_HANDLER": "adapters.inbound.api.exception_handler.api_exception_handler",
 }
 
 SPECTACULAR_SETTINGS = {

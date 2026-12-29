@@ -11,6 +11,15 @@ export function apiBaseFor(hostname) {
 
 export const API_BASE = apiBaseFor(globalThis.location?.hostname ?? '');
 
+// Request timing, in milliseconds. Sized for a Render free instance, which takes up to about a minute to wake.
+// They are proposals, not measurements: time a cold start on dev before changing them.
+export const REQUEST_TIMEOUT_MS = 60_000; // a request with no answer by then counts as a network failure
+export const WAKING_NOTICE_MS = 4_000; // a request still open after this shows the "waking up" notice
+export const RETRY_DELAYS_MS = [1_000, 3_000]; // GET only: silent retries, then the error is shown
+export const HEALTH_POLL_MS = [3_000, 6_000]; // the unavailable page: first checks...
+export const HEALTH_POLL_EVERY_MS = 10_000; // ...then one check every 10 s...
+export const HEALTH_GIVE_UP_MS = 180_000; // ...and no more checks after 3 minutes (the button stays)
+
 // Preview mode: open a page with ?preview=1 and it skips sign-in and shows sample data (js/dev/preview.js),
 // for an IDE preview with no backend. ?preview=0 turns it off. It is remembered for the tab, and it can never
 // be on at a deployed host. The server still checks every real request; this only changes what the page shows.

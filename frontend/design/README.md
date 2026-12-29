@@ -26,6 +26,7 @@ not: they use `css/` and plain text, so the markup is rebuilt, not copied.
 | `admin/events.html` | `v2_admin_soir_es_1280px_sombre.html`, `v2_admin_soir_es_390px_sombre.html` | `GET` / `POST /api/admin/events/`, `DELETE /api/admin/events/<id>/` |
 | `admin/roster.html` | `v2_admin_participants_1280px_sombre.html`, `v2_admin_participants_390px_sombre.html` | `GET /api/admin/events/<id>/participations/`, `PATCH .../participations/<participant_id>/`, `POST /api/admin/participants/<id>/bans/` |
 | `admin/participants.html` | `pykaraoke_admin_utilisateurs_mobile_360.html`, `..._tablet_768.html`, `..._desktop_1280.html` | `GET /api/admin/dashboard/`, `GET /api/admin/participants/`, `GET /api/admin/events/` |
+| `unavailable.html` | `waking_up_{mobile_360,desktop_1280}.html`, `temporarily_unavailable_{mobile_360,desktop_1280}.html`, `offline_{mobile_360,desktop_1280}.html`, `unexpected_error_{mobile_360,desktop_1280}.html` (the four states, #61) | `GET /health/` only |
 | `admin/participant.html` | `pykaraoke_admin_participant_mobile_360.html`, `..._desktop_1280.html` | `GET` / `DELETE /api/admin/participants/<id>/`, `POST` / `DELETE /api/admin/participants/<id>/bans/`, `PATCH /api/admin/events/<id>/participations/<participant_id>/`, `GET /api/admin/events/` |
 
 Every signed-in page also calls `GET /api/me/` once, at start-up, for the name and the staff flag.

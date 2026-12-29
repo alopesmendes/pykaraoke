@@ -227,7 +227,9 @@ its number, so tags are never deleted.
 - **Required status checks are not set.** Name BUILD, LINT, TEST and ANALYSIS/SECURITY as required
   checks on `master` once `ci.yml` has run green. Remove the old workflows at the same time.
 - **Render free plan limits.** No pre-deploy command, so `docker-entrypoint.sh` runs `migrate` at
-  start. The service spins down after 15 minutes idle, and the disk is ephemeral. The data is on Neon,
+  start. The service spins down after 15 minutes idle, so the first request after a pause can take up to
+  about a minute. The frontend shows a "waking up" page and retries, rather than a blank screen (#61).
+  The disk is ephemeral. The data is on Neon,
   but if `DATABASE_URL` is missing the site silently falls back to SQLite, which resets on every
   deploy and spin-down.
 - **No dependency-update automation.** `pip-audit` detects known vulnerabilities; nothing (yet)

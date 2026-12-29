@@ -325,6 +325,7 @@ sign-in does not check its length, so older longer passwords still work.
 | Banned from this event (sign-up)             | 403    | You cannot sign up to this event                  |
 | Participant already banned in this scope     | 409    | This participant is already banned                |
 | No such ban to lift                          | 404    | Not found                                         |
+| Database unreachable (any route)             | 503    | The service is unavailable. Try again in a moment (`code: service_unavailable`, `Retry-After: 30`) |
 | Any other invalid input                      | 400    | Invalid request, or the serializer's field errors |
 | Not a YouTube link                           | 400    | Use a YouTube link                                |
 | Length outside 10 s to 20 min                | 400    | The length must be between 10 seconds and 20 minutes |

@@ -25,6 +25,8 @@ Run it: [frontend/README.md](../frontend/README.md). Design references: [fronten
 |---|---|---|
 | `index.html` | everyone | none. Redirects to `events.html` or `sign-in.html` |
 | `sign-in.html` | visitor | `POST /sign-in/` |
+| `404.html` | anyone | none. The static host serves it for an unknown address |
+| `unavailable.html?reason=&next=` | anyone | `GET /health/` only, to know when the server is back. Reached when the API cannot answer (#61) |
 | `sign-up.html` | visitor | `POST /sign-up/`, then goes to `verify.html` |
 | `verify.html` | signed in, not verified | `GET /api/me/`, `GET` / `POST /api/me/verification/`, `POST /api/me/verification/confirm/` |
 | `events.html` | signed in | `GET /api/events/`, `GET /api/me/participations/` |
@@ -115,14 +117,32 @@ flowchart TD
   Me --> Shell[site header and footer]
   Page --> Api[api.api]
   Api -->|401| Refresh[refresh once, retry]
-  Refresh -->|fails| Ended[clear tokens, sign-in.html?reason=session-expired]
+  Refresh -->|refused, 400 or 401| Ended[clear tokens, sign-in.html?reason=session-expired]
+  Refresh -->|network or 5xx| Kept[keep tokens, show the outage]
+  Me -->|network, 502, 503, 504, 500| Down[unavailable.html?reason=&next=]
 ```
 
 - **`api.js`** is the only place that calls `fetch`. It sends the Bearer token, renews it once on a
   401 (parallel 401s share one renewal, because the refresh token rotates), and throws an
   `ApiError` with a `kind` (`validation`, `unauthorized`, `forbidden`, `notFound`, `conflict`,
-  `server`, `network`) and the response body. A 401 on a request made with `auth: false` (sign-in,
+  `unavailable`, `server`, `network`) and the response body. A 401 on a request made with `auth: false` (sign-in,
   sign-up) is a wrong password, not an expired session, so it does not renew.
+- **Outages (#61).** `unavailable` is a 502, 503 or 504. `network` is a request that got no answer; its
+  `offline` flag is set when the browser reports no connection. `server` is a 500. Every request has a 60 s
+  timeout. A GET that fails with `network` or `unavailable` is retried twice (after 1 s and 3 s); a write
+  (POST, PATCH, DELETE) is never retried, because a lost answer could mean the write happened. A request
+  open after 4 s shows a "the server is waking up" line. The numbers are in `js/config.js`.
+- **No sign-out on an outage.** A refresh is refused only by a 400 or 401 from the refresh route, and only
+  then does the session end. A network error or a 5xx keeps the tokens and reports the outage.
+- **The unavailable page.** `boot()`, `bootVerify()` and `bootPublic()` send the person to
+  `unavailable.html?reason=waking|down|offline|error&next=<page>` when `/api/me/` cannot be reached. The
+  page shows one of four screens, polls `GET /health/` (at 3 s, 6 s, then every 10 s, for 3 minutes) and
+  returns to `next` when the server answers `ok`. `next` must be a known page name (`safeNext` in
+  `ui/feedback.js`), never a URL, so the page cannot be used as an open redirect.
+- **In place (#61).** A page whose data load fails with an outage does not leave the page. `showOutagePanel(err, load)`
+  in `ui/feedback.js` hides the page body, keeps the header, and shows the same words as the screen above with a
+  retry button that runs `load` again. Writes and forms keep their inline message. A refusal (403, 404) is not an
+  outage and keeps its message. `verify.html` does not use the panel yet.
 - **`session.js`** keeps the token pair in `localStorage` under `pykaraoke.tokens`.
 - **`ui/`** holds the shared pieces, one module per job. Import a name from the module that
   defines it; there is no index module.
@@ -181,9 +201,9 @@ display and headings, IBM Plex Sans for the rest, IBM Plex Mono for figures.
 
 | Check | Command | What it covers |
 |---|---|---|
-| Unit tests | `npm test` (in `frontend/`) | `api.js`: Bearer, renewal, sign-out, error mapping, no `fetch` in pages. `i18n.js`, `ui/format.js` (dates, countdown), `session.js`, `password.js` (the five password rules), and that every page's stylesheets and scripts exist |
+| Unit tests | `npm test` (in `frontend/`) | `api.js`: Bearer, renewal, sign-out, error mapping, outage kinds, retries, timeout, the no-sign-out rule, no `fetch` in pages. `unavailable.test.mjs`: the `next` check and the screen for each error. `i18n.js`, `ui/format.js` (dates, countdown), `session.js`, `password.js` (the five password rules), and that every page's stylesheets and scripts exist |
 | Keys | `npm run i18n` (in `frontend/`) | Keys used in code and pages exist in both locales |
-| Browser | `npm run e2e` (in `frontend/`) | `verify.html` and the admin validation UI in headless Chrome, against a mock API. See below |
+| Browser | `npm run e2e` (in `frontend/`) | `verify.html` and the admin validation UI, and `unavailable.html` (the four screens, focus, 320px layout, the return to `next`, the redirects from a real page), in headless Chrome, against a mock API. See below |
 | Tokens | `npm test` (`scripts/tokens.test.mjs`) | The v2 colour table, contrast of every pair, spacing, radius, elevation, motion, no hex in components |
 | Gate | `make check` | Repository lint and tests (the frontend is not part of the Python tests) |
 

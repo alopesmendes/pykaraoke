@@ -2,7 +2,7 @@
 // The server filters and counts; this page only asks and shows.
 import { api } from '../api.js';
 import { boot } from '../ui/layout.js';
-import { refuseNonStaff, adminErrorMessage, showMessage } from '../ui/feedback.js';
+import { refuseNonStaff, adminErrorMessage, showMessage, showOutagePanel } from '../ui/feedback.js';
 import { el, statusChip } from '../ui/dom.js';
 import { icon } from '../icons.js';
 import { formatDate } from '../ui/format.js';
@@ -96,7 +96,7 @@ async function load() {
     document.getElementById('prev').disabled = page <= 1;
     document.getElementById('next').disabled = page >= pages;
   } catch (err) {
-    showMessage(error, adminErrorMessage(err));
+    if (!showOutagePanel(err, loadAll)) showMessage(error, adminErrorMessage(err));
   }
 }
 
@@ -123,14 +123,17 @@ function dashboardCard([key, iconName, tone, get], data, index) {
 }
 
 async function loadDashboard() {
-  try {
-    const data = await api('/api/admin/dashboard/');
-    document.getElementById('stats').replaceChildren(
-      ...DASHBOARD_CARDS.map((card, index) => dashboardCard(card, data, index)),
-    );
-  } catch (err) {
-    showMessage(error, adminErrorMessage(err));
-  }
+  const data = await api('/api/admin/dashboard/');
+  document.getElementById('stats').replaceChildren(
+    ...DASHBOARD_CARDS.map((card, index) => dashboardCard(card, data, index)),
+  );
+}
+
+// The whole page load: the dashboard, the filters and the table. A failure shows one panel, whose retry runs all of it.
+async function loadAll() {
+  await loadDashboard();
+  await setupFilters();
+  await load();
 }
 
 function fill(select, options) {
@@ -170,11 +173,11 @@ document.getElementById('next').addEventListener('click', () => {
 
 const profile = await boot();
 if (profile && !refuseNonStaff(profile)) {
-  await loadDashboard();
   try {
+    await loadDashboard();
     await setupFilters();
+    await load();
   } catch (err) {
-    showMessage(error, adminErrorMessage(err));
+    if (!showOutagePanel(err, loadAll)) showMessage(error, adminErrorMessage(err));
   }
-  await load();
 }
