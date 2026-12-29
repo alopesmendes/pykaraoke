@@ -482,6 +482,20 @@ try {
     startRows === 1 && waitingRows === 0 && emptyShown && allRows === 1 && searchMiss === 0 && searchHit === 1,
     JSON.stringify({ startRows, waitingRows, emptyShown, allRows, searchMiss, searchHit }));
 
+  // The admin events form is two columns on a desktop and one on a phone, and the list count matches its rows.
+  await go('admin/events.html');
+  await sleep(300);
+  const formCols = () => evaluate(`getComputedStyle(document.getElementById('create-form')).gridTemplateColumns.split(' ').length`);
+  await viewport(1280);
+  const wideCols = await formCols();
+  await viewport(390);
+  const narrowCols = await formCols();
+  await viewport(1280);
+  const adminList = await evaluate(`({ count: document.getElementById('count').textContent, rows: document.querySelectorAll('#rows tr').length })`);
+  check('admin events: the form is two columns on a desktop and one on a phone; the count matches the rows',
+    wideCols === 2 && narrowCols === 1 && adminList.count === String(adminList.rows) && adminList.rows === 1,
+    JSON.stringify({ wideCols, narrowCols, adminList }));
+
   // ---------- 8. The root redirects ----------
   await go('index.html');
   check('index.html: a signed-in account is sent to events.html', (await pathOf()).endsWith('/events.html'), await pathOf());

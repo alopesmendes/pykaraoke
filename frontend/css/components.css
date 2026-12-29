@@ -1290,6 +1290,7 @@ th { font-size: var(--label-lg); font-weight: 600; }
 
 .table-card tbody tr:last-child td { border-bottom: 0; }
 .table-card .col-end { text-align: end; }
+.table-card td.event-text { white-space: normal; }
 
 /* A select inside a row (the placement) is as tall as a button. */
 .table-card select {
@@ -1553,4 +1554,34 @@ th { font-size: var(--label-lg); font-weight: 600; }
 @container code-dialog (min-width: 24rem) {
   .dialog-actions { flex-direction: row; }
   .dialog-actions .button { flex: 1 1 0; }
+}
+
+/* ---- Admin events: the create form is one column, two from 48rem, and its button sits at the end ---- */
+.form-grid {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.form-grid .field { margin-block: 0; }
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.form-actions .button { width: 100%; }
+
+.page-head__kicker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.tag--danger { background: var(--color-error); color: var(--color-on-error); }
+
+@media (min-width: 48rem) {
+  .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .form-grid .form-actions { grid-column: 1 / -1; }
+  .form-actions .button { width: auto; min-width: 14rem; }
 }

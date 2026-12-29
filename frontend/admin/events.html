@@ -11,26 +11,36 @@
 <body>
   <div class="site">
     <main class="site-main">
-      <h1 data-i18n="admin.eventsTitle">Soirées (admin)</h1>
+      <div class="page-head">
+        <div class="page-head__titles">
+          <div class="page-head__kicker">
+            <span class="tag tag--danger" data-i18n="admin.tag">Admin</span>
+            <span class="muted" data-i18n="admin.kicker">Gestion des événements</span>
+          </div>
+          <h1 data-i18n="admin.eventsTitle">Soirées</h1>
+        </div>
+      </div>
       <p id="not-found" class="error" role="alert" hidden></p>
       <p id="error" class="error" role="alert" hidden></p>
 
-      <section class="section" aria-labelledby="create-title">
-        <h2 id="create-title" data-i18n="admin.create">Nouvelle soirée</h2>
-        <form class="form card" id="create-form" novalidate>
+      <section class="panel panel--raised" aria-labelledby="create-title">
+        <h2 id="create-title" class="panel__title" data-i18n="admin.create">Nouvelle soirée</h2>
+        <form class="form-grid" id="create-form" novalidate>
           <div class="field"><label for="title" data-i18n="admin.fieldTitle">Titre</label><input id="title" name="title" maxlength="120" value="Karaoke" required></div>
           <div class="field"><label for="place" data-i18n="event.place">Lieu</label><input id="place" name="place" maxlength="120" value="https://maps.app.goo.gl/fWY4x1zcAJsrZrFH6" required></div>
           <div class="field"><label for="starts_at" data-i18n="event.starts">Début</label><input id="starts_at" name="starts_at" type="datetime-local" required></div>
+          <div class="field"><label for="signup_deadline" data-i18n="admin.deadline">Fin des inscriptions (facultatif)</label><input id="signup_deadline" name="signup_deadline" type="datetime-local"></div>
           <div class="field"><label for="capacity" data-i18n="event.capacity">Places</label><input id="capacity" name="capacity" type="number" min="1" max="20" value="12" required></div>
           <div class="field"><label for="duration_minutes" data-i18n="admin.duration">Durée (minutes)</label><input id="duration_minutes" name="duration_minutes" type="number" min="1" max="360" value="180" required></div>
-          <div class="field"><label for="signup_deadline" data-i18n="admin.deadline">Fin des inscriptions (facultatif)</label><input id="signup_deadline" name="signup_deadline" type="datetime-local"></div>
-          <button class="button button--filled" type="submit" data-i18n="admin.createSubmit">Créer la soirée</button>
+          <div class="form-actions">
+            <button class="button button--filled" type="submit"><span data-icon="plus"></span><span data-i18n="admin.createSubmit">Créer la soirée</span></button>
+          </div>
         </form>
       </section>
 
       <section class="section" aria-labelledby="list-title">
-        <h2 id="list-title" data-i18n="admin.list">Toutes les soirées</h2>
-        <div class="table-scroll">
+        <h2 id="list-title" class="panel__title"><span data-i18n="admin.list">Toutes les soirées</span><span id="count" class="badge"></span></h2>
+        <div class="table-scroll table-card">
           <table>
             <thead><tr>
               <th scope="col" data-i18n="admin.fieldTitle">Titre</th>

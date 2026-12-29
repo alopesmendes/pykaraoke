@@ -10,6 +10,7 @@ import { t } from '../i18n.js';
 
 const error = document.getElementById('error');
 const rows = document.getElementById('rows');
+const count = document.getElementById('count');
 
 // datetime-local gives local wall-clock time; the API wants ISO 8601 with an offset.
 const iso = (value) => new Date(value).toISOString();
@@ -20,43 +21,56 @@ const startsAt = document.getElementById('starts_at');
 startsAt.defaultValue = toDatetimeLocal(nextSaturdayEvening());
 startsAt.value = startsAt.defaultValue;
 
-function row(event) {
-  const tr = document.createElement('tr');
-  const cells = [
-    event.title,
-    formatDate(event.starts_at),
-    placeNode(event.place),
-    `${event.seats_taken} / ${event.capacity}`,
-    event.is_closed
-      ? statusChip('none', 'calendar-x', t('admin.closed'))
-      : statusChip('accepted', 'calendar-check', t('admin.open')),
-  ];
-  for (const text of cells) {
-    const td = document.createElement('td');
-    td.append(text);
-    tr.append(td);
-  }
-  const actions = document.createElement('td');
+function cell(content, className = '') {
+  const td = document.createElement('td');
+  if (className) td.className = className;
+  td.append(content);
+  return td;
+}
+
+// The roster and delete buttons of one event. Delete is only offered before the event starts.
+function actions(event) {
+  const wrap = document.createElement('div');
+  wrap.className = 'list-row-actions';
   const roster = document.createElement('a');
-  roster.className = 'button button--text';
+  roster.className = 'button button--tonal';
   roster.href = `roster.html?id=${encodeURIComponent(event.id)}`;
   roster.textContent = t('admin.roster');
-  actions.append(roster);
+  wrap.append(roster);
   if (new Date(event.starts_at) > new Date()) {
     const remove = document.createElement('button');
     remove.type = 'button';
-    remove.className = 'button button--text';
+    remove.className = 'button button--danger';
     remove.textContent = t('admin.delete');
     remove.addEventListener('click', () => removeEvent(event));
-    actions.append(remove);
+    wrap.append(remove);
   }
-  tr.append(actions);
+  return wrap;
+}
+
+function row(event) {
+  const title = document.createElement('a');
+  title.href = `event.html?id=${encodeURIComponent(event.id)}`;
+  title.textContent = event.title;
+  const state = event.is_closed
+    ? statusChip('none', 'calendar-x', t('admin.closed'))
+    : statusChip('accepted', 'calendar-check', t('admin.open'));
+  const tr = document.createElement('tr');
+  tr.append(
+    cell(title, 'event-text'),
+    cell(formatDate(event.starts_at), 'counter event-text'),
+    cell(placeNode(event.place), 'event-text'),
+    cell(`${event.seats_taken} / ${event.capacity}`, 'counter'),
+    cell(state),
+    cell(actions(event)),
+  );
   return tr;
 }
 
 async function load() {
   const events = await api('/api/admin/events/');
   rows.replaceChildren(...events.map(row));
+  count.textContent = String(events.length);
 }
 
 async function removeEvent(event) {

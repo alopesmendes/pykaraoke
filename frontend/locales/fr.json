@@ -34,7 +34,7 @@
   "admin.deleteUserHint": "Supprime le compte, ses inscriptions, bannissements, chansons et demandes de duo.",
   "admin.deleteUserTitle": "Suppression",
   "admin.duration": "Durée (minutes)",
-  "admin.eventsTitle": "Soirées (admin)",
+  "admin.eventsTitle": "Soirées",
   "admin.fieldPseudo": "Pseudo",
   "admin.fieldTitle": "Titre",
   "admin.filterEvent": "Soirée",
@@ -262,5 +262,7 @@
   "history.filterAccepted": "Acceptées",
   "history.filterAbsent": "Absences",
   "history.playlist": "Playlist",
-  "history.details": "Détails"
+  "history.details": "Détails",
+  "admin.tag": "Admin",
+  "admin.kicker": "Gestion des événements"
 }

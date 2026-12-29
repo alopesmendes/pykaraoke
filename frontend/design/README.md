@@ -22,8 +22,8 @@ not: they use `css/` and plain text, so the markup is rebuilt, not copied.
 | `events.html` | `events_web_mobile.html`, `events_web_desktop.html` | `GET /api/events/`, `GET /api/me/participations/` |
 | `event.html` | `event_detail_web_mobile.html`, `event_detail_web_desktop.html` | `GET /api/events/<id>/`, `GET` / `POST` / `PATCH /api/events/<id>/participation/` |
 | `playlist.html` | `playlist_web_mobile.html`, `playlist_web_desktop.html` | `GET /api/events/<id>/`, the playlist, budget, duet and inbox routes |
-| `history.html` | no reference | `GET /api/me/participations/` |
-| `admin/events.html` | no reference | `GET` / `POST /api/admin/events/`, `DELETE /api/admin/events/<id>/` |
+| `history.html` | `v2_mon_historique_1280px_sombre.html`, `v2_mon_historique_390px_sombre.html` | `GET /api/me/participations/` |
+| `admin/events.html` | `v2_admin_soir_es_1280px_sombre.html`, `v2_admin_soir_es_390px_sombre.html` | `GET` / `POST /api/admin/events/`, `DELETE /api/admin/events/<id>/` |
 | `admin/roster.html` | `v2_admin_participants_1280px_sombre.html`, `v2_admin_participants_390px_sombre.html` | `GET /api/admin/events/<id>/participations/`, `PATCH .../participations/<participant_id>/`, `POST /api/admin/participants/<id>/bans/` |
 | `admin/participants.html` | `pykaraoke_admin_utilisateurs_mobile_360.html`, `..._tablet_768.html`, `..._desktop_1280.html` | `GET /api/admin/dashboard/`, `GET /api/admin/participants/`, `GET /api/admin/events/` |
 | `admin/participant.html` | `pykaraoke_admin_participant_mobile_360.html`, `..._desktop_1280.html` | `GET` / `DELETE /api/admin/participants/<id>/`, `POST` / `DELETE /api/admin/participants/<id>/bans/`, `PATCH /api/admin/events/<id>/participations/<participant_id>/`, `GET /api/admin/events/` |
@@ -51,6 +51,7 @@ Every signed-in page also calls `GET /api/me/` once, at start-up, for the name a
 - **Seats.** The participant pages show "18 places" and no meter: the participant API returns only the
   capacity. The admin roster shows "14 / 18 places prises" and a meter, from `seats_taken` and `capacity`.
   The "Qui vient ?" card is not built: the participant list is not in the API yet.
+- **Admin events.** The create heading keeps "Nouvelle soirée" (the export says "Créer une soirée"), and the event title links to the event page. The state column shows "Terminée" for an event that is closed, as the export does for past events.
 - **Admin roster.** No "Bannis" filter and no "Banni" status (the roster rows carry no ban state). No event
   title (the roster response has none). No pager: the roster is one list.
 - **Playlist rows.** The exports show a planned start time per song. The API does not return one,
@@ -60,8 +61,8 @@ Every signed-in page also calls `GET /api/me/` once, at start-up, for the name a
 
 ## Coverage
 
-- Pages with an export: 8 of 11 (sign-up, events, event detail, playlist, verify, the roster and the two admin users pages).
-- Pages with no reference: 3 of 11 (sign-in, history, admin events). They follow the design system only.
+- Pages with an export: 10 of 11 (sign-up, events, event detail, playlist, verify, history, admin events, the roster and the two admin users pages).
+- Pages with no reference: 1 of 11 (sign-in). It follows the design system only.
 - `pykaraoke_admin_component_sheet.html` is a reference for the admin components (chips, buttons, select, pager, toast, dialog) and belongs to no single page.
 - The layout at 320, 390, 768 and 1280px is checked by `scripts/design-system.e2e.mjs`. The comparison with
   the exports is still done by eye, in a browser, not against screenshots.

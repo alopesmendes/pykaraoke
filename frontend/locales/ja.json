@@ -34,7 +34,7 @@
   "admin.deleteUserHint": "アカウントと、参加登録・アクセス禁止・曲・デュエット依頼をすべて削除します。",
   "admin.deleteUserTitle": "削除",
   "admin.duration": "時間（分）",
-  "admin.eventsTitle": "イベント（管理）",
+  "admin.eventsTitle": "イベント",
   "admin.fieldPseudo": "ペンネーム",
   "admin.fieldTitle": "タイトル",
   "admin.filterEvent": "イベント",
@@ -262,5 +262,7 @@
   "history.filterAccepted": "承認済み",
   "history.filterAbsent": "不参加",
   "history.playlist": "プレイリスト",
-  "history.details": "詳細"
+  "history.details": "詳細",
+  "admin.tag": "管理",
+  "admin.kicker": "イベント管理"
 }
