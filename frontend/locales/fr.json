@@ -257,5 +257,10 @@
   "verify.retype": "Saisissez de nouveau votre adresse pour recevoir un autre code.",
   "verify.send": "Envoyer le code",
   "verify.title": "Vérifiez votre compte",
-  "verify.unavailable": "L'envoi de code n'est pas disponible pour le moment."
+  "verify.unavailable": "L'envoi de code n'est pas disponible pour le moment.",
+  "history.subtitle": "Retrouvez vos participations précédentes et les playlists associées.",
+  "history.filterAccepted": "Acceptées",
+  "history.filterAbsent": "Absences",
+  "history.playlist": "Playlist",
+  "history.details": "Détails"
 }

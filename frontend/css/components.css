@@ -584,6 +584,24 @@
 /* Seats on the left, the deadline on the right, as in the design export. */
 .event-card__meta .meta--group { flex: 1 1 100%; justify-content: space-between; }
 
+/* The date tile's day and month, and the row of buttons under the meta line. */
+.event-card__day { font-size: var(--title-lg); font-weight: 700; line-height: 1.1; }
+.event-card__month { font-size: var(--label-md); font-weight: 700; text-transform: uppercase; }
+.event-card__actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
+.event-card__top a { color: var(--color-on-surface); text-decoration: none; }
+.event-card__top a:hover, .event-card__top a:focus-visible { text-decoration: underline; }
+
+/* History cards follow the v2 export: a small filled date tile, the title and its chip, the date under them,
+   and the action at the end (full width on a phone). An absent event has a quieter tile. */
+.event-card--history { align-items: center; gap: var(--space-md); padding: var(--space-md); background: var(--color-surface-low); }
+.event-card--history .event-card__date { width: 3.5rem; height: 4rem; padding: 0; border: 0; border-radius: var(--shape-md); background: var(--color-primary-container); color: var(--color-on-primary-container); }
+.event-card--absent .event-card__date { background: var(--color-surface-high); color: var(--color-on-surface-variant); }
+.event-card--history .event-card__body { flex: 1 1 0; min-width: 0; padding: 0; align-items: stretch; }
+.event-card__main { display: flex; flex-direction: column; gap: var(--space-xs); min-width: 0; flex: 1 1 auto; }
+.event-card--history .event-card__top { gap: var(--space-sm); }
+.event-card--history .event-card__top h2 { font-size: var(--title-md); font-weight: 600; }
+.event-card--history .event-card__meta { justify-content: flex-start; }
+
 .meta {
   display: inline-flex;
   align-items: center;
@@ -1512,6 +1530,13 @@ th { font-size: var(--label-lg); font-weight: 600; }
    styles the descendants of its container, so each one changes a child of the component. ---- */
 @container event-card (min-width: 28rem) {
   .event-card__body { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .event-card__actions { margin-inline-start: auto; }
+}
+@container event-card (min-width: 28rem) {
+  .event-card--history .event-card__body { align-items: center; }
+}
+@container event-card (max-width: 28rem) {
+  .event-card--history .event-card__actions .button { width: 100%; }
 }
 @container song-row (min-width: 32rem) {
   .song-row__actions { flex: none; }

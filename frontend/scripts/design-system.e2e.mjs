@@ -448,6 +448,19 @@ try {
   const seats = await evaluate(`(() => { const p = document.getElementById('seats-progress'); return { role: p.getAttribute('role'), now: p.getAttribute('aria-valuenow'), max: p.getAttribute('aria-valuemax') }; })()`);
   check('aria: the roster seats bar is a progressbar with taken and capacity', seats.role === 'progressbar' && seats.now === '14' && seats.max === '18', JSON.stringify(seats));
 
+  // The history chips narrow the cards: "Absences" hides the accepted event, "Toutes" brings it back.
+  await go('history.html');
+  const cardCount = () => evaluate(`document.querySelectorAll('#history .event-card').length`);
+  const historyStart = await cardCount();
+  await evaluate(`document.querySelector('.chips .chip[data-filter="absent"]').click()`);
+  await sleep(150);
+  const absentCards = await cardCount();
+  await evaluate(`document.querySelector('.chips .chip[data-filter="all"]').click()`);
+  await sleep(150);
+  const historyAll = await cardCount();
+  check('history: the filter chips narrow and restore the event cards', historyStart === 1 && absentCards === 0 && historyAll === 1,
+    JSON.stringify({ historyStart, absentCards, historyAll }));
+
   // The roster filters respond to clicks and typing: the chips narrow the rows, and search matches the pseudo.
   const rowCount = () => evaluate(`document.querySelectorAll('#rows tr').length`);
   await go('admin/roster.html?id=1');

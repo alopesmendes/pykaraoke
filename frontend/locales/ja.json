@@ -257,5 +257,10 @@
   "verify.retype": "別のコードを受け取るには、もう一度アドレスを入力してください。",
   "verify.send": "コードを送信",
   "verify.title": "アカウントを確認してください",
-  "verify.unavailable": "現在、コードを送信できません。"
+  "verify.unavailable": "現在、コードを送信できません。",
+  "history.subtitle": "過去の参加とプレイリストを確認できます。",
+  "history.filterAccepted": "承認済み",
+  "history.filterAbsent": "不参加",
+  "history.playlist": "プレイリスト",
+  "history.details": "詳細"
 }
