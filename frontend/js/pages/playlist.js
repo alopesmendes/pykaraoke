@@ -2,7 +2,7 @@
 import { api, ApiError } from '../api.js';
 import { boot } from '../ui/layout.js';
 import { queryParam, actionButton, el, span } from '../ui/dom.js';
-import { errorMessage, showMessage, openDialog, toast } from '../ui/feedback.js';
+import { errorMessage, showMessage, openDialog, toast, showOutagePanel } from '../ui/feedback.js';
 import { formatDuration, formatSpan } from '../ui/format.js';
 import { icon } from '../icons.js';
 import { t } from '../i18n.js';
@@ -71,7 +71,7 @@ async function refresh() {
   try {
     await Promise.all([loadBudget(), loadSongs(), loadInbox(base, error, refresh)]);
   } catch (err) {
-    showMessage(error, errorMessage(err));
+    if (!showOutagePanel(err, refresh)) showMessage(error, errorMessage(err));
   }
 }
 
@@ -177,18 +177,22 @@ document.getElementById('next').addEventListener('click', () => {
   refresh();
 });
 
+async function loadPage() {
+  const event = await api(`/api/events/${encodeURIComponent(eventId)}/`);
+  setText('page-title', t('playlist.heading', { title: event.title }));
+  document.getElementById('back-link').href = `event.html?id=${encodeURIComponent(eventId)}`;
+  await refresh();
+}
+
 const profile = await boot();
 if (profile) {
   if (!eventId) {
     showMessage(error, t('error.notFound'));
   } else {
     try {
-      const event = await api(`/api/events/${encodeURIComponent(eventId)}/`);
-      setText('page-title', t('playlist.heading', { title: event.title }));
-      document.getElementById('back-link').href = `event.html?id=${encodeURIComponent(eventId)}`;
-      await refresh();
+      await loadPage();
     } catch (err) {
-      showMessage(error, errorMessage(err));
+      if (!showOutagePanel(err, loadPage)) showMessage(error, errorMessage(err));
     }
   }
 }

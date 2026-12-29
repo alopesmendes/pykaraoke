@@ -139,6 +139,10 @@ flowchart TD
   page shows one of four screens, polls `GET /health/` (at 3 s, 6 s, then every 10 s, for 3 minutes) and
   returns to `next` when the server answers `ok`. `next` must be a known page name (`safeNext` in
   `ui/feedback.js`), never a URL, so the page cannot be used as an open redirect.
+- **In place (#61).** A page whose data load fails with an outage does not leave the page. `showOutagePanel(err, load)`
+  in `ui/feedback.js` hides the page body, keeps the header, and shows the same words as the screen above with a
+  retry button that runs `load` again. Writes and forms keep their inline message. A refusal (403, 404) is not an
+  outage and keeps its message. `verify.html` does not use the panel yet.
 - **`session.js`** keeps the token pair in `localStorage` under `pykaraoke.tokens`.
 - **`ui/`** holds the shared pieces, one module per job. Import a name from the module that
   defines it; there is no index module.

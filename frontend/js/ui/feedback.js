@@ -2,7 +2,7 @@
 
 import { t } from '../i18n.js';
 import { ApiError, setSlowRequestListener } from '../api.js';
-import { pageUrl } from './dom.js';
+import { pageUrl, el, actionButton } from './dom.js';
 
 export function showMessage(el, text) {
   el.textContent = text ?? '';
@@ -47,6 +47,52 @@ export function unavailableReason(err) {
   if (err.kind === 'network') return err.offline ? 'offline' : 'waking';
   if (err.kind === 'unavailable') return 'down';
   return 'error';
+}
+
+// The outage screens, by reason: the same text as unavailable.html.
+const OUTAGE_TEXT = {
+  waking: { title: 'unavailable.waking.title', body: 'unavailable.waking.body' },
+  down: { title: 'unavailable.down.title', body: 'unavailable.down.body' },
+  offline: { title: 'unavailable.offline.title', body: 'unavailable.offline.body' },
+  error: { title: 'unavailable.error.title', body: 'unavailable.error.body' },
+};
+const OUTAGE_KINDS = ['network', 'unavailable', 'server'];
+const PANEL_CLASS = 'outage-panel';
+
+// Puts the outage screen in place of a page body that could not load. The header and footer stay, and so does
+// the notice above the page. `retry` runs the load again: the panel goes first, so a page that loads now renders
+// as usual. Returns true for an outage. Any other error returns false, and the page shows its own message.
+export function showOutagePanel(err, retry) {
+  if (!(err instanceof ApiError) || !OUTAGE_KINDS.includes(err.kind)) return false;
+  const main = document.querySelector('.site-main');
+  if (!main) return false;
+  hideOutagePanel();
+  const keys = OUTAGE_TEXT[unavailableReason(err)];
+  const heading = el('h2', '', t(keys.title));
+  heading.tabIndex = -1;
+  const retryButton = actionButton(t('unavailable.retry'), 'button--filled', () => {
+    hideOutagePanel();
+    retry();
+  });
+  const panel = el('section', PANEL_CLASS, heading, el('p', '', t(keys.body)), retryButton);
+  panel.setAttribute('role', 'status');
+  for (const child of main.children) {
+    if (child.hidden || child.classList.contains('waking-notice')) continue;
+    child.dataset.outageHidden = '';
+    child.hidden = true;
+  }
+  main.prepend(panel);
+  heading.focus();
+  return true;
+}
+
+// Removes the outage panel and shows the page body again.
+export function hideOutagePanel() {
+  document.querySelector(`.${PANEL_CLASS}`)?.remove();
+  for (const child of document.querySelectorAll('[data-outage-hidden]')) {
+    child.hidden = false;
+    delete child.dataset.outageHidden;
+  }
 }
 
 // The page the person is on, relative to the frontend root: "events.html" or "admin/events.html".

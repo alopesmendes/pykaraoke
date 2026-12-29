@@ -1,7 +1,7 @@
 // Admin: who is in one event, their placement (accepted, waiting or refused), and a ban for this event.
 import { api } from '../api.js';
 import { boot } from '../ui/layout.js';
-import { refuseNonStaff, adminErrorMessage, showMessage, toast } from '../ui/feedback.js';
+import { refuseNonStaff, adminErrorMessage, showMessage, toast, showOutagePanel } from '../ui/feedback.js';
 import { actionButton, el, queryParam, statusChip } from '../ui/dom.js';
 import { formatDate } from '../ui/format.js';
 import { t } from '../i18n.js';
@@ -146,7 +146,7 @@ if (profile && !refuseNonStaff(profile)) {
     try {
       await load();
     } catch (err) {
-      showMessage(error, adminErrorMessage(err));
+      if (!showOutagePanel(err, load)) showMessage(error, adminErrorMessage(err));
     }
   }
 }

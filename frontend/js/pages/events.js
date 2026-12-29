@@ -1,7 +1,7 @@
 // Open events as date-anchored cards. Filters: all, mine (any sign-up), signed (accepted or waiting).
 import { api } from '../api.js';
 import { boot } from '../ui/layout.js';
-import { errorMessage, showMessage } from '../ui/feedback.js';
+import { errorMessage, showMessage, showOutagePanel } from '../ui/feedback.js';
 import { formatDay, formatTime, formatShortDateTime } from '../ui/format.js';
 import { placementChip, el, span } from '../ui/dom.js';
 import { icon } from '../icons.js';
@@ -62,14 +62,18 @@ document.querySelectorAll('.chip').forEach((chip) => {
   });
 });
 
+async function load() {
+  const [open, participations] = await Promise.all([api('/api/events/'), api('/api/me/participations/')]);
+  events = open;
+  mine = new Map(participations.map((p) => [p.id, p]));
+  render();
+}
+
 const profile = await boot();
 if (profile) {
   try {
-    const [open, participations] = await Promise.all([api('/api/events/'), api('/api/me/participations/')]);
-    events = open;
-    mine = new Map(participations.map((p) => [p.id, p]));
-    render();
+    await load();
   } catch (err) {
-    showMessage(error, errorMessage(err));
+    if (!showOutagePanel(err, load)) showMessage(error, errorMessage(err));
   }
 }

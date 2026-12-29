@@ -60,7 +60,7 @@ const ORIGIN = `http://localhost:${server.address().port}`;
 
 // ---------- the mock: the health answer, and an outage for every other API call ----------
 // health: 'ok' or 'down'. outage: null, 'network' (no answer) or 'unavailable' (503).
-const state = { health: 'down', outage: null, log: [] };
+const state = { health: 'down', outage: null, failPaths: [], log: [] };
 
 function route(method, url) {
   const path = new URL(url).pathname;
@@ -142,9 +142,11 @@ try {
       cdp('Fetch.failRequest', { requestId, errorReason: 'ConnectionRefused' });
       return;
     }
-    const [code, body] = path.startsWith('/api/') && state.outage === 'unavailable'
+    const [code, body] = (path.startsWith('/api/') && state.outage === 'unavailable') || state.failPaths.includes(path)
       ? [503, { detail: 'down' }]
-      : route(request.method, request.url);
+      : state.forbidden === path
+        ? [404, { detail: 'Not found' }]
+        : route(request.method, request.url);
     cdp('Fetch.fulfillRequest', {
       requestId,
       responseCode: code,
@@ -270,6 +272,22 @@ try {
   await until(async () => state.log.length > 0, 6000);
   await sleep(300);
   check('the unavailable page only calls /health/', state.log.length > 0 && state.log.every((entry) => entry.endsWith('/health/')), state.log.join(', '));
+
+  // 8. In place: one load fails on a page that loaded fine. The page keeps its header and shows the panel.
+  state.failPaths = ['/api/events/'];
+  await go('events.html');
+  check('a failing list shows the panel in place of the page body', await until(() => evaluate(`!!document.querySelector('.outage-panel')`), 12_000));
+  check('...with the same words as the down screen', (await text('.outage-panel h2')) === 'Le service est momentanément indisponible', await text('.outage-panel h2'));
+  check('...the header stays, the body is hidden', (await evaluate(`!document.querySelector('.site-header').hidden && document.querySelectorAll('[data-outage-hidden]').length > 0`)));
+  check('...the heading takes focus', await evaluate(`document.activeElement?.tagName === 'H2' && document.activeElement.closest('.outage-panel') !== null`));
+  state.failPaths = [];
+  await click('.outage-panel button');
+  check('retry after recovery removes the panel and shows the body again', await until(() => evaluate(`!document.querySelector('.outage-panel') && document.querySelectorAll('[data-outage-hidden]').length === 0`), 12_000));
+
+  state.forbidden = '/api/events/';
+  await go('events.html');
+  check('a refusal (not an outage) keeps the inline message and no panel', await until(async () => (await text('#error')) === 'Introuvable.', 12_000) && !(await evaluate(`!!document.querySelector('.outage-panel')`)), await text('#error'));
+  state.forbidden = null;
 
   check('no console error or exception in the whole run', pageErrors.length === 0, pageErrors.join(' | '));
 } catch (err) {

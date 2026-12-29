@@ -1,7 +1,7 @@
 // Admin: list, create and delete events. Non-staff see "Page introuvable" and go to events.html.
 import { api } from '../api.js';
 import { boot } from '../ui/layout.js';
-import { refuseNonStaff, adminErrorMessage, showMessage } from '../ui/feedback.js';
+import { refuseNonStaff, adminErrorMessage, showMessage, showOutagePanel } from '../ui/feedback.js';
 import { formatDate } from '../ui/format.js';
 import { statusChip } from '../ui/dom.js';
 import { placeNode } from '../ui/place-link.js';
@@ -110,6 +110,6 @@ if (profile && !refuseNonStaff(profile)) {
   try {
     await load();
   } catch (err) {
-    showMessage(error, adminErrorMessage(err));
+    if (!showOutagePanel(err, load)) showMessage(error, adminErrorMessage(err));
   }
 }

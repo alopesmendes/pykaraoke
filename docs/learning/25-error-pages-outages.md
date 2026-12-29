@@ -84,9 +84,9 @@ Do these without Claude.
 
 - **Where the "waking" timing comes from.** The 60 s, 4 s, 1 s and 3 s values are proposals. They
   need a measured cold start on dev before anyone trusts them.
-- **Not done in #61:** the in-place error panel for data calls after boot (16 call sites in
-  `js/pages/`). It is open on PR #72. The browser e2e (`unavailable.e2e.mjs`) covers 390px and 320px only, in
-  French and one Japanese check; not 768px or 1280px, not dark mode, and not the slow-request notice.
+- **Not done in #61:** the browser e2e (`unavailable.e2e.mjs`) covers 390px and 320px only, in French and one
+  Japanese check; not 768px or 1280px, not dark mode, and not the slow-request notice. `verify.html` does not use
+  the in-place panel. The panel keeps the header but not the scroll position: the body is hidden and shown again.
 - **The database outage 503** is done in the backend: `adapters/inbound/api/exception_handler.py`, a
   DRF `EXCEPTION_HANDLER` that maps `OperationalError` to 503. Still unclear: whether a non-DRF view
   (the Django admin) still shows the HTML 500 page, which is expected.
