@@ -448,6 +448,27 @@ try {
   const seats = await evaluate(`(() => { const p = document.getElementById('seats-progress'); return { role: p.getAttribute('role'), now: p.getAttribute('aria-valuenow'), max: p.getAttribute('aria-valuemax') }; })()`);
   check('aria: the roster seats bar is a progressbar with taken and capacity', seats.role === 'progressbar' && seats.now === '14' && seats.max === '18', JSON.stringify(seats));
 
+  // The roster filters respond to clicks and typing: the chips narrow the rows, and search matches the pseudo.
+  const rowCount = () => evaluate(`document.querySelectorAll('#rows tr').length`);
+  await go('admin/roster.html?id=1');
+  const startRows = await rowCount();
+  await evaluate(`document.querySelector('[data-filter="waiting"]').click()`);
+  await sleep(150);
+  const waitingRows = await rowCount();
+  const emptyShown = !(await evaluate(`document.getElementById('empty').hidden`));
+  await evaluate(`document.querySelector('[data-filter=""]').click()`);
+  await sleep(150);
+  const allRows = await rowCount();
+  await evaluate(`(() => { const i = document.getElementById('search'); i.value = 'nobody'; i.dispatchEvent(new Event('input')); })()`);
+  await sleep(150);
+  const searchMiss = await rowCount();
+  await evaluate(`(() => { const i = document.getElementById('search'); i.value = 'MARIE'; i.dispatchEvent(new Event('input')); })()`);
+  await sleep(150);
+  const searchHit = await rowCount();
+  check('roster: the filter chips and search narrow and restore the rows',
+    startRows === 1 && waitingRows === 0 && emptyShown && allRows === 1 && searchMiss === 0 && searchHit === 1,
+    JSON.stringify({ startRows, waitingRows, emptyShown, allRows, searchMiss, searchHit }));
+
   // ---------- 8. The root redirects ----------
   await go('index.html');
   check('index.html: a signed-in account is sent to events.html', (await pathOf()).endsWith('/events.html'), await pathOf());
