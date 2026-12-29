@@ -1072,6 +1072,9 @@ th { font-size: var(--label-lg); font-weight: 600; }
 
 .verify-resend .note--banner { justify-self: stretch; }
 
+/* The check-again button keeps the width of its label, as in the export. The narrow auth-card rule would stretch it. */
+.verify-help .button.button--container { width: auto; }
+
 /* "Ask an admin", under the form and in the dialog. `--primary` is the main way forward, when no code can be sent. */
 .verify-help {
   display: grid;
