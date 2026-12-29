@@ -11,10 +11,23 @@
 <body>
   <div class="site">
     <main class="site-main">
-      <h1 data-i18n="history.title">Mes soirées passées</h1>
+      <div class="page-head">
+        <div class="page-head__titles">
+          <h1 data-i18n="history.title">Mes soirées passées</h1>
+          <p class="muted" data-i18n="history.subtitle">Retrouvez vos participations précédentes et les playlists associées.</p>
+        </div>
+        <div class="chips" role="group" data-i18n-attr="aria-label:events.filterLabel">
+          <button class="chip" type="button" data-filter="all" aria-pressed="true"><span data-icon="check"></span><span data-i18n="events.filterAll">Toutes</span></button>
+          <button class="chip" type="button" data-filter="accepted" aria-pressed="false"><span data-icon="check"></span><span data-i18n="history.filterAccepted">Acceptées</span></button>
+          <button class="chip" type="button" data-filter="absent" aria-pressed="false"><span data-icon="check"></span><span data-i18n="history.filterAbsent">Absences</span></button>
+        </div>
+      </div>
       <p id="error" class="error" role="alert" hidden></p>
-      <p id="empty" class="hint" hidden data-i18n="history.empty">Aucune soirée pour l'instant.</p>
-      <ul class="list" id="history"></ul>
+      <div id="history" class="event-list"></div>
+      <div id="empty" class="empty-state" hidden>
+        <span class="empty-state__mark"><span data-icon="history"></span></span>
+        <p data-i18n="history.empty">Aucune soirée pour l'instant.</p>
+      </div>
     </main>
   </div>
   <script type="module" src="js/pages/history.js"></script>

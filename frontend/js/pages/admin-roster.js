@@ -1,8 +1,8 @@
-// Admin: who is in one event, and their placement (accepted, waiting or refused).
+// Admin: who is in one event, their placement (accepted, waiting or refused), and a ban for this event.
 import { api } from '../api.js';
 import { boot } from '../ui/layout.js';
-import { refuseNonStaff, adminErrorMessage, showMessage } from '../ui/feedback.js';
-import { queryParam } from '../ui/dom.js';
+import { refuseNonStaff, adminErrorMessage, showMessage, toast } from '../ui/feedback.js';
+import { actionButton, el, queryParam, statusChip } from '../ui/dom.js';
 import { formatDate } from '../ui/format.js';
 import { t } from '../i18n.js';
 
@@ -11,17 +11,23 @@ const eventId = queryParam('id');
 const base = `/api/admin/events/${encodeURIComponent(eventId)}/participations`;
 const PLACEMENTS = ['accepted', 'waiting', 'refused'];
 
-function cell(text, className) {
+// The rows as the API sent them, and the filters the admin picked.
+let roster = { rows: [] };
+let placementFilter = '';
+let searchText = '';
+
+function cell(content, className) {
   const td = document.createElement('td');
-  td.textContent = text;
   if (className) td.className = className;
+  if (content instanceof Node) td.append(content);
+  else td.textContent = content;
   return td;
 }
 
-function row(entry) {
-  const tr = document.createElement('tr');
+function placementSelect(entry) {
   const select = document.createElement('select');
-  select.setAttribute('aria-label', t('admin.placement'));
+  select.className = 'select';
+  select.setAttribute('aria-label', `${t('admin.placement')} · ${entry.pseudo}`);
   for (const value of PLACEMENTS) {
     const option = document.createElement('option');
     option.value = value;
@@ -30,26 +36,56 @@ function row(entry) {
     select.append(option);
   }
   select.addEventListener('change', () => setPlacement(entry, select.value));
+  return select;
+}
 
-  const placement = document.createElement('td');
-  placement.append(select);
-  const link = document.createElement('a');
-  link.className = 'button button--text';
-  link.href = `participant.html?id=${encodeURIComponent(entry.participant_id)}`;
-  link.textContent = t('admin.participant');
-  const actions = document.createElement('td');
-  actions.append(link);
+function intentChip(intent) {
+  return intent === 'going'
+    ? statusChip('accepted', 'check-circle', t('intent.going'))
+    : statusChip('none', 'circle', t('intent.not_going'));
+}
+
+function row(entry) {
+  const tr = document.createElement('tr');
+  const profile = document.createElement('a');
+  profile.className = 'button button--tonal';
+  profile.href = `participant.html?id=${encodeURIComponent(entry.participant_id)}`;
+  profile.textContent = t('admin.participant');
 
   tr.append(
     cell(entry.pseudo),
     cell(entry.fullname),
-    cell(t(`intent.${entry.intent}`)),
-    cell(String(entry.invites), 'counter'),
-    placement,
-    cell(formatDate(entry.signed_up_at)),
-    actions,
+    cell(intentChip(entry.intent)),
+    cell(String(entry.invites), 'counter col-end'),
+    cell(placementSelect(entry)),
+    cell(formatDate(entry.signed_up_at), 'roster-date'),
+    cell(el('div', 'list-row-actions', profile, actionButton(t('admin.banSubmit'), 'button--outline', () => ban(entry)))),
   );
   return tr;
+}
+
+function visibleRows() {
+  return roster.rows.filter((entry) => {
+    if (placementFilter && entry.placement !== placementFilter) return false;
+    if (!searchText) return true;
+    return `${entry.pseudo} ${entry.fullname}`.toLowerCase().includes(searchText);
+  });
+}
+
+function render() {
+  const rows = visibleRows();
+  document.getElementById('rows').replaceChildren(...rows.map(row));
+  document.getElementById('empty').hidden = rows.length > 0;
+}
+
+function renderSeats() {
+  const { seats_taken: taken, capacity } = roster;
+  document.getElementById('seats').textContent = t('admin.seatsText', { taken, capacity });
+  const progress = document.getElementById('seats-progress');
+  const percent = capacity ? Math.min(100, Math.round((taken / capacity) * 100)) : 0;
+  progress.setAttribute('aria-valuemax', String(capacity));
+  progress.setAttribute('aria-valuenow', String(taken));
+  progress.querySelector('.progress__bar').style.setProperty('--progress', `${percent}%`);
 }
 
 async function setPlacement(entry, placement) {
@@ -59,6 +95,21 @@ async function setPlacement(entry, placement) {
       method: 'PATCH',
       body: { placement },
     });
+    toast(t('admin.placementSaved'));
+  } catch (err) {
+    showMessage(error, adminErrorMessage(err));
+  }
+  await load();
+}
+
+async function ban(entry) {
+  showMessage(error, '');
+  try {
+    await api(`/api/admin/participants/${encodeURIComponent(entry.participant_id)}/bans/`, {
+      method: 'POST',
+      body: { event_id: eventId },
+    });
+    toast(t('admin.banDone'));
   } catch (err) {
     showMessage(error, adminErrorMessage(err));
   }
@@ -66,12 +117,24 @@ async function setPlacement(entry, placement) {
 }
 
 async function load() {
-  const roster = await api(`${base}/`);
-  document.getElementById('seats').textContent = t('admin.seatsText', {
-    taken: roster.seats_taken,
-    capacity: roster.capacity,
+  roster = await api(`${base}/`);
+  renderSeats();
+  render();
+}
+
+function bindFilters() {
+  const chips = [...document.querySelectorAll('.roster-toolbar__chips .chip')];
+  for (const chip of chips) {
+    chip.addEventListener('click', () => {
+      placementFilter = chip.dataset.filter;
+      for (const other of chips) other.setAttribute('aria-pressed', String(other === chip));
+      render();
+    });
+  }
+  document.getElementById('search').addEventListener('input', (event) => {
+    searchText = event.target.value.trim().toLowerCase();
+    render();
   });
-  document.getElementById('rows').replaceChildren(...roster.rows.map(row));
 }
 
 const profile = await boot();
@@ -79,6 +142,7 @@ if (profile && !refuseNonStaff(profile)) {
   if (!eventId) {
     showMessage(error, t('error.notFound'));
   } else {
+    bindFilters();
     try {
       await load();
     } catch (err) {

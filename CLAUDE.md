@@ -109,6 +109,7 @@ make db-up       # docker compose: postgres + mailpit
 | Auth, tokens, personal data               | agent `security-reviewer` + `docs/SECURITY.md`       |
 | CI, workflows, secrets                    | skill `github-actions`                               |
 | Docker, env vars, deploy                  | skill `devops`                                       |
+| Responsive, resizable or zoomed UI        | skill `responsive-components`, then `docs/FRONTEND.md` |
 | Writing or updating docs                  | skill `docs-writing` → agent `doc-writer`            |
 | Phrasing an explanation, PR text, comment | skill `docs-writing`                                 |
 | "Does this API really work that way?"     | agent `doc-lookup`                                   |
@@ -154,5 +155,5 @@ pykaraoke/                   # repository root
     frontend/                static pages and ES modules
     docs/                    # the files in Docs
     manage.py
-.claude/     7 skills, 5 agents, 3 commands, permissions, format hook
+.claude/     8 skills, 5 agents, 3 commands, permissions, format hook
 ```

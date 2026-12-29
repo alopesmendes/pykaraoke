@@ -15,8 +15,9 @@ Run it: [frontend/README.md](../frontend/README.md). Design references: [fronten
 | Admin users pages (#54) | Built. **Not run in a real browser yet**: only node tests, the i18n check and a syntax check |
 | Verification page and admin validation (#56) | Built. `npm run e2e` runs it in headless Chrome against a mock API (47 checks, French and Japanese, 390px and 1280px). **Not run against the real API yet** |
 | Locales (fr, ja) and the key check | Built. The Japanese is a first draft |
-| Browser run (Tests checklist in #43) | **Not done** |
-| 320, 768 and 1280px comparison | **Not done**: to be run in a browser against the HTML exports in `frontend/design/html/` |
+| Design System v2 rebuild (#70) | Built: every page and component on the v2 spec. `npm run e2e` runs `design-system.e2e.mjs` (527 checks, 11 pages at 320, 390, 768 and 1280px, light and dark, French and Japanese). Still open: the owner's review in a browser of the component sheet and of #60 and #61, and a run against `make dev` |
+| Browser run (Tests checklist in #43) | **Partly done**: every page runs against a mock API. **Not run against `make dev`** |
+| 320, 768 and 1280px comparison | Layout checked by the design run (no horizontal scroll, no clipped text at 200%). Visual comparison with the exports in `frontend/design/html/` is still by eye |
 
 ## Pages
 
@@ -80,7 +81,7 @@ The pure parts (error codes, countdown, resend state, code shape) are in `js/ver
 so `scripts/verification.test.mjs` runs them in node.
 
 The API base is chosen by host in `js/config.js` (`apiBaseFor`): the dev static site uses the dev API, the production
-static site (`pykaraoke-web.onrender.com`) uses the production API (`pykaraoke-prod.onrender.com`), and any other host
+static site (`pykaraoke.onrender.com`) uses the production API (`pykaraoke-prod.onrender.com`), and any other host
 uses `http://localhost:8000`. A new deployed static host must be added to that map, or it will call localhost.
 
 Preview mode (for an IDE preview with no backend): open a page with `?preview=1` and it skips sign-in and
@@ -163,19 +164,18 @@ element. No page uses `innerHTML`. `npm test` checks that no page calls `fetch` 
 
 ## Tokens and themes
 
-`css/tokens.css` is generated once by `scripts/make-tokens.mjs` from the seed `#CAF7F9`, using
-`@material/material-color-utilities` (pinned to 0.3.0; 0.4.0 does not load under Node 20). The
-file is committed and no page loads the generator.
+`css/tokens.css` is written by hand from the v2 spec, `frontend/design/pykaraoke_design_system_v2_foundations_specs.md`
+(§1.1 colour, §1.4 spacing, radius, elevation and motion). There is no generator: `make-tokens.mjs` was retired in #70.
 
-- Every colour role comes from `frontend/design/pykaraoke_design_system.md`, which the script
-  reads for both modes. The Material 3 library output is only the fallback for a role the file
-  does not list. That keeps the warm `tertiary` of the "En attente" chip and the dark primary
-  `#A2CED1` the same as in the exports.
-- `data-theme="light"` or `"dark"` on `<html>` overrides the system setting.
-- Every text pair is checked against 4.5:1. A pair that fails steps its text tone darker and is
-  reported. The script exits with 1 if a pair cannot pass.
+Type (§1.3) is seven roles in `css/base.css`: display, headline, title, body, label, caption and mono. Sizes switch
+at 56rem. The fonts are self-hosted under `frontend/fonts/` with their licence files: Plus Jakarta Sans for
+display and headings, IBM Plex Sans for the rest, IBM Plex Mono for figures.
 
-Re-run `node frontend/scripts/make-tokens.mjs` only when the seed or the scheme changes.
+- Each colour role has a light value, a dark value for the system setting, and a dark value for
+  `data-theme="dark"`. `data-theme="light"` on `<html>` overrides the system setting.
+- The Material names (`--md-sys-color-*`) are gone: every page and component uses the v2 roles.
+- `scripts/tokens.test.mjs` checks the values against the spec's colour table, checks every pair of
+  the contrast table, and fails if a hex value appears in `base.css` or `components.css`.
 
 ## Testing
 
@@ -184,7 +184,7 @@ Re-run `node frontend/scripts/make-tokens.mjs` only when the seed or the scheme 
 | Unit tests | `npm test` (in `frontend/`) | `api.js`: Bearer, renewal, sign-out, error mapping, no `fetch` in pages. `i18n.js`, `ui/format.js` (dates, countdown), `session.js`, `password.js` (the five password rules), and that every page's stylesheets and scripts exist |
 | Keys | `npm run i18n` (in `frontend/`) | Keys used in code and pages exist in both locales |
 | Browser | `npm run e2e` (in `frontend/`) | `verify.html` and the admin validation UI in headless Chrome, against a mock API. See below |
-| Tokens | `node frontend/scripts/make-tokens.mjs` | Contrast of every text pair |
+| Tokens | `npm test` (`scripts/tokens.test.mjs`) | The v2 colour table, contrast of every pair, spacing, radius, elevation, motion, no hex in components |
 | Gate | `make check` | Repository lint and tests (the frontend is not part of the Python tests) |
 
 The pages were also opened in headless Chrome against a mock API, outside the repository: events,
@@ -203,15 +203,24 @@ that passes first time proves little: break the page on purpose (remove the Esca
 `verify.js`) and see it fail.
 
 Still to do, from the Tests checklist in issue #43: a browser run of every page against
-`make dev` with no console errors, the full sign-up to duet flow, the 320, 768 and 1280px
-comparison, and FR/JA switching on every page.
+`make dev` with no console errors, and the full sign-up to duet flow.
+
+`scripts/design-system.e2e.mjs` (#70) is the design run. It starts with the spec: it reads the colour,
+contrast and type tables from the v2 spec and checks the page's values against them. Then it visits every
+page at 320, 390, 768 and 1280px, light and dark, French and Japanese, and checks: no horizontal scroll
+outside `.table-scroll`, no clipped text at 200%, 48px targets, visible focus in both themes, every status
+chip with an icon and a label, reduced motion, the three fonts from `fonts/` with no outside request, the
+h1 size per breakpoint, every dialog `aria-modal="true"`, every error `role="alert"`, and the drawer and
+progress values at run time. It is not in `npm test`: it needs Chrome.
 
 ## Decisions and known gaps
 
 | Topic | What was decided | Why |
 |---|---|---|
 | Tokens in `localStorage` | Accepted, documented in [SECURITY.md](SECURITY.md) | `HttpOnly` cookies need CSRF protection on every call; not in this issue |
-| Font | System font stack only | Requirement 3 of #43. The design's Alata, Instrument Sans and Source Code Pro are not loaded |
+| Fonts | Self-hosted Plus Jakarta Sans, IBM Plex Sans and IBM Plex Mono (#70) | The spec names these families. No external request, so nothing leaves the machine |
+| Admin roster (#70) | No "Bannis" filter and no "Banni" status | The roster rows carry no ban state. Unban stays on the participant page |
+| Switch (`role="switch"`) | The event page's "Je viens", in place of the two-button control, as in the export | The browser run checks its role, `aria-checked` and the click |
 | "Cancel" on an event | Sets intent to `not_going` | The API has no delete route for a sign-up |
 | Duet "pending" | Kept in memory for the session | No endpoint lists the duets a caller already sent |
 | Sign-up conflict | Shows a translated message | The server's `detail` is English unless a language is requested, and the frontend sends no `Accept-Language` |

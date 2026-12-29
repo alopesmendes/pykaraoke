@@ -10,6 +10,15 @@ Entries are written for someone **using** the site, not for someone reading the 
 ## [Unreleased]
 
 ### Added
+- Every page is rebuilt on the Late-Night Club design system v2 (#70): a warm dark and light theme that follows
+  the system setting, a 320px phone layout that grows to 1280px, and the same fonts everywhere, bundled with the site.
+  The event page no longer has a "Qui vient ?" panel, and guests stop at 3.
+- Admin event roster (#70): seats taken out of the capacity with a progress bar, filter chips for accepted and
+  waiting people, a search by pseudo or name, and a ban for the event on each row.
+- The history page (#70) has filters for accepted and absent events, and each event shows its date tile and
+  a Playlist or Details button. The admin events page (#70) puts the create form in two columns on a desktop,
+  with a count of events and the roster and delete buttons on each row.
+- On the event page, "Je viens" is a switch, as in the design export, in place of the two-button choice.
 - Both databases are backed up every Sunday (`backup.yml`), encrypted and kept 30 days. Each backup is
   test-restored before it is saved (#63).
 - Account verification (#56): after sign-up, a person gets a 6-digit code by email and types it in a

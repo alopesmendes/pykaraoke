@@ -131,7 +131,7 @@ function render() {
   globalState.replaceChildren(
     user.is_globally_banned
       ? statusChip('refused', 'cancel', t('admin.bannedGlobally'))
-      : document.createTextNode(t('admin.notBanned')),
+      : statusChip('none', 'circle', t('admin.notBanned')),
   );
   const globalButton = document.getElementById('global-ban');
   globalButton.textContent = t(user.is_globally_banned ? 'admin.unban' : 'admin.banSubmit');

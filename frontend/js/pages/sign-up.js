@@ -5,7 +5,7 @@ import { bootPublic } from '../ui/layout.js';
 import { showMessage, errorMessage } from '../ui/feedback.js';
 import { pageUrl } from '../ui/dom.js';
 import { passwordRules } from '../password.js';
-import { t } from '../i18n.js';
+import { bindPasswordToggle } from '../ui/password-toggle.js';
 
 await bootPublic();
 
@@ -24,18 +24,18 @@ function updateRules() {
 password.addEventListener('input', updateRules);
 updateRules();
 
-toggle.addEventListener('click', () => {
-  const showing = password.type === 'text';
-  password.type = showing ? 'password' : 'text';
-  toggle.setAttribute('aria-pressed', String(!showing));
-  toggle.textContent = t(showing ? 'signup.showPassword' : 'signup.hidePassword');
-});
+bindPasswordToggle(password, toggle);
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   showMessage(error, '');
   pseudoError.hidden = true;
   const data = new FormData(form);
+  const submit = document.getElementById('signup-submit');
+  const spinner = document.getElementById('signup-spinner');
+  submit.setAttribute('aria-busy', 'true');
+  submit.disabled = true;
+  spinner.hidden = false;
   try {
     const res = await api('/sign-up/', {
       method: 'POST',
@@ -48,5 +48,9 @@ form.addEventListener('submit', async (event) => {
   } catch (err) {
     if (err.status === 409) pseudoError.hidden = false;
     else showMessage(error, errorMessage(err));
+  } finally {
+    submit.removeAttribute('aria-busy');
+    submit.disabled = false;
+    spinner.hidden = true;
   }
 });

@@ -2,7 +2,7 @@
 
 *What to learn from the production sign-up fix (#66). Milestone 3.*
 
-**Shipped:** the production static site (`pykaraoke-web.onrender.com`) calls `https://pykaraoke-prod.onrender.com` instead of `http://localhost:8000`.
+**Shipped:** the production static site (`pykaraoke.onrender.com`) calls `https://pykaraoke-prod.onrender.com` instead of `http://localhost:8000`.
 **Files:** `frontend/js/config.js`, `frontend/scripts/config.test.mjs`, `frontend/package.json`, `docs/FRONTEND.md`, `frontend/README.md`, `CHANGELOG.md`
 
 ---

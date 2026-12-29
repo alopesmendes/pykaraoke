@@ -16,7 +16,7 @@ python -m http.server 5500 -d frontend  # this frontend on http://localhost:5500
 ```
 
 The API base URL is chosen by the host serving the page, in `js/config.js` (`apiBaseFor`): the dev static site
-(`pykaraoke-web-dev.onrender.com`) uses the dev API, the production static site (`pykaraoke-web.onrender.com`)
+(`pykaraoke-web-dev.onrender.com`) uses the dev API, the production static site (`pykaraoke.onrender.com`)
 uses the production API, and any other host (localhost, a LAN IP) uses `http://localhost:8000`.
 
 ## Folder map
@@ -35,7 +35,7 @@ frontend/
         roster.html         # staff only
         participant.html    # staff only
     css/
-        tokens.css          # generated once by scripts/make-tokens.mjs, committed
+        tokens.css          # v2 design tokens, written by hand (see docs/FRONTEND.md)
         base.css            # type scale, spacing, shape, layout, breakpoint
         components.css      # buttons, chips, cards, dialogs, forms, tables
     js/
@@ -56,7 +56,6 @@ frontend/
         fr.json             # source language, defines the keys
         ja.json             # same keys as fr.json
     scripts/
-        make-tokens.mjs     # generates css/tokens.css from the seed colour
         check-i18n.mjs      # fails on a missing or unused key
         api.test.mjs        # tests for js/api.js (npm test)
         ui.test.mjs         # tests for js/i18n.js, ui/format.js, session.js (npm test)
@@ -106,7 +105,6 @@ renewal fails. See `docs/SECURITY.md`.
 ## Checks
 
 ```bash
-node frontend/scripts/make-tokens.mjs   # regenerate css/tokens.css (only when the seed changes)
 node frontend/scripts/check-i18n.mjs    # every key in fr.json and ja.json, and every key used
 npm test --prefix frontend              # unit tests for js/api.js (fake fetch, no server)
 npm run e2e --prefix frontend           # the verification page in headless Chrome, against a mock API

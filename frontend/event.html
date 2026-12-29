@@ -31,14 +31,6 @@
               <div><dt data-i18n="event.deadline">Date limite</dt><dd id="event-deadline"></dd></div>
             </dl>
           </section>
-
-          <section class="panel panel--dashed" aria-labelledby="who-title">
-            <div class="panel__head">
-              <h2 id="who-title" class="panel__title" data-i18n="event.whoIsComing">Qui vient ?</h2>
-              <span class="tag" data-i18n="event.comingSoon">Bientôt disponible</span>
-            </div>
-            <p class="muted" data-i18n="event.whoIsComingNote">La liste des participants et leur statut apparaîtra ici dès que le serveur la fournira.</p>
-          </section>
         </div>
 
         <div class="stack">
@@ -52,13 +44,10 @@
               <span id="placement"></span>
             </div>
 
-            <div class="stack-tight">
-              <span class="field-label" id="intent-label" data-i18n="event.intentLabel">Votre réponse</span>
-              <div class="segmented" role="group" aria-labelledby="intent-label">
-                <button type="button" id="intent-going" data-intent="going" aria-pressed="true"><span data-icon="check"></span><span data-i18n="event.going">Je viens</span></button>
-                <button type="button" id="intent-not-going" data-intent="not_going" aria-pressed="false"><span data-icon="check"></span><span data-i18n="event.notGoing">Je ne viens pas</span></button>
-              </div>
-            </div>
+            <button type="button" id="intent" class="switch" role="switch" aria-checked="true">
+              <span class="switch__track" aria-hidden="true"></span>
+              <span data-i18n="event.going">Je viens</span>
+            </button>
 
             <div class="stack-tight">
               <div class="stepper-row">
@@ -91,7 +80,7 @@
         </div>
       </div>
 
-      <dialog id="cancel-dialog" aria-labelledby="cancel-title">
+      <dialog id="cancel-dialog" aria-labelledby="cancel-title" aria-modal="true">
         <form method="dialog">
           <h2 id="cancel-title" data-i18n="event.cancelTitle">Annuler votre inscription ?</h2>
           <p data-i18n="event.cancelBody">Votre place et celles de vos invités seront libérées.</p>

@@ -11,18 +11,46 @@
 <body>
   <div class="site">
     <main class="site-main">
-      <p><a href="events.html" data-i18n="admin.backToEvents">← Toutes les soirées</a></p>
-      <h1 data-i18n="admin.rosterTitle">Participants</h1>
+      <a class="back-link" href="events.html"><span data-icon="arrow-left"></span><span data-i18n="admin.backToEvents">Toutes les soirées</span></a>
+      <div class="page-head">
+        <div class="page-head__titles">
+          <h1 data-i18n="admin.rosterTitle">Participants</h1>
+        </div>
+        <div class="panel roster-seats">
+          <div class="roster-seats__line">
+            <span id="seats-label" data-i18n="admin.seats">Places prises</span>
+            <span class="counter" id="seats"></span>
+          </div>
+          <div class="progress" id="seats-progress" role="progressbar" aria-valuemin="0" aria-valuenow="0" aria-valuemax="0" aria-labelledby="seats-label">
+            <div class="progress__bar"></div>
+          </div>
+        </div>
+      </div>
       <p id="not-found" class="error" role="alert" hidden></p>
       <p id="error" class="error" role="alert" hidden></p>
-      <p class="counter" id="seats"></p>
-      <div class="table-scroll">
+
+      <section class="panel roster-toolbar" aria-label="Filtrer les participants">
+        <div class="roster-toolbar__chips" role="group" data-i18n-attr="aria-label:admin.filterStatus">
+          <button type="button" class="chip" data-filter="" aria-pressed="true" data-i18n="admin.statusAll">Tous</button>
+          <button type="button" class="chip" data-filter="accepted" aria-pressed="false" data-i18n="placement.accepted">Accepté</button>
+          <button type="button" class="chip" data-filter="waiting" aria-pressed="false" data-i18n="placement.waiting">En attente</button>
+        </div>
+        <div class="field roster-toolbar__search">
+          <div class="search-field">
+            <span data-icon="search"></span>
+            <input id="search" type="search" maxlength="120" autocomplete="off" data-i18n-attr="aria-label:admin.searchLabel placeholder:admin.searchPlaceholder" placeholder="ex. sakura_92">
+          </div>
+        </div>
+      </section>
+
+      <p id="empty" class="hint" hidden data-i18n="admin.noUsers">Aucun utilisateur.</p>
+      <div class="table-scroll table-card">
         <table>
           <thead><tr>
             <th scope="col" data-i18n="admin.fieldPseudo">Pseudo</th>
             <th scope="col" data-i18n="field.fullname">Nom complet</th>
             <th scope="col" data-i18n="event.intent">Je viens</th>
-            <th scope="col" data-i18n="admin.invites">Invités</th>
+            <th scope="col" class="col-end" data-i18n="admin.invites">Invités</th>
             <th scope="col" data-i18n="admin.placement">Placement</th>
             <th scope="col" data-i18n="admin.signedUp">Inscrit le</th>
             <th scope="col"><span data-i18n="admin.actions">Actions</span></th>

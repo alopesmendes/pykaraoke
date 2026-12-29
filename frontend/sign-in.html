@@ -35,15 +35,18 @@
 
           <div class="field">
             <label for="password" data-i18n="field.password">Mot de passe</label>
-            <input id="password" name="password" type="password" autocomplete="current-password" required>
+            <div class="password-field">
+              <input id="password" name="password" type="password" autocomplete="current-password" required>
+              <button id="toggle-password" type="button" class="tool" aria-pressed="false"></button>
+            </div>
           </div>
 
           <p id="error" class="error" role="alert" hidden></p>
 
-          <button class="button button--filled" type="submit" data-i18n="signin.submit">Se connecter</button>
+          <button id="signin-submit" class="button button--filled" type="submit"><span class="spinner" id="signin-spinner" aria-hidden="true" hidden></span><span data-i18n="signin.submit">Se connecter</span></button>
         </form>
 
-        <p><a href="sign-up.html" data-i18n="signin.toSignUp">Créer un compte</a></p>
+        <a class="button button--text" href="sign-up.html" data-i18n="signin.toSignUp">Créer un compte</a>
       </section>
     </main>
 
