@@ -12,7 +12,8 @@
 // per breakpoint, and the components' states (pressed chips, disabled steppers).
 
 import { spawn } from 'node:child_process';
-import { access, mkdtemp, readFile, rm } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { access, mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, extname, join, resolve } from 'node:path';
@@ -193,6 +194,50 @@ const SMALL_TARGETS = `[...document.querySelectorAll('button, a.button, .chip')]
   .slice(0, 5).map((e) => e.tagName + '.' + String(e.className) + ' ' + Math.round(e.getBoundingClientRect().height))`;
 const CHIPS = `[...document.querySelectorAll('.chip-status')].filter((c) => !c.querySelector('svg') || !c.textContent.trim()).length`;
 
+// ---------- Static checks: the spec tables, the stylesheet and the markup ----------
+// The expected values are read from the spec, so the spec stays the one source.
+const SPEC = await readFile(join(FRONTEND, 'design/pykaraoke_design_system_v2_foundations_specs.md'), 'utf8');
+const TOKEN_ROWS = [...SPEC.matchAll(/^\| \*\*[^|]+\*\* \| `(--color-[\w-]+)` \| `#([0-9A-Fa-f]{6})` \| `#([0-9A-Fa-f]{6})` \|/gm)]
+  .map((m) => ({ token: m[1], light: m[2].toLowerCase(), dark: m[3].toLowerCase() }));
+const CONTRAST_ROWS = [...SPEC.matchAll(/^\| `([\w-]+)` \/ `([\w-]+)`[^|]*\|[^|]*\|[^|]*\| >= ([\d.]+):1/gm)]
+  .map((m) => ({ fg: m[1], bg: m[2], min: Number(m[3]) }));
+const TYPE_ROWS = [...SPEC.matchAll(/^\| \*\*(\w+)\*\* \|[^|]*\(`([\d.]+)rem`\)[^|]*\|[^|]*\(`([\d.]+)rem`\)[^|]*\| (\d+)[^|]*\|/gm)]
+  .map((m) => ({ role: m[1].toLowerCase(), mobile: Number(m[2]), desktop: Number(m[3]), weight: Number(m[4]) }));
+
+// WCAG 2.1 relative luminance and contrast ratio.
+const luminance = (hex) => {
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(1 + i, 3 + i), 16) / 255)
+    .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (a, b) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+
+check('spec: the colour, contrast and type tables parse in full', TOKEN_ROWS.length >= 36 && CONTRAST_ROWS.length >= 20 && TYPE_ROWS.length === 7,
+  `${TOKEN_ROWS.length} colour, ${CONTRAST_ROWS.length} pairs, ${TYPE_ROWS.length} roles`);
+
+const COMPONENTS_CSS = await readFile(join(FRONTEND, 'css/components.css'), 'utf8');
+const hexInComponents = COMPONENTS_CSS.match(/#[0-9A-Fa-f]{3,8}\b/g) ?? [];
+check('tokens: no hex value in a component rule', hexInComponents.length === 0, hexInComponents.slice(0, 3).join(' '));
+check('tokens: scripts/make-tokens.mjs is retired', !existsSync(join(FRONTEND, 'scripts/make-tokens.mjs')));
+
+const APP_PAGES = (await readdir(FRONTEND, { recursive: true }))
+  .filter((f) => f.endsWith('.html') && !f.startsWith('design/') && !f.startsWith('node_modules'));
+const markup = await Promise.all(APP_PAGES.map(async (f) => [f, await readFile(join(FRONTEND, f), 'utf8')]));
+const tagsMatching = (re) => markup.flatMap(([f, text]) => [...text.matchAll(re)].map((m) => [f, m[0]]));
+
+const dialogs = tagsMatching(/<dialog\b[^>]*>/g);
+check('aria: every dialog is aria-modal="true"', dialogs.length > 0 && dialogs.every(([, t]) => t.includes('aria-modal="true"')),
+  dialogs.filter(([, t]) => !t.includes('aria-modal="true"')).map(([f]) => f).join(' '));
+const errors = tagsMatching(/<\w+\b[^>]*\bclass="error"[^>]*>/g);
+check('aria: every error message is role="alert"', errors.length > 0 && errors.every(([, t]) => t.includes('role="alert"')),
+  errors.filter(([, t]) => !t.includes('role="alert"')).map(([f]) => f).join(' '));
+const bars = tagsMatching(/<\w+\b[^>]*role="progressbar"[^>]*>/g);
+check('aria: every progressbar has its min and max', bars.length > 0 && bars.every(([, t]) => t.includes('aria-valuemin=') && t.includes('aria-valuemax=')),
+  bars.filter(([, t]) => !(t.includes('aria-valuemin=') && t.includes('aria-valuemax='))).map(([f]) => f).join(' '));
+
 try {
   const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
   const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
@@ -315,12 +360,36 @@ try {
   }
   check('fonts: no request leaves this machine during a page load', outsideRequests.length === 0, outsideRequests.slice(0, 3).join(' '));
 
+  // ---------- 3b. Tokens and contrast: the page's colours match the spec in both themes, and pass its contrast table ----------
+  for (const theme of ['light', 'dark']) {
+    await useSession({ signedIn: true, lang: 'fr', theme });
+    await viewport(1280);
+    await go('events.html');
+    const values = await evaluate(`(() => { const cs = getComputedStyle(document.documentElement); const out = {}; for (const n of ${JSON.stringify(TOKEN_ROWS.map((r) => r.token))}) out[n] = cs.getPropertyValue(n).trim().toLowerCase(); return out; })()`);
+    const mismatched = TOKEN_ROWS.filter((r) => values[r.token] !== `#${r[theme]}`).map((r) => `${r.token}=${values[r.token]}`);
+    check(`tokens: the ${theme} colour roles match the spec (${TOKEN_ROWS.length} roles)`, mismatched.length === 0, mismatched.slice(0, 4).join(' '));
+    const failing = CONTRAST_ROWS
+      .map((c) => ({ ...c, ratio: contrast(values[`--color-${c.fg}`], values[`--color-${c.bg}`]) }))
+      .filter((c) => !(c.ratio >= c.min));
+    check(`contrast: the ${theme} pairs of spec 1.2 meet their minimum (${CONTRAST_ROWS.length} pairs)`, failing.length === 0,
+      failing.map((c) => `${c.fg}/${c.bg} ${c.ratio.toFixed(2)}`).join(', '));
+  }
+
   // ---------- 4. Type scale: the page title is smaller on a phone than on a desktop ----------
   await viewport(390);
   const mobileH1 = await evaluate(`parseFloat(getComputedStyle(document.querySelector('h1')).fontSize)`);
   await viewport(1280);
   const desktopH1 = await evaluate(`parseFloat(getComputedStyle(document.querySelector('h1')).fontSize)`);
   check('type scale: the h1 is 28px on a phone and 36px from 56rem', mobileH1 === 28 && desktopH1 === 36, `${mobileH1}px / ${desktopH1}px`);
+  for (const width of [390, 1280]) {
+    await viewport(width);
+    const sizes = await evaluate(`(() => { const cs = getComputedStyle(document.documentElement); const out = {}; for (const r of ${JSON.stringify(TYPE_ROWS.map((t) => t.role))}) out[r] = [cs.getPropertyValue('--type-' + r + '-size').trim(), cs.getPropertyValue('--type-' + r + '-weight').trim()]; return out; })()`);
+    for (const row of TYPE_ROWS) {
+      const want = width < 896 ? row.mobile : row.desktop;
+      const [size, weight] = sizes[row.role];
+      check(`type scale: ${row.role} is ${want}rem and weight ${row.weight} at ${width}px`, parseFloat(size) === want && Number(weight) === row.weight, `${size} ${weight}`);
+    }
+  }
 
   // ---------- 5. Keyboard focus is visible ----------
   await viewport(390);
@@ -331,6 +400,17 @@ try {
     focused = await evaluate(`(() => { const e = document.activeElement; if (!e || e === document.body || !e.matches(':focus-visible')) return null; const s = getComputedStyle(e); return { tag: e.tagName, outline: s.outlineStyle, width: parseFloat(s.outlineWidth) }; })()`);
   }
   check('focus: a focused control shows a solid outline of at least 2px', focused?.outline === 'solid' && focused.width >= 2, JSON.stringify(focused));
+
+  // ---------- 5b. Keyboard focus is visible in the dark theme too ----------
+  await useSession({ signedIn: true, lang: 'fr', theme: 'dark' });
+  await viewport(390);
+  await go('events.html');
+  let darkFocus = null;
+  for (let i = 0; i < 12 && !darkFocus; i += 1) {
+    await press('Tab', 'Tab', 9);
+    darkFocus = await evaluate(`(() => { const e = document.activeElement; if (!e || e === document.body || !e.matches(':focus-visible')) return null; const s = getComputedStyle(e); return { tag: e.tagName, outline: s.outlineStyle, width: parseFloat(s.outlineWidth) }; })()`);
+  }
+  check('focus: a focused control shows a solid outline in the dark theme', darkFocus?.outline === 'solid' && darkFocus.width >= 2, JSON.stringify(darkFocus));
 
   // ---------- 6. Reduced motion stops the transitions ----------
   await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
@@ -350,6 +430,23 @@ try {
   await go(`event.html?id=1`);
   check('components: a disabled stepper button is dimmed and not allowed', await evaluate(`(() => { const b = document.getElementById('guest-minus'); const s = getComputedStyle(b); return b.disabled && s.cursor === 'not-allowed' && parseFloat(s.opacity) < 0.5; })()`));
   check('components: the going/not-going control is a pressed group', await evaluate(`document.querySelector('[data-intent="going"]').getAttribute('aria-pressed') === 'true' && document.querySelector('[data-intent="not_going"]').getAttribute('aria-pressed') === 'false'`));
+
+  // ---------- 7b. ARIA at runtime: the drawer and the progress bars ----------
+  state.staff = true;
+  state.verified = true;
+  await useSession({ signedIn: true, lang: 'fr', theme: 'light' });
+  await viewport(390);
+  await go('events.html');
+  const drawer = await evaluate(`(() => { const b = document.querySelector('[aria-controls="site-drawer"]'); if (!b) return null; const before = b.getAttribute('aria-expanded'); b.click(); return { before, after: b.getAttribute('aria-expanded'), exists: !!document.getElementById('site-drawer') }; })()`);
+  check('aria: the drawer toggle sets aria-expanded and names an existing drawer', drawer?.before === 'false' && drawer.after === 'true' && drawer.exists, JSON.stringify(drawer));
+
+  await go('playlist.html?id=1');
+  const budget = await evaluate(`(() => { const b = document.getElementById('budget-bar'); return { now: b.getAttribute('aria-valuenow'), min: b.getAttribute('aria-valuemin'), max: b.getAttribute('aria-valuemax') }; })()`);
+  check('aria: the playlist budget bar carries its value', budget.now !== null && !Number.isNaN(Number(budget.now)) && budget.min === '0' && budget.max === '100', JSON.stringify(budget));
+
+  await go('admin/roster.html?id=1');
+  const seats = await evaluate(`(() => { const p = document.getElementById('seats-progress'); return { role: p.getAttribute('role'), now: p.getAttribute('aria-valuenow'), max: p.getAttribute('aria-valuemax') }; })()`);
+  check('aria: the roster seats bar is a progressbar with taken and capacity', seats.role === 'progressbar' && seats.now === '14' && seats.max === '18', JSON.stringify(seats));
 
   // ---------- 8. The root redirects ----------
   await go('index.html');

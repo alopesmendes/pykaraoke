@@ -52,7 +52,7 @@
         </section>
       </div>
 
-      <dialog id="add-dialog" aria-labelledby="add-title">
+      <dialog id="add-dialog" aria-labelledby="add-title" aria-modal="true">
         <div class="dialog-head">
           <h2 id="add-title" data-i18n="playlist.add">Ajouter une chanson</h2>
           <button type="button" class="tool" id="add-close" data-i18n-attr="aria-label:common.close"><span data-icon="close"></span></button>
@@ -79,7 +79,7 @@
         </form>
       </dialog>
 
-      <dialog id="edit-dialog" aria-labelledby="edit-heading">
+      <dialog id="edit-dialog" aria-labelledby="edit-heading" aria-modal="true">
         <form class="form" id="edit-form" novalidate>
           <h2 id="edit-heading" data-i18n="playlist.editTitle">Modifier la chanson</h2>
           <div class="field">
@@ -98,7 +98,7 @@
         </form>
       </dialog>
 
-      <dialog id="delete-dialog" role="alertdialog" aria-labelledby="delete-title">
+      <dialog id="delete-dialog" role="alertdialog" aria-labelledby="delete-title" aria-modal="true">
         <form method="dialog">
           <h2 id="delete-title" data-i18n="playlist.confirmDelete">Supprimer cette chanson ?</h2>
           <p data-i18n="playlist.deleteBody">Ce titre sera retiré de la playlist de la soirée.</p>

@@ -15,8 +15,9 @@ Run it: [frontend/README.md](../frontend/README.md). Design references: [fronten
 | Admin users pages (#54) | Built. **Not run in a real browser yet**: only node tests, the i18n check and a syntax check |
 | Verification page and admin validation (#56) | Built. `npm run e2e` runs it in headless Chrome against a mock API (47 checks, French and Japanese, 390px and 1280px). **Not run against the real API yet** |
 | Locales (fr, ja) and the key check | Built. The Japanese is a first draft |
-| Browser run (Tests checklist in #43) | **Not done** |
-| 320, 768 and 1280px comparison | **Not done**: to be run in a browser against the HTML exports in `frontend/design/html/` |
+| Design System v2 rebuild (#70) | Built: every page and component on the v2 spec. `npm run e2e` runs `design-system.e2e.mjs` (527 checks, 11 pages at 320, 390, 768 and 1280px, light and dark, French and Japanese). Still open: the owner's review in a browser of the component sheet and of #60 and #61, and a run against `make dev` |
+| Browser run (Tests checklist in #43) | **Partly done**: every page runs against a mock API. **Not run against `make dev`** |
+| 320, 768 and 1280px comparison | Layout checked by the design run (no horizontal scroll, no clipped text at 200%). Visual comparison with the exports in `frontend/design/html/` is still by eye |
 
 ## Pages
 
@@ -164,12 +165,15 @@ element. No page uses `innerHTML`. `npm test` checks that no page calls `fetch` 
 ## Tokens and themes
 
 `css/tokens.css` is written by hand from the v2 spec, `frontend/design/pykaraoke_design_system_v2_foundations_specs.md`
-(§1.1 colour, §1.4 spacing, radius, elevation and motion). There is no generator.
+(§1.1 colour, §1.4 spacing, radius, elevation and motion). There is no generator: `make-tokens.mjs` was retired in #70.
+
+Type (§1.3) is seven roles in `css/base.css`: display, headline, title, body, label, caption and mono. Sizes switch
+at 56rem. The fonts are self-hosted under `frontend/fonts/` with their licence files: Plus Jakarta Sans for
+display and headings, IBM Plex Sans for the rest, IBM Plex Mono for figures.
 
 - Each colour role has a light value, a dark value for the system setting, and a dark value for
   `data-theme="dark"`. `data-theme="light"` on `<html>` overrides the system setting.
-- The old Material names (`--md-sys-color-*`) are aliases of the v2 roles, so pages not yet
-  rebuilt keep working. They go with the last page rebuild.
+- The Material names (`--md-sys-color-*`) are gone: every page and component uses the v2 roles.
 - `scripts/tokens.test.mjs` checks the values against the spec's colour table, checks every pair of
   the contrast table, and fails if a hex value appears in `base.css` or `components.css`.
 
@@ -199,15 +203,24 @@ that passes first time proves little: break the page on purpose (remove the Esca
 `verify.js`) and see it fail.
 
 Still to do, from the Tests checklist in issue #43: a browser run of every page against
-`make dev` with no console errors, the full sign-up to duet flow, the 320, 768 and 1280px
-comparison, and FR/JA switching on every page.
+`make dev` with no console errors, and the full sign-up to duet flow.
+
+`scripts/design-system.e2e.mjs` (#70) is the design run. It starts with the spec: it reads the colour,
+contrast and type tables from the v2 spec and checks the page's values against them. Then it visits every
+page at 320, 390, 768 and 1280px, light and dark, French and Japanese, and checks: no horizontal scroll
+outside `.table-scroll`, no clipped text at 200%, 48px targets, visible focus in both themes, every status
+chip with an icon and a label, reduced motion, the three fonts from `fonts/` with no outside request, the
+h1 size per breakpoint, every dialog `aria-modal="true"`, every error `role="alert"`, and the drawer and
+progress values at run time. It is not in `npm test`: it needs Chrome.
 
 ## Decisions and known gaps
 
 | Topic | What was decided | Why |
 |---|---|---|
 | Tokens in `localStorage` | Accepted, documented in [SECURITY.md](SECURITY.md) | `HttpOnly` cookies need CSRF protection on every call; not in this issue |
-| Font | System font stack only | Requirement 3 of #43. The design's Alata, Instrument Sans and Source Code Pro are not loaded |
+| Fonts | Self-hosted Plus Jakarta Sans, IBM Plex Sans and IBM Plex Mono (#70) | The spec names these families. No external request, so nothing leaves the machine |
+| Admin roster (#70) | No "Bannis" filter and no "Banni" status | The roster rows carry no ban state. Unban stays on the participant page |
+| Switch (`role="switch"`) | Styled in `components.css`, used by no page yet | Nothing to test in the browser run until a page uses it |
 | "Cancel" on an event | Sets intent to `not_going` | The API has no delete route for a sign-up |
 | Duet "pending" | Kept in memory for the session | No endpoint lists the duets a caller already sent |
 | Sign-up conflict | Shows a translated message | The server's `detail` is English unless a language is requested, and the frontend sends no `Accept-Language` |

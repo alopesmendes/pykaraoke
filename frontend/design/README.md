@@ -4,7 +4,8 @@ This folder is reference material only. No page links to it, and it is not deplo
 
 | Path | What it holds | Used for |
 |---|---|---|
-| `pykaraoke_design_system.md` | Material 3 tokens, type scale, spacing, shapes and motion, seeded from `#CAF7F9` | Source for `css/tokens.css` and `css/base.css` |
+| `pykaraoke_design_system_v2_foundations_specs.md` | The Late-Night Club v2 spec: colour roles, contrast pairs, type scale, spacing, radius, elevation and motion | Source for `css/tokens.css` and `css/base.css`, and the values `scripts/design-system.e2e.mjs` checks |
+| `pykaraoke_design_system.md` | The earlier Material 3 spec, seeded from `#CAF7F9`. Superseded by the v2 spec and not read by the code | History only |
 | `html/` | Stitch HTML exports, one per screen and width | The layout and wording of each page, rebuilt with our own classes |
 
 The exports load Tailwind and Google Fonts from CDNs and their icons from a font. The pages do
@@ -23,7 +24,7 @@ not: they use `css/` and plain text, so the markup is rebuilt, not copied.
 | `playlist.html` | `playlist_web_mobile.html`, `playlist_web_desktop.html` | `GET /api/events/<id>/`, the playlist, budget, duet and inbox routes |
 | `history.html` | no reference | `GET /api/me/participations/` |
 | `admin/events.html` | no reference | `GET` / `POST /api/admin/events/`, `DELETE /api/admin/events/<id>/` |
-| `admin/roster.html` | no reference | `GET /api/admin/events/<id>/participations/`, `PATCH .../participations/<participant_id>/` |
+| `admin/roster.html` | `v2_admin_participants_1280px_sombre.html`, `v2_admin_participants_390px_sombre.html` | `GET /api/admin/events/<id>/participations/`, `PATCH .../participations/<participant_id>/`, `POST /api/admin/participants/<id>/bans/` |
 | `admin/participants.html` | `pykaraoke_admin_utilisateurs_mobile_360.html`, `..._tablet_768.html`, `..._desktop_1280.html` | `GET /api/admin/dashboard/`, `GET /api/admin/participants/`, `GET /api/admin/events/` |
 | `admin/participant.html` | `pykaraoke_admin_participant_mobile_360.html`, `..._desktop_1280.html` | `GET` / `DELETE /api/admin/participants/<id>/`, `POST` / `DELETE /api/admin/participants/<id>/bans/`, `PATCH /api/admin/events/<id>/participations/<participant_id>/`, `GET /api/admin/events/` |
 
@@ -34,8 +35,8 @@ Every signed-in page also calls `GET /api/me/` once, at start-up, for the name a
 - **Password rules.** The sign-up checklist shows the five rules of the export, and they match the
   API: 8 to 128 characters, an upper case letter, a lower case letter, a digit and a special
   character.
-- **Fonts.** The exports use Alata and Instrument Sans. The pages use the system font stack, as
-  Requirement 3 of #43 asks.
+- **Fonts.** The exports use Alata, Instrument Sans and Source Code Pro from Google Fonts. The pages use the
+  v2 spec's families, self-hosted under `fonts/` (#70).
 - **Icons.** The exports use Material Symbols from Google Fonts. The pages draw similar outline
   icons as inline SVG (`js/icons.js`), so nothing is loaded from a CDN.
 - **Header.** The pages follow the exports: brand, pill navigation, language, theme, and an account
@@ -47,9 +48,11 @@ Every signed-in page also calls `GET /api/me/` once, at start-up, for the name a
   Where the export lets a long title run on one line, the first table column wraps so the last column stays visible.
   The users list has no "Actions" column: the whole row opens the user (the pseudo is the link), and a "Statut" column
   (Actif or Banni du site) replaces it, as the design owner asked.
-- **Seats.** The exports show "14 / 18 places" and an occupancy meter. The participant API returns
-  only the capacity (`seats_taken` is admin-only), so the pages show "18 places" and no meter.
+- **Seats.** The participant pages show "18 places" and no meter: the participant API returns only the
+  capacity. The admin roster shows "14 / 18 places prises" and a meter, from `seats_taken` and `capacity`.
   The "Qui vient ?" card is not built: the participant list is not in the API yet.
+- **Admin roster.** No "Bannis" filter and no "Banni" status (the roster rows carry no ban state). No event
+  title (the roster response has none). No pager: the roster is one list.
 - **Playlist rows.** The exports show a planned start time per song. The API does not return one,
   so a row shows the owner and the length only.
 - **Guests.** The exports cap guests at the seats left. The API does not give the seats left, so
@@ -57,11 +60,11 @@ Every signed-in page also calls `GET /api/me/` once, at start-up, for the name a
 
 ## Coverage
 
-- Pages with an export: 7 of 11 (sign-up, events, event detail, playlist, verify, and the two admin users pages).
-- Pages with no reference: 4 of 11 (sign-in, history, admin events, admin roster). They follow the design system only.
+- Pages with an export: 8 of 11 (sign-up, events, event detail, playlist, verify, the roster and the two admin users pages).
+- Pages with no reference: 3 of 11 (sign-in, history, admin events). They follow the design system only.
 - `pykaraoke_admin_component_sheet.html` is a reference for the admin components (chips, buttons, select, pager, toast, dialog) and belongs to no single page.
-- The comparison at 320, 768 and 1280px is done against the HTML exports, rendered in a browser,
-  not against screenshots.
+- The layout at 320, 390, 768 and 1280px is checked by `scripts/design-system.e2e.mjs`. The comparison with
+  the exports is still done by eye, in a browser, not against screenshots.
 
 ## Adding an export
 
