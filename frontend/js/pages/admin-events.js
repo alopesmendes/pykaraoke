@@ -3,6 +3,7 @@ import { api } from '../api.js';
 import { boot } from '../ui/layout.js';
 import { refuseNonStaff, adminErrorMessage, showMessage } from '../ui/feedback.js';
 import { formatDate } from '../ui/format.js';
+import { statusChip } from '../ui/dom.js';
 import { placeNode } from '../ui/place-link.js';
 import { nextSaturdayEvening, toDatetimeLocal } from '../ui/event-defaults.js';
 import { t } from '../i18n.js';
@@ -26,7 +27,9 @@ function row(event) {
     formatDate(event.starts_at),
     placeNode(event.place),
     `${event.seats_taken} / ${event.capacity}`,
-    event.is_closed ? t('admin.closed') : t('admin.open'),
+    event.is_closed
+      ? statusChip('none', 'calendar-x', t('admin.closed'))
+      : statusChip('accepted', 'calendar-check', t('admin.open')),
   ];
   for (const text of cells) {
     const td = document.createElement('td');

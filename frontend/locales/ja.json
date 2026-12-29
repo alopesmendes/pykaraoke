@@ -3,7 +3,7 @@
   "account.signOut": "ログアウト",
   "account.staff": "管理者",
   "admin.actions": "操作",
-  "admin.backToEvents": "← すべてのイベント",
+  "admin.backToEvents": "すべてのイベント",
   "admin.backToUsers": "すべてのユーザー",
   "admin.ban": "アクセス禁止",
   "admin.banDone": "アクセス禁止を設定しました。",

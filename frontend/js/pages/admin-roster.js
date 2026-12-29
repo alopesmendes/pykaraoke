@@ -21,6 +21,7 @@ function cell(text, className) {
 function row(entry) {
   const tr = document.createElement('tr');
   const select = document.createElement('select');
+  select.className = 'select';
   select.setAttribute('aria-label', t('admin.placement'));
   for (const value of PLACEMENTS) {
     const option = document.createElement('option');
