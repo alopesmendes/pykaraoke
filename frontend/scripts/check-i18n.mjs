@@ -15,7 +15,7 @@ const readJson = (rel) => JSON.parse(read(rel));
 const NAMESPACES = [
   'nav', 'signin', 'signup', 'events', 'event', 'playlist', 'history', 'admin',
   'roster', 'participant', 'field', 'common', 'error', 'placement', 'intent', 'title',
-  'theme', 'footer', 'account', 'lang', 'menu', 'time', 'verify',
+  'theme', 'footer', 'account', 'lang', 'menu', 'time', 'verify', 'notice', 'unavailable',
 ];
 const LITERAL_KEY = new RegExp(`['"\`]((?:${NAMESPACES.join('|')})\\.[A-Za-z][A-Za-z.]*)['"\`]`, 'g');
 
@@ -24,7 +24,7 @@ const DYNAMIC = {
   placement: ['accepted', 'waiting', 'refused', 'none'],
   intent: ['going', 'not_going'],
   time: ['days', 'hours', 'minutes'],
-  error: ['validation', 'unauthorized', 'forbidden', 'notFound', 'conflict', 'server', 'network'],
+  error: ['validation', 'unauthorized', 'forbidden', 'notFound', 'conflict', 'server', 'network', 'unavailable'],
 };
 const DYNAMIC_PREFIX = /`(placement|intent|error|time)\.\$\{/g;
 

@@ -10,6 +10,14 @@ Entries are written for someone **using** the site, not for someone reading the 
 ## [Unreleased]
 
 ### Added
+- A database outage answers `503` JSON (`code: service_unavailable`, `Retry-After: 30`) instead of Django's HTML 500
+  page, so the frontend shows the unavailable screen (#61).
+- A 404 page for unknown addresses, in French and Japanese, with a way back to the home page (#61).
+- Error pages for an API that cannot answer (#61). A request that gets no answer, a 502, 503 or 504 or a 500 no longer
+  leaves a blank page or a surprise sign-out. The new `unavailable.html` says whether the server is waking up, is
+  temporarily unavailable, is offline, or hit an unexpected error, polls `/health/` and returns to the page the
+  person was on. Reads are retried silently; writes are never retried. A request open for 4 seconds shows a
+  "waking up" line. An outage never signs the person out.
 - Every page is rebuilt on the Late-Night Club design system v2 (#70): a warm dark and light theme that follows
   the system setting, a 320px phone layout that grows to 1280px, and the same fonts everywhere, bundled with the site.
   The event page no longer has a "Qui vient ?" panel, and guests stop at 3.

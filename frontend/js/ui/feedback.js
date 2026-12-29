@@ -1,7 +1,7 @@
 // What tells the user something happened: inline messages, errors, toasts and dialogs.
 
 import { t } from '../i18n.js';
-import { ApiError } from '../api.js';
+import { ApiError, setSlowRequestListener } from '../api.js';
 import { pageUrl } from './dom.js';
 
 export function showMessage(el, text) {
@@ -12,7 +12,70 @@ export function showMessage(el, text) {
 // Maps an ApiError kind to a translated message. Unknown kinds use the generic one.
 export function errorMessage(err) {
   const kind = err instanceof ApiError ? err.kind : 'server';
+  if (kind === 'network' && err.offline) return t('error.offline');
   return t(`error.${kind}`);
+}
+
+// The pages the unavailable screen may send the person back to. Never a URL: only these names.
+const RETURN_PAGES = [
+  'index.html',
+  'sign-in.html',
+  'sign-up.html',
+  'verify.html',
+  'events.html',
+  'event.html',
+  'playlist.html',
+  'history.html',
+  'admin/events.html',
+  'admin/roster.html',
+  'admin/participants.html',
+  'admin/participant.html',
+];
+
+// Returns the page (and its query) when it is one of RETURN_PAGES, otherwise null.
+export function safeNext(value) {
+  if (typeof value !== 'string') return null;
+  const cut = value.indexOf('?');
+  const page = cut === -1 ? value : value.slice(0, cut);
+  const query = cut === -1 ? '' : value.slice(cut);
+  return RETURN_PAGES.includes(page) ? page + query : null;
+}
+
+// Which screen of unavailable.html an API failure gets. A network failure while online is "waking":
+// on a free host, an unreachable server is usually one that is asleep.
+export function unavailableReason(err) {
+  if (err.kind === 'network') return err.offline ? 'offline' : 'waking';
+  if (err.kind === 'unavailable') return 'down';
+  return 'error';
+}
+
+// The page the person is on, relative to the frontend root: "events.html" or "admin/events.html".
+export function currentPage() {
+  const file = location.pathname.split('/').pop() || 'index.html';
+  return location.pathname.includes('/admin/') ? `admin/${file}` : file;
+}
+
+// The unavailable screen, with the reason and the page to return to.
+export function unavailableUrl(reason, next) {
+  const params = new URLSearchParams({ reason });
+  if (next) params.set('next', next);
+  return `${pageUrl('unavailable.html')}?${params}`;
+}
+
+// A small non-blocking line while a request is slow: "the server is waking up, wait".
+// It is added once, above the page, and hidden when no request is slow any more.
+export function watchSlowRequests() {
+  let line = null;
+  setSlowRequestListener((visible) => {
+    if (!line) {
+      line = document.createElement('p');
+      line.className = 'hint waking-notice';
+      line.setAttribute('role', 'status');
+      (document.querySelector('.site-main') ?? document.body).prepend(line);
+    }
+    line.textContent = visible ? t('notice.waking') : '';
+    line.hidden = !visible;
+  });
 }
 
 // Admin pages never say 401 or 403. Any refusal there reads as "Page introuvable".

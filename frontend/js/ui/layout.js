@@ -1,22 +1,40 @@
 // What every page starts with: boot, the site header, its tools and the footer.
 
 import { t, currentLang, initLang, setLang } from '../i18n.js';
-import { api } from '../api.js';
+import { api, ApiError } from '../api.js';
 import { isSignedIn, signOut } from '../session.js';
 import { icon, applyIcons } from '../icons.js';
 import { pageUrl, el, span, toolButton } from './dom.js';
 import { initTheme, themeButton } from './theme.js';
+import { currentPage, unavailableReason, unavailableUrl, watchSlowRequests } from './feedback.js';
+
+// Kinds that mean the API could not answer: the person goes to the unavailable page, not to a blank screen.
+const OUTAGE_KINDS = ['network', 'unavailable', 'server'];
+
+// The profile call. Returns null after a redirect: to the unavailable page when the API cannot answer,
+// and to sign-in when the session has ended (api() does that itself).
+async function loadMe() {
+  try {
+    return await api('/api/me/');
+  } catch (err) {
+    if (!(err instanceof ApiError) || !OUTAGE_KINDS.includes(err.kind)) throw err;
+    location.replace(unavailableUrl(unavailableReason(err), currentPage()));
+    return null;
+  }
+}
 
 // Signed-in pages: language, sign-in check, profile, then the site header and footer.
 // Returns the profile, or null after a redirect.
 export async function boot() {
   initTheme();
+  watchSlowRequests();
   await initLang();
   if (!isSignedIn()) {
     location.replace(pageUrl('sign-in.html'));
     return null;
   }
-  const me = await api('/api/me/');
+  const me = await loadMe();
+  if (!me) return null;
   // The API refuses every other route until the account is verified, so go and verify it.
   if (me.is_verified === false) {
     location.replace(pageUrl('verify.html'));
@@ -33,12 +51,14 @@ export async function boot() {
 // The header is static markup, as on the public pages. Returns the profile, or null after a redirect.
 export async function bootVerify() {
   initTheme();
+  watchSlowRequests();
   await initLang();
   if (!isSignedIn()) {
     location.replace(pageUrl('sign-in.html'));
     return null;
   }
-  const me = await api('/api/me/');
+  const me = await loadMe();
+  if (!me) return null;
   if (me.is_verified !== false) {
     location.replace(pageUrl('events.html'));
     return null;
@@ -51,6 +71,7 @@ export async function bootVerify() {
 // Public pages (sign-in, sign-up): the header is static markup; only the tools are added.
 export async function bootPublic() {
   initTheme();
+  watchSlowRequests();
   await initLang();
   document.querySelector('.page-tools')?.append(...headerTools());
   applyIcons();

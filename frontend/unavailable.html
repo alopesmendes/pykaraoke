@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="title.unavailable">pykaraoke</title>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+  <div class="site">
+    <header class="site-header">
+      <div class="site-header__bar">
+        <a class="brand" href="index.html">
+          <span class="brand__mark"><span data-icon="mic"></span></span>
+          <span>pykaraoke</span>
+        </a>
+        <div class="site-header__end page-tools"></div>
+      </div>
+    </header>
+
+    <main class="site-main auth-page">
+      <section class="auth-card" aria-label="pykaraoke">
+        <div data-reason="waking" hidden>
+          <span class="spinner" aria-hidden="true"></span>
+          <h1 tabindex="-1" data-i18n="unavailable.waking.title">Le serveur se réveille</h1>
+          <p data-i18n="unavailable.waking.body">Cela prend jusqu'à une minute. Merci de patienter.</p>
+          <p class="hint" data-i18n="unavailable.waking.hint">Le serveur se met en veille quand personne ne l'utilise.</p>
+        </div>
+
+        <div data-reason="down" hidden>
+          <h1 tabindex="-1" data-i18n="unavailable.down.title">Le service est momentanément indisponible</h1>
+          <p data-i18n="unavailable.down.body">Rien n'a été perdu. Nous revérifions automatiquement.</p>
+        </div>
+
+        <div data-reason="offline" hidden>
+          <h1 tabindex="-1" data-i18n="unavailable.offline.title">Pas de connexion</h1>
+          <p data-i18n="unavailable.offline.body">Vérifiez votre connexion internet, puis réessayez.</p>
+        </div>
+
+        <div data-reason="error" hidden>
+          <h1 tabindex="-1" data-i18n="unavailable.error.title">Une erreur inattendue est survenue</h1>
+          <p data-i18n="unavailable.error.body">Ce n'est pas de votre faute. Réessayez dans un instant.</p>
+          <p class="hint" id="error-code"></p>
+          <a class="button button--text" href="index.html" data-i18n="unavailable.home">Retour à l'accueil</a>
+        </div>
+
+        <p id="status" class="hint" role="status" aria-live="polite"></p>
+        <button id="retry" class="button button--filled" type="button" data-i18n="unavailable.retry">Réessayer</button>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__bar">
+        <p data-i18n="footer.tagline">pykaraoke · Soirées privées sur invitation</p>
+        <p data-i18n="footer.members">Accès réservé aux membres</p>
+      </div>
+    </footer>
+  </div>
+  <script type="module" src="js/pages/unavailable.js"></script>
+</body>
+</html>

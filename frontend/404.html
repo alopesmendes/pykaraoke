@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="title.notFound">pykaraoke</title>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+  <div class="site">
+    <header class="site-header">
+      <div class="site-header__bar">
+        <a class="brand" href="index.html">
+          <span class="brand__mark"><span data-icon="mic"></span></span>
+          <span>pykaraoke</span>
+        </a>
+        <div class="site-header__end page-tools"></div>
+      </div>
+    </header>
+
+    <main class="site-main auth-page">
+      <section class="auth-card" aria-label="pykaraoke">
+        <h1 tabindex="-1" data-i18n="notFound.title">Cette page n'existe pas</h1>
+        <p data-i18n="notFound.body">Le lien est peut-être incorrect, ou la page a été déplacée.</p>
+        <a class="button button--filled" href="index.html" data-i18n="notFound.home">Retour à l'accueil</a>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__bar">
+        <p data-i18n="footer.tagline">pykaraoke · Soirées privées sur invitation</p>
+        <p data-i18n="footer.members">Accès réservé aux membres</p>
+      </div>
+    </footer>
+  </div>
+  <script type="module" src="js/pages/not-found.js"></script>
+</body>
+</html>
