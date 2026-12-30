@@ -13,6 +13,13 @@ on:
     # this repo's side, so pip-audit reruns even when nothing was pushed.
     - cron: "0 6 * * 1"
 
+# Read from the repository settings: the two keys are secrets, the host is a variable.
+# Set them under Settings → Secrets and variables → Actions. See docs/CI-CD.md.
+env:
+  DJANGO_SECRET_KEY: ${{ secrets.DJANGO_SECRET_KEY }}
+  JWT_SIGNING_KEY: ${{ secrets.JWT_SIGNING_KEY }}
+  DJANGO_ALLOWED_HOSTS: ${{ vars.DJANGO_ALLOWED_HOSTS }}
+
 permissions:
   contents: read
 
@@ -40,14 +47,11 @@ jobs:
       - name: Install dependencies
         run: uv sync --locked
 
-      # Prod settings, same as `make collectstatic`. The key is the throwaway one
-      # tests/ uses, never a real secret.
+      # Prod settings, same as `make collectstatic`. The key and host come from the
+      # top-level env block.
       - name: Collect static files
         env:
           DJANGO_SETTINGS_MODULE: pykaraoke.settings.prod
-          DJANGO_SECRET_KEY: "LoGfWyqNt1XvFHL13638FhEjHLTKcrUwIyqqAaT-lrp97qUsC_S7Un3QyQVVHJr9fOc"
-          JWT_SIGNING_KEY: "5gs4-SRCHw5Q9e4kGgMuDks28_EPUAgKqpVvj9ij1IncnTQMyWKmir1P7sw67GZ-"
-          DJANGO_ALLOWED_HOSTS: "example.com"
         run: uv run python manage.py collectstatic --noinput
 
   lint:
@@ -103,9 +107,6 @@ jobs:
       - name: Collect static files
         env:
           DJANGO_SETTINGS_MODULE: pykaraoke.settings.prod
-          DJANGO_SECRET_KEY: "LoGfWyqNt1XvFHL13638FhEjHLTKcrUwIyqqAaT-lrp97qUsC_S7Un3QyQVVHJr9fOc"
-          JWT_SIGNING_KEY: "5gs4-SRCHw5Q9e4kGgMuDks28_EPUAgKqpVvj9ij1IncnTQMyWKmir1P7sw67GZ-"
-          DJANGO_ALLOWED_HOSTS: "example.com"
         run: uv run python manage.py collectstatic --noinput
 
       # No Postgres service container yet: DATABASE_URL is blank and there
@@ -149,14 +150,11 @@ jobs:
 
       # Scoped to security, same as `make audit`: no real SMTP configured
       # yet, so the unscoped check always fails on mail.E001. Secret key
-      # below is the same throwaway value tests/ uses, never a real one.
+      # The key and host come from the top-level env block, as the real ones.
       # manage.py defaults to settings.dev, so prod must be named explicitly.
       - name: Django deploy check
         env:
           DJANGO_SETTINGS_MODULE: pykaraoke.settings.prod
-          DJANGO_SECRET_KEY: "LoGfWyqNt1XvFHL13638FhEjHLTKcrUwIyqqAaT-lrp97qUsC_S7Un3QyQVVHJr9fOc"
-          JWT_SIGNING_KEY: "5gs4-SRCHw5Q9e4kGgMuDks28_EPUAgKqpVvj9ij1IncnTQMyWKmir1P7sw67GZ-"
-          DJANGO_ALLOWED_HOSTS: "example.com"
         run: uv run python manage.py check --deploy --tag security --fail-level WARNING
 
   # No needs: runs on every event, including the weekly schedule. Dev deploys need it green;
