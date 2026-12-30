@@ -1,5 +1,4 @@
 from django.urls import path
-from rest_framework_simplejwt.views import TokenRefreshView
 
 from adapters.inbound.api.karaoke.views import (
     account_views,
@@ -10,6 +9,7 @@ from adapters.inbound.api.karaoke.views import (
     participant_views,
     participation_views,
     song_views,
+    token_views,
     user_views,
     verification_views,
 )
@@ -18,7 +18,11 @@ urlpatterns = [
     path("sign-up/", account_views.SignUpView.as_view(), name="auth-sign-up"),
     path("sign-in/", account_views.SignInView.as_view(), name="auth-sign-in"),
     # Access tokens last 10 minutes. The refresh token rotates: each one works once.
-    path("api/token/refresh/", TokenRefreshView.as_view(), name="karaoke-token-refresh"),
+    path(
+        "api/token/refresh/",
+        token_views.CurrentTokenRefreshView.as_view(),
+        name="karaoke-token-refresh",
+    ),
     # The signed-in participant: name, staff flag, own sign-ups
     path("api/me/", participant_views.MeView.as_view(), name="karaoke-me"),
     # Verification: open to a signed-in account that is not verified yet

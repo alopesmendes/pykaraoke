@@ -45,6 +45,7 @@ feature. Every feature gets one file here.
 | 25 | [Error pages for an API that cannot answer: timeouts, retries, no sign-out on outage](25-error-pages-outages.md) | 3 | todo |
 | 26 | [Production error logs: Django's default logging, a custom formatter, no personal data](26-production-error-logs.md) | 3 | todo |
 | 27 | [CI reads its settings from the repository, not from the file](27-ci-settings-from-repository.md) | 3 | todo |
+| 28 | [Role claim and token version: stateless tokens that can still be revoked](28-role-claim-token-version.md) | 3 | done |
 
 New entries are appended here by `/learning-checklist`.
 

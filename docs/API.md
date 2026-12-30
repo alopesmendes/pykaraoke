@@ -40,7 +40,7 @@ JSON, no session, no CSRF. Both answer with `Cache-Control: no-store`.
 
 | Name                  | Pattern               | Methods | View                    | Body / headers                     | Success                                   | Errors                                              |
 |-----------------------|-----------------------|---------|-------------------------|------------------------------------|-------------------------------------------|-----------------------------------------------------|
-| `karaoke-token-refresh` | `/api/token/refresh/` | POST    | `TokenRefreshView` (SimpleJWT) | `refresh`                   | 200 `access`, `refresh`                   | 401 unknown, expired, already used or revoked token |
+| `karaoke-token-refresh` | `/api/token/refresh/` | POST    | `CurrentTokenRefreshView` (SimpleJWT) | `refresh`                   | 200 `access`, `refresh`                   | 401 unknown, expired, already used or revoked token, or a token from before a role change |
 | `karaoke-me`          | `/api/me/`            | GET     | `MeView`                | `Authorization: Bearer <access_token>` | 200 `pseudo`, `fullname`, `is_staff`, `is_verified` | 401 no token, bad or expired token                  |
 | `karaoke-me-participations` | `/api/me/participations/` | GET | `MeParticipationsView` | `Authorization: Bearer <access_token>` | 200 list of own sign-ups: `id` (the event id), `title`, `place`, `starts_at`, `placement`, `intent` | 401 no token, bad or expired token |
 
@@ -50,7 +50,7 @@ JSON, no session, no CSRF. Both answer with `Cache-Control: no-store`.
 - `/api/me/` reads the name, the staff flag and the verification state from the database and the signed-in
   user. The frontend uses it to show the name, to decide whether the admin links appear, and to send an
   unverified account to `verify.html`. It is never a permission
-  check: admin routes still answer 404 to non-staff.
+  check: admin routes still refuse non-staff (401 when signed in, 404 when not).
 - `/api/me/participations/` lists every event the caller signed up to, closed ones included, so the
   history page can show them. A closed event still answers 404 on its own route.
 - The sign-up response never repeats the fullname or the password.
@@ -63,17 +63,22 @@ sign-up or sign-in.
 | Caller      | How they are identified                                      | Without it          |
 |-------------|--------------------------------------------------------------|---------------------|
 | Visitor     | no token, or a bad or expired token                          | 401 on participant routes, 404 on admin routes |
-| Participant | a valid token. The token's user is the participant, and is not globally banned | 404 on admin routes |
+| Participant | a valid token. The token's user is the participant, and is not globally banned | 401 on admin routes |
 | Verified participant | a participant whose account is verified (see [Account verification](#account-verification)) | 403 `account_unverified` on every participant route below |
-| Admin       | a valid token, and the user has `is_staff`                   | access granted      |
+| Admin       | a valid token whose `role` claim is `admin`, and that is still current (see below) | access granted      |
 
 - A browser on another origin (the frontend) can call the API only from the origins listed in
   `CORS_ALLOWED_ORIGINS`. It is empty in production, so no other origin gets a CORS header. Dev
   allows `http://localhost:5500`, where `python -m http.server 5500 -d frontend` serves the pages.
 - The admin role is **never** given through the API. It is set on the server with
   `python manage.py make_admin <pseudo>`.
-- Admin routes answer **404 to everyone who is not staff**, including anonymous visitors and
-  holders of an expired or invalid token. A 401 or 403 would confirm the routes exist.
+- Admin routes answer **404 to anonymous visitors** and to holders of an expired or invalid token,
+  so they do not show that the routes exist. A signed-in participant already knows them, so gets **401**.
+- Every token carries a `role` claim (`admin`, `participant` or `guest`) and a `token_version`. Both
+  are checked against the database on every request. A role change (`make_admin` or `demote_admin`) raises the
+  version and blacklists the refresh tokens, so the tokens the account already holds get 401 on
+  their next request, and the refresh route refuses them too. The account signs in again to get
+  tokens with the new role. No grace period.
 
 ## Account verification
 
@@ -101,7 +106,7 @@ sequenceDiagram
 | `karaoke-verification`         | `/api/me/verification/`                      | GET     | signed in     | none                            | 200 `channels`, `expires_at`, `resend_at`, `resends_left`       | 401    |
 | `karaoke-verification`         | `/api/me/verification/`                      | POST    | signed in     | `channel`, `contact`, `language` (`fr` or `ja`, default `fr`) | 202 `expires_at`, `resend_at`, `resends_left` | 400 `invalid_contact` or `channel_unavailable`, 409 `already_verified`, 429 `too_many_codes` or `no_resend_left`, 503 `code_not_sent` |
 | `karaoke-verification-confirm` | `/api/me/verification/confirm/`              | POST    | signed in     | `code`                          | 204                                                             | 400 `invalid_code`, 409 `already_verified` |
-| `karaoke-admin-verification`   | `/api/admin/participants/<id>/verification/` | POST    | admin         | none                            | 204, also when the account is already verified                  | 404 unknown id, or not an admin |
+| `karaoke-admin-verification`   | `/api/admin/participants/<id>/verification/` | POST    | admin         | none                            | 204, also when the account is already verified                  | 404 unknown id; 401 for a participant |
 
 - These routes use `IsSignedIn`, not `IsParticipant`, on purpose. `IsParticipant` extends it and also
   refuses an unverified account, so a **new participant route is closed by default**.
@@ -173,18 +178,18 @@ whose deadline has passed. Schedule it with the platform's cron (not yet set up)
 
 | Name                     | Pattern                                                    | Methods | View                 | Body                                                                            | Success                                                  | Errors                                   |
 |--------------------------|------------------------------------------------------------|---------|----------------------|---------------------------------------------------------------------------------|----------------------------------------------------------|------------------------------------------|
-| `karaoke-admin-events`   | `/api/admin/events/`                                       | GET     | `AdminEventsView`    | none                                                                            | 200 list of every event, each with `is_closed` and `seats_taken` (accepted, going seats including invites)           | 404 non-admin, and 404 for a bad or expired token |
-| `karaoke-admin-events`   | `/api/admin/events/`                                       | POST    | `AdminEventsView`    | all optional: `title`, `place`, `starts_at`, `capacity`, `duration_minutes`, `signup_deadline` (defaults below) | 201 the event (no `is_closed`)                           | 400 invalid, 404 non-admin               |
-| `karaoke-admin-roster`   | `/api/admin/events/<event_id>/participations/`             | GET     | `AdminRosterView`    | none                                                                            | 200 `capacity`, `seats_taken`, `rows`                    | 404 unknown event, non-admin             |
-| `karaoke-admin-placement`| `/api/admin/events/<event_id>/participations/<participant_id>/` | PATCH | `AdminPlacementView` | `placement`: `accepted`, `waiting` or `refused`                                 | 200 the participation                                    | 400 unknown value, 404 unknown, non-admin |
-| `karaoke-admin-event`    | `/api/admin/events/<event_id>/`                            | DELETE  | `AdminEventView`     | none                                                                            | 204, the event and its participations and bans are removed | 404 unknown or non-admin, 409 already started |
-| `karaoke-admin-bans`     | `/api/admin/participants/<participant_id>/bans/`           | POST    | `AdminBanView`       | optional `event_id`. Empty means a global ban                                   | 201 `participant_id`, `event_id` (null when global)      | 404 non-admin, 409 already banned            |
-| `karaoke-admin-bans`     | `/api/admin/participants/<participant_id>/bans/`           | DELETE  | `AdminBanView`       | optional `event_id` as a query parameter. Empty lifts the global ban            | 204                                                      | 404 no such ban, non-admin                  |
-| `karaoke-admin-history`  | `/api/admin/participants/<participant_id>/history/`        | GET     | `AdminHistoryView`   | none                                                                            | 200 list of the participant's events                     | 404 non-admin                            |
-| `karaoke-admin-users`    | `/api/admin/participants/`                                 | GET     | `AdminUsersView`     | query: `page`, `page_size`, `status`, `event_id`, `search`                      | 200 `{count, page, page_size, results}`                  | 400 bad `page`, `page_size`, `status` or `event_id`, 404 unknown `event_id`, 404 non-admin |
-| `karaoke-admin-user`     | `/api/admin/participants/<participant_id>/`                | GET     | `AdminUserView`      | none                                                                            | 200 the user and their events                            | 404 unknown user, non-admin              |
-| `karaoke-admin-user`     | `/api/admin/participants/<participant_id>/`                | DELETE  | `AdminUserView`      | none                                                                            | 204, the user is deleted for good                        | 404 unknown user, non-admin, 409 own account or an admin |
-| `karaoke-admin-dashboard`| `/api/admin/dashboard/`                                    | GET     | `AdminDashboardView` | none                                                                            | 200 the counts (see below)                               | 404 non-admin, anonymous or bad token    |
+| `karaoke-admin-events`   | `/api/admin/events/`                                       | GET     | `AdminEventsView`    | none                                                                            | 200 list of every event, each with `is_closed` and `seats_taken` (accepted, going seats including invites)           | 401 non-admin, and 404 for a bad or expired token |
+| `karaoke-admin-events`   | `/api/admin/events/`                                       | POST    | `AdminEventsView`    | all optional: `title`, `place`, `starts_at`, `capacity`, `duration_minutes`, `signup_deadline` (defaults below) | 201 the event (no `is_closed`)                           | 400 invalid, 401 non-admin               |
+| `karaoke-admin-roster`   | `/api/admin/events/<event_id>/participations/`             | GET     | `AdminRosterView`    | none                                                                            | 200 `capacity`, `seats_taken`, `rows`                    | 404 unknown event, 401 non-admin             |
+| `karaoke-admin-placement`| `/api/admin/events/<event_id>/participations/<participant_id>/` | PATCH | `AdminPlacementView` | `placement`: `accepted`, `waiting` or `refused`                                 | 200 the participation                                    | 400 unknown value, 404 unknown, 401 non-admin |
+| `karaoke-admin-event`    | `/api/admin/events/<event_id>/`                            | DELETE  | `AdminEventView`     | none                                                                            | 204, the event and its participations and bans are removed | 404 unknown, 401 non-admin, 409 already started |
+| `karaoke-admin-bans`     | `/api/admin/participants/<participant_id>/bans/`           | POST    | `AdminBanView`       | optional `event_id`. Empty means a global ban                                   | 201 `participant_id`, `event_id` (null when global)      | 401 non-admin, 409 already banned            |
+| `karaoke-admin-bans`     | `/api/admin/participants/<participant_id>/bans/`           | DELETE  | `AdminBanView`       | optional `event_id` as a query parameter. Empty lifts the global ban            | 204                                                      | 404 no such ban, 401 non-admin                  |
+| `karaoke-admin-history`  | `/api/admin/participants/<participant_id>/history/`        | GET     | `AdminHistoryView`   | none                                                                            | 200 list of the participant's events                     | 401 non-admin                            |
+| `karaoke-admin-users`    | `/api/admin/participants/`                                 | GET     | `AdminUsersView`     | query: `page`, `page_size`, `status`, `event_id`, `search`                      | 200 `{count, page, page_size, results}`                  | 400 bad `page`, `page_size`, `status` or `event_id`, 404 unknown `event_id`, 401 non-admin |
+| `karaoke-admin-user`     | `/api/admin/participants/<participant_id>/`                | GET     | `AdminUserView`      | none                                                                            | 200 the user and their events                            | 404 unknown user, 401 non-admin              |
+| `karaoke-admin-user`     | `/api/admin/participants/<participant_id>/`                | DELETE  | `AdminUserView`      | none                                                                            | 204, the user is deleted for good                        | 404 unknown user, 401 non-admin, 409 own account or an admin |
+| `karaoke-admin-dashboard`| `/api/admin/dashboard/`                                    | GET     | `AdminDashboardView` | none                                                                            | 200 the counts (see below)                               | 401 non-admin; 404 anonymous or bad token    |
 
 - The roster rows carry each participant's `pseudo`, `fullname`, `intent`, `placement`, `invites`
   and `signed_up_at`. It is the only place a participant's full name leaves the server, and it is

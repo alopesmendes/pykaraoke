@@ -8,10 +8,7 @@ from django.urls import reverse
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from adapters.outbound.db.karaoke.repositories.participant_repository_impl import (
-    ParticipantRepositoryImpl,
-)
-from tests.fakes.builders.api_builders import verify
+from tests.fakes.builders.api_builders import promote_to_admin, verify
 
 pytestmark = pytest.mark.django_db
 
@@ -44,7 +41,7 @@ def as_user(tokens: dict) -> SecureAPIClient:
 
 def make_admin(pseudo: str) -> tuple[SecureAPIClient, str]:
     body = sign_up(pseudo)
-    ParticipantRepositoryImpl().grant_staff(pseudo)
+    body.update(promote_to_admin(pseudo, PASSWORD))
     return as_user(body), body["participant_id"]
 
 
@@ -301,10 +298,10 @@ def test_the_list_reads_the_same_number_of_queries_whatever_the_number_of_users(
     assert many_queries <= 9
 
 
-def test_non_admin_and_anonymous_get_404_on_the_list(marie):
+def test_non_admin_gets_401_and_anonymous_404_on_the_list(marie):
     client, _ = marie
 
-    assert users(client).status_code == 404
+    assert users(client).status_code == 401
     assert users(SecureAPIClient()).status_code == 404
 
 
@@ -354,11 +351,11 @@ def test_the_detail_of_an_unknown_user_is_not_found(admin):
     assert admin.get(reverse("karaoke-admin-user", args=[uuid.uuid4()])).status_code == 404
 
 
-def test_non_admin_and_anonymous_get_404_on_the_detail(marie):
+def test_non_admin_gets_401_and_anonymous_404_on_the_detail(marie):
     client, marie_id = marie
     url = reverse("karaoke-admin-user", args=[marie_id])
 
-    assert client.get(url).status_code == 404
+    assert client.get(url).status_code == 401
     assert SecureAPIClient().get(url).status_code == 404
 
 
@@ -423,11 +420,11 @@ def test_deleting_an_unknown_user_is_not_found(admin):
     assert admin.delete(reverse("karaoke-admin-user", args=[uuid.uuid4()])).status_code == 404
 
 
-def test_non_admin_and_anonymous_get_404_when_deleting_and_the_user_stays(admin, marie):
+def test_non_admin_gets_401_and_anonymous_404_when_deleting_and_the_user_stays(admin, marie):
     client, marie_id = marie
     url = reverse("karaoke-admin-user", args=[marie_id])
 
-    assert client.delete(url).status_code == 404
+    assert client.delete(url).status_code == 401
     assert SecureAPIClient().delete(url).status_code == 404
     assert admin.get(url).status_code == 200
 
@@ -477,10 +474,10 @@ def test_the_dashboard_of_a_site_with_only_the_admin_is_mostly_zeros(admin):
     }
 
 
-def test_non_admin_and_anonymous_get_404_on_the_dashboard(marie):
+def test_non_admin_gets_401_and_anonymous_404_on_the_dashboard(marie):
     client, _ = marie
 
-    assert dashboard(client).status_code == 404
+    assert dashboard(client).status_code == 401
     assert dashboard(SecureAPIClient()).status_code == 404
 
 

@@ -10,7 +10,7 @@ from adapters.outbound.db.karaoke.models.event_model import EventModel
 from adapters.outbound.db.karaoke.models.song_model import SongModel
 from domain.karaoke.exceptions.song_exceptions import SongLookupFailed
 from pykaraoke.composition import playlist_composition
-from tests.fakes.builders.api_builders import verify
+from tests.fakes.builders.api_builders import promote_to_admin, verify
 
 pytestmark = pytest.mark.django_db
 
@@ -98,12 +98,10 @@ def add_song(client, event_id, url=OTHER_YOUTUBE, **extra):
 
 @pytest.fixture
 def admin():
-    client, _ = as_user("admin")
-    from adapters.outbound.db.karaoke.repositories.participant_repository_impl import (
-        ParticipantRepositoryImpl,
-    )
-
-    ParticipantRepositoryImpl().grant_staff("admin")
+    body = sign_up("admin")
+    body.update(promote_to_admin("admin", PASSWORD))
+    client = SecureAPIClient()
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {body['access_token']}")
     return client
 
 

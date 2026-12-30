@@ -9,11 +9,8 @@ from django.utils.dateparse import parse_datetime
 from rest_framework.test import APIClient
 
 from adapters.outbound.db.karaoke.repositories.event_repository_impl import EventRepositoryImpl
-from adapters.outbound.db.karaoke.repositories.participant_repository_impl import (
-    ParticipantRepositoryImpl,
-)
 from domain.karaoke.entities.event_entity import Event
-from tests.fakes.builders.api_builders import verify
+from tests.fakes.builders.api_builders import promote_to_admin, verify
 
 pytestmark = pytest.mark.django_db
 
@@ -51,7 +48,7 @@ def as_user(tokens: dict) -> SecureAPIClient:
 def admin():
     client = SecureAPIClient()
     body = sign_up(client, "admin")
-    ParticipantRepositoryImpl().grant_staff("admin")
+    body.update(promote_to_admin("admin", PASSWORD))
     return as_user(body), body["participant_id"]
 
 
@@ -232,10 +229,10 @@ def test_event_capacity_accepts_exactly_twenty(admin):
     assert response.status_code == 201
 
 
-def test_non_admin_gets_404_on_admin_routes(marie):
+def test_non_admin_gets_401_on_admin_routes(marie):
     client, _ = marie
 
-    assert client.get(reverse("karaoke-admin-events")).status_code == 404
+    assert client.get(reverse("karaoke-admin-events")).status_code == 401
 
 
 def test_anonymous_visitor_gets_404_on_admin_routes():
@@ -490,11 +487,11 @@ def test_participant_route_with_a_bad_token_answers_401(admin):
     assert response.status_code == 401
 
 
-def test_participant_gets_404_on_the_admin_roster(admin, marie):
+def test_participant_gets_401_on_the_admin_roster(admin, marie):
     admin_client, _ = admin
     client, _ = marie
     event = create_event(admin_client)
 
     response = client.get(reverse("karaoke-admin-roster", args=[event["id"]]))
 
-    assert response.status_code == 404
+    assert response.status_code == 401

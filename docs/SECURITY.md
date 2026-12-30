@@ -49,9 +49,13 @@ Rules:
   uses, also refuses an account with no `verified_at` (403, `code: account_unverified`). Only `/api/me/`
   and the verification routes use `IsSignedIn`, which skips that check, so a new route is closed by
   default. See [API.md](API.md#account-verification).
-- Admin routes require `is_staff` through Django's auth and answer **404** to everyone else, a bad
-  token included (`AdminJWTAuthentication`, `IsAdminOr404`).
-- The admin flag is set on the server with `make_admin`, never through the API.
+- Admin routes need a token whose `role` claim is `admin` and whose `token_version` is current. An
+  anonymous visitor, a bad signature or an expired token gets **404**. A signed-in participant, or a
+  token from before a role change, gets **401** (`AdminJWTAuthentication`, `IsAdminOr404`).
+- The admin role is set and taken away on the server with `make_admin` and `demote_admin`, never through
+  the API or the Django admin,
+  where the staff flag is read-only (`adapters/outbound/db/karaoke/admin.py`). A role change
+  invalidates the tokens the account holds, access and refresh, so a token cannot keep an old role.
 - Every view names its authentication and permission classes. DRF has no default permission class,
   so a view that names none is public. Review for it.
 - A ban is checked on every participant request, not only at sign-in. An access token lasts 10
@@ -88,6 +92,7 @@ job in `ci.yml` runs it on every push. Both deploy workflows wait for it.
 |-----------------------------------------------|-----------------------------------------------------|
 | `DEBUG`                                       | `False`                                             |
 | `SECRET_KEY`                                  | from the environment, never committed               |
+| `JWT_SIGNING_KEY`                             | from the environment, never committed. At least 32 bytes in production (RFC 7518 section 3.2): prod settings refuse to load with a shorter one |
 | `ALLOWED_HOSTS`                               | the real hostnames, never `["*"]`                   |
 | `SECURE_SSL_REDIRECT`                         | `True`                                              |
 | `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE` | `True`                                              |

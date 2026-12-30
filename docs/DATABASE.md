@@ -58,6 +58,8 @@ erDiagram
     string pseudo
     datetime created_at
     datetime verified_at "null means not verified"
+    string role "admin, participant or guest"
+    int token_version
   }
   VERIFICATION_CODE {
     int id PK
@@ -82,8 +84,8 @@ erDiagram
 ```
 
 The `AUTH_USER` row is Django's own user, with `username` set to the participant's uuid. It holds
-the password hash and the admin flag, so the admin role lives on the auth side, not on
-`PARTICIPANT`.
+the password hash and the admin flag. The role itself is kept on `PARTICIPANT`, and `make_admin`
+sets both, so they agree.
 
 ## EventModel
 
@@ -118,6 +120,8 @@ One person who has an account. Created at sign-up.
 | `pseudo`     | `CharField(60)`                          | Shown to admins and to other participants   |
 | `created_at` | `DateTimeField`                          |                                             |
 | `verified_at`| `DateTimeField`, null                    | Null means not verified. Set by a right code or by an admin. Migration `0007` sets it to `created_at` for every account that existed before, so nobody is locked out |
+| `role`       | `CharField(16)`, default `participant`   | `admin`, `participant` or `guest`. The token's `role` claim comes from here. `make_admin` sets it, and the admin flag on the auth user follows. Migration `0008` copies the existing admin flag into it |
+| `token_version` | `PositiveIntegerField`, default 0     | Raised on every role change. A token carrying an older version is refused |
 
 Constraints:
 - `UniqueConstraint(Lower("pseudo"), name="unique_pseudo_ci")`: one pseudo per person, whatever its case.

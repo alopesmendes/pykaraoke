@@ -3,7 +3,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Iterable
 from datetime import datetime
 
-from domain.karaoke.entities.participant_entity import Participant
+from domain.karaoke.entities.participant_entity import Participant, ParticipantRole
 from domain.karaoke.rules.user_rules import UserStatusFilter
 
 
@@ -32,6 +32,21 @@ class ParticipantRepository(ABC):
 
         Return False if no participant has this pseudo.
         """
+
+    @abstractmethod
+    def revoke_staff(self, pseudo: str) -> bool:
+        """Take the admin role away. Match the pseudo whatever its case.
+
+        Return False if no participant has this pseudo.
+        """
+
+    @abstractmethod
+    def bump_token_version(self, participant_id: uuid.UUID) -> None:
+        """Raise the token version by one, so every token issued before is refused."""
+
+    @abstractmethod
+    def get_token_state(self, participant_id: uuid.UUID) -> tuple[ParticipantRole, int] | None:
+        """Return the role and token version stored now, or None if there is no such participant."""
 
     @abstractmethod
     def list_page(

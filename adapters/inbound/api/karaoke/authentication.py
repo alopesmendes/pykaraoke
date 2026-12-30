@@ -5,23 +5,56 @@ from drf_spectacular.extensions import OpenApiAuthenticationExtension
 from rest_framework.request import Request
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework_simplejwt.exceptions import AuthenticationFailed
+from rest_framework_simplejwt.tokens import Token
 
+from application.karaoke.queries.accounts.check_token_is_current_query import (
+    CheckTokenIsCurrentQuery,
+)
 from application.karaoke.queries.events.check_global_ban_query import CheckGlobalBanQuery
-from pykaraoke.composition import events_composition
+from domain.karaoke.entities.participant_entity import ParticipantRole
+from pykaraoke.composition import accounts_composition, events_composition
+
+
+def refuse_out_of_date_token(username: str | None, token: Token) -> None:
+    """Refuse a token whose role or version no longer matches the participant's row.
+
+    Checked on every request, so a role change takes effect at once.
+    """
+    try:
+        participant_id = uuid.UUID(username)
+    except (TypeError, ValueError) as exc:
+        raise AuthenticationFailed("This token is out of date.") from exc
+    current = accounts_composition.token_is_current(
+        CheckTokenIsCurrentQuery(
+            participant_id=participant_id,
+            role=token.get("role"),
+            token_version=token.get("token_version"),
+        )
+    )
+    if not current:
+        raise AuthenticationFailed("This token is out of date.")
 
 
 class AdminJWTAuthentication(JWTAuthentication):
-    """JWT auth for admin routes, where a bad token answers 404 instead of 401.
+    """JWT auth for admin routes.
 
-    A 401 for an expired or invalid token would show that the admin route exists. Every other
-    caller already gets 404 from IsAdminOr404.
+    A bad signature or an expired token answers 404, so the route does not show that it exists.
+    A valid token that is not an admin token, or that is out of date, answers 401: the caller is
+    signed in, so the route is known to them.
     """
 
     def authenticate(self, request: Request):
         try:
-            return super().authenticate(request)
+            result = super().authenticate(request)
         except AuthenticationFailed as exc:
             raise Http404 from exc
+        if result is None:
+            return None
+        user, token = result
+        if token.get("role") != ParticipantRole.ADMIN:
+            raise AuthenticationFailed("Admin role required.")
+        refuse_out_of_date_token(user.username, token)
+        return result
 
 
 class ParticipantJWTAuthentication(JWTAuthentication):
@@ -35,7 +68,8 @@ class ParticipantJWTAuthentication(JWTAuthentication):
         result = super().authenticate(request)
         if result is None:
             return None
-        user, _token = result
+        user, token = result
+        refuse_out_of_date_token(user.username, token)
         if events_composition.is_globally_banned(
             CheckGlobalBanQuery(participant_id=uuid.UUID(user.username))
         ):

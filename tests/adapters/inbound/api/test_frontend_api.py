@@ -1,7 +1,7 @@
 """Routes the frontend needs: who am I, my events, duet requests on my songs, refresh.
 
 Also the seat count on the admin event list. Each route is checked for the visitor (401), the
-non-staff caller where the route is an admin one (404), and the owner or participant.
+non-staff caller where the route is an admin one (401), and the owner or participant.
 """
 
 from datetime import timedelta
@@ -12,10 +12,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from adapters.outbound.db.karaoke.models.event_model import EventModel
-from adapters.outbound.db.karaoke.repositories.participant_repository_impl import (
-    ParticipantRepositoryImpl,
-)
-from tests.fakes.builders.api_builders import verify
+from tests.fakes.builders.api_builders import promote_to_admin, verify
 
 pytestmark = pytest.mark.django_db
 
@@ -52,7 +49,7 @@ def as_user(body: dict) -> SecureAPIClient:
 @pytest.fixture
 def admin():
     body = sign_up("admin")
-    ParticipantRepositoryImpl().grant_staff("admin")
+    body.update(promote_to_admin("admin", PASSWORD))
     return as_user(body), body["participant_id"]
 
 
@@ -313,10 +310,10 @@ def test_admin_event_list_carries_the_seats_taken_for_each_event(admin, marie, a
     assert row["seats_taken"] == roster["seats_taken"] == 4
 
 
-def test_admin_event_list_is_still_404_for_a_participant(marie) -> None:
+def test_admin_event_list_is_401_for_a_participant(marie) -> None:
     response = marie[0].get(reverse("karaoke-admin-events"))
 
-    assert response.status_code == 404
+    assert response.status_code == 401
 
 
 # ---------------------------------------------------------------------------

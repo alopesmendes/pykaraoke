@@ -119,6 +119,14 @@ Entries are written for someone **using** the site, not for someone reading the 
 - Claude Code workflow: 7 skills, 5 agents, committed permissions, auto-format hook.
 
 ### Changed
+- Signed in as a participant, you now get `401` on an admin page. Before, you got a `404`. Visitors who are not signed in still get a `404`.
+- Promoting someone to admin ends the sessions they already have, on every device. They sign in again to
+  get the admin rights, and an old refresh token cannot renew (#74).
+- Admin rights can be taken away with `python manage.py demote_admin <pseudo>`. The account's tokens stop
+  working at once and it signs in again (#74).
+- The Django admin shows the staff flag but cannot change it. Admin rights are given only with `make_admin` (#74).
+- Every sign-in from before this release is refused once, because those tokens carry no role. Everyone
+  signs in again after the deploy.
 - Admin users list (#54): a row opens the user (no more "Détails" button), and a "Statut" column (Actif or
   Banni du site) replaces the "Actions" column.
 - The two admin users pages (#54) follow the Stitch exports: count cards, a filter bar with a search icon,
@@ -186,6 +194,8 @@ Entries are written for someone **using** the site, not for someone reading the 
   platform builds the image from the repository on each deploy.
 
 ### Security
+- The production server refuses to start with a JWT signing key shorter than 32 bytes. A short key
+  can be guessed, and then anyone could sign tokens with any role (#74).
 - Dependencies `urllib3` (2.8.0) and `virtualenv` (21.14.10) upgraded to clear 11 known
   vulnerabilities reported by `pip-audit`.
 

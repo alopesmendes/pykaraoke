@@ -5,11 +5,13 @@ import jwt
 import pytest
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.utils import timezone
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
 
+from adapters.outbound.db.karaoke.models.participant_model import ParticipantModel
 from adapters.outbound.security.token_issuer_impl import TokenIssuerImpl
 
 pytestmark = pytest.mark.django_db
@@ -18,6 +20,12 @@ pytestmark = pytest.mark.django_db
 def new_participant_id():
     participant_id = uuid.uuid4()
     get_user_model().objects.create_user(username=str(participant_id))
+    ParticipantModel.objects.create(
+        id=participant_id,
+        fullname="Marie Curie",
+        pseudo=str(participant_id),
+        created_at=timezone.now(),
+    )
     return participant_id
 
 
@@ -34,7 +42,17 @@ def test_claims_hold_a_uuid_subject_and_no_personal_data(participant_id):
     assert payload["iss"] == settings.SIMPLE_JWT["ISSUER"]
     assert payload["aud"] == settings.SIMPLE_JWT["AUDIENCE"]
     assert payload["typ"] == "access"
-    assert set(payload) == {"sub", "iss", "aud", "typ", "exp", "iat", "jti"}
+    assert set(payload) == {
+        "sub",
+        "iss",
+        "aud",
+        "typ",
+        "exp",
+        "iat",
+        "jti",
+        "role",
+        "token_version",
+    }
 
 
 def test_access_lifetime_is_between_5_and_15_minutes():
@@ -96,3 +114,20 @@ def test_revoke_all_leaves_other_participants_alone(participant_id):
     issuer.revoke_all(participant_id)
 
     RefreshToken(other_token)
+
+
+@pytest.mark.parametrize("role", ["admin", "participant", "guest"])
+def test_access_token_carries_role_claim(role):
+    participant_id = uuid.uuid4()
+    get_user_model().objects.create_user(username=str(participant_id), is_staff=role == "admin")
+    ParticipantModel.objects.create(
+        id=participant_id,
+        fullname="Marie Curie",
+        pseudo=str(participant_id),
+        created_at=timezone.now(),
+        role=role,
+    )
+
+    token = TokenIssuerImpl().issue(participant_id).access_token
+
+    assert AccessToken(token)["role"] == role
