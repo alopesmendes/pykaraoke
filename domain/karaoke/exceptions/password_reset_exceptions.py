@@ -1,0 +1,27 @@
+from datetime import datetime
+
+from domain.karaoke.exceptions.base_exceptions import KaraokeError
+
+
+class InvalidPasswordResetToken(KaraokeError):
+    """A stored reset link breaks an invariant of the entity. Corrupt data, not a typed link."""
+
+
+class InvalidPasswordResetRequest(KaraokeError):
+    """A stored reset request breaks an invariant of the entity. Corrupt data, not typed input."""
+
+
+class InvalidResetLimit(KaraokeError):
+    """A stored reset counter breaks an invariant of its entity. Corrupt data, not typed input."""
+
+
+class ResetTooSoon(KaraokeError):
+    """A reset link was sent less than a minute ago. `retry_at` is the earliest the next may go."""
+
+    def __init__(self, retry_at: datetime) -> None:
+        super().__init__(retry_at)
+        self.retry_at = retry_at
+
+
+class ResetLimitReached(KaraokeError):
+    """Too many reset links for this account in the last 24 hours."""

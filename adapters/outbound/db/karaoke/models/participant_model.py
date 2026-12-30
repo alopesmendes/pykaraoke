@@ -23,6 +23,11 @@ class ParticipantModel(models.Model):
     )
     # Bumped when the role changes. A token carrying an older version is refused.
     token_version = models.PositiveIntegerField(default=0)
+    # The reset limit: when the last request was made, when the 24-hour window opened,
+    # and how many requests it holds. Mirrors ResetLimitState; no contact data.
+    reset_last_requested_at = models.DateTimeField(null=True, blank=True)
+    reset_window_started_at = models.DateTimeField(null=True, blank=True)
+    reset_window_count = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
         constraints = [models.UniqueConstraint(Lower("pseudo"), name="unique_pseudo_ci")]
