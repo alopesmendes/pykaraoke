@@ -45,6 +45,20 @@ wait on them.
 Each stage is one job, named after the stage. A failed stage stops the stages after it. pip-audit
 has no `needs:`, so a red LINT or TEST cannot skip the weekly CVE scan.
 
+### Settings
+
+The workflow's top-level `env:` block reads the Django settings from the repository, so no value
+is written in the file. Set them in **Settings → Secrets and variables → Actions**:
+
+| Name | Kind | Read as | Used by |
+|---|---|---|---|
+| `DJANGO_SECRET_KEY` | secret | `${{ secrets.DJANGO_SECRET_KEY }}` | BUILD, TEST, ANALYSIS |
+| `JWT_SIGNING_KEY` | secret | `${{ secrets.JWT_SIGNING_KEY }}` | BUILD, TEST, ANALYSIS |
+| `DJANGO_ALLOWED_HOSTS` | variable | `${{ vars.DJANGO_ALLOWED_HOSTS }}` | BUILD, TEST, ANALYSIS |
+
+Secrets are not sent to workflow runs of pull requests from forks, so a fork's CI run cannot read
+them.
+
 ### BUILD
 
 1. **Checkout**: clones the repo at the triggering commit.
@@ -54,7 +68,7 @@ has no `needs:`, so a red LINT or TEST cannot skip the weekly CVE scan.
 3. **Install dependencies**: `uv sync --locked`. `--locked` fails the job outright if `uv.lock`
    doesn't match `pyproject.toml`, rather than silently re-resolving.
 4. **Collect static files**: `manage.py collectstatic --noinput` with `DJANGO_SETTINGS_MODULE=pykaraoke.settings.prod`
-   and throwaway env vars. Catches a broken static pipeline before deploy. It does not check
+   and the settings from the top-level `env:` block. Catches a broken static pipeline before deploy. It does not check
    templates for missing `{% static %}` references.
 
 ### LINT
@@ -85,8 +99,7 @@ Needs TEST. Installs with `uv sync --locked --all-groups`.
 1. **Bandit**: `uv run bandit -qr . -c pyproject.toml`. The `-c` is required, or bandit ignores
    `[tool.bandit]` entirely and crawls `.venv`'s thousands of files.
 2. **Django deploy check**: `manage.py check --deploy --tag security --fail-level WARNING`, with
-   `DJANGO_SETTINGS_MODULE=pykaraoke.settings.prod` and throwaway env vars (values that satisfy the
-   checks' length and entropy rules, not real secrets). The settings module must be named
+   `DJANGO_SETTINGS_MODULE=pykaraoke.settings.prod` and the settings from the top-level `env:` block. The settings module must be named
    explicitly: `manage.py` defaults to `settings.dev`, which has `DEBUG=True` and no HTTPS settings.
    Scoped to the `security` tag because nothing configures a real SMTP backend yet; the unscoped
    `--deploy` check would fail on `mail.E001` regardless of environment.

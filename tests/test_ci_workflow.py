@@ -61,6 +61,37 @@ def test_ci_has_no_deploy_and_no_manual_trigger() -> None:
     assert "workflow_dispatch" not in workflow[True]
 
 
+SETTINGS_NAMES = ("DJANGO_SECRET_KEY", "JWT_SIGNING_KEY", "DJANGO_ALLOWED_HOSTS")
+
+
+def test_ci_reads_the_key_and_host_from_the_repository_settings() -> None:
+    env = ci()["env"]
+
+    assert env["DJANGO_SECRET_KEY"] == "${{ secrets.DJANGO_SECRET_KEY }}"
+    assert env["JWT_SIGNING_KEY"] == "${{ secrets.JWT_SIGNING_KEY }}"
+    assert env["DJANGO_ALLOWED_HOSTS"] == "${{ vars.DJANGO_ALLOWED_HOSTS }}"
+
+
+def test_ci_holds_no_key_or_host_value_and_no_step_redefines_them() -> None:
+    text = (WORKFLOWS / "ci.yml").read_text()
+
+    assert "LoGfWyqNt1XvFHL13638FhEjHLTKcrUwIyqqAaT" not in text
+    assert "5gs4-SRCHw5Q9e4kGgMuDks28_EPUAgKqpVvj9ij1IncnTQMyWKmir1P7sw67GZ-" not in text
+    assert "example.com" not in text
+    for name, job in ci()["jobs"].items():
+        assert not set(SETTINGS_NAMES) & set(job.get("env", {})), name
+        for step in job["steps"]:
+            assert not set(SETTINGS_NAMES) & set(step.get("env", {})), name
+
+
+def test_ci_settings_are_documented_with_where_to_set_them() -> None:
+    text = (ROOT / "docs" / "CI-CD.md").read_text()
+
+    for name in SETTINGS_NAMES:
+        assert name in text, name
+    assert "Settings → Secrets and variables → Actions" in text
+
+
 def test_only_pull_requests_cancel_a_run_in_progress() -> None:
     concurrency = ci()["concurrency"]
 
