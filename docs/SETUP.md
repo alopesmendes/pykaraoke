@@ -38,6 +38,7 @@ already has a working local default:
 | Variable | Default | Change it when |
 |---|---|---|
 | `DJANGO_SECRET_KEY` | `change-me` (must replace) | never commit a real one, dev-only |
+| `JWT_SIGNING_KEY` | `change-me` (dev only) | production refuses a key under 32 bytes. Generate one with `uv run python -c "import secrets; print(secrets.token_urlsafe(32))"` |
 | `DJANGO_ALLOWED_HOSTS` | `localhost,127.0.0.1` | rarely, for local dev |
 | `DATABASE_URL` | blank → SQLite | you want Postgres, see step 5 |
 | `EMAIL_URL` | blank → console backend | you want mailpit, see step 5 |
@@ -141,6 +142,8 @@ Render's free plan blocks the SMTP ports.
 - Until step 5, production offers no way to receive a code, and an admin validates each new account
   (`POST /api/admin/participants/<id>/verification/`, or the "Valider le compte" button).
 - The first admin of a fresh site: `python manage.py make_admin <pseudo>` also validates the account.
+- Take the admin role away with `python manage.py demote_admin <pseudo>`. The account's tokens stop working
+  at once, and it signs in again to get tokens without the role.
 - Without an own domain, Brevo may replace a free sender address (a Gmail one, say) with one on its
   domain, and the email is more likely to land in spam. An own domain fixes it.
 - Existing accounts count as verified: migration `0007` sets `verified_at` for them.

@@ -6,10 +6,7 @@ from django.urls import reverse
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from adapters.outbound.db.karaoke.repositories.participant_repository_impl import (
-    ParticipantRepositoryImpl,
-)
-from tests.fakes.builders.api_builders import verify
+from tests.fakes.builders.api_builders import promote_to_admin, verify
 
 pytestmark = pytest.mark.django_db
 
@@ -43,7 +40,7 @@ def as_user(tokens: dict) -> SecureAPIClient:
 @pytest.fixture
 def admin():
     body = sign_up("admin")
-    ParticipantRepositoryImpl().grant_staff("admin")
+    body.update(promote_to_admin("admin", PASSWORD))
     return as_user(body)
 
 
@@ -94,13 +91,13 @@ def test_admin_cannot_delete_an_event_that_has_started(admin):
     assert response.status_code == 409
 
 
-def test_non_admin_gets_404_when_deleting_an_event(admin, marie):
+def test_non_admin_gets_401_when_deleting_an_event(admin, marie):
     client, _ = marie
     event = create_event(admin)
 
     response = client.delete(reverse("karaoke-admin-event", args=[event["id"]]))
 
-    assert response.status_code == 404
+    assert response.status_code == 401
 
 
 # global ban
@@ -187,11 +184,11 @@ def test_per_event_ban_lifted_by_unban_with_event_id_allows_signing_up_again(adm
     assert response.status_code == 201
 
 
-def test_non_admin_gets_404_on_the_ban_routes(marie):
+def test_non_admin_gets_401_on_the_ban_routes(marie):
     client, marie_id = marie
 
-    assert client.post(ban_url(marie_id), {}, format="json").status_code == 404
-    assert client.delete(ban_url(marie_id)).status_code == 404
+    assert client.post(ban_url(marie_id), {}, format="json").status_code == 401
+    assert client.delete(ban_url(marie_id)).status_code == 401
 
 
 def test_anonymous_visitor_gets_404_on_the_ban_routes():

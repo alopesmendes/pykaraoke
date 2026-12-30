@@ -2,7 +2,7 @@ import uuid
 
 from django.http import Http404
 from django.utils.translation import gettext_lazy as _
-from rest_framework.exceptions import PermissionDenied
+from rest_framework.exceptions import NotAuthenticated, PermissionDenied
 from rest_framework.permissions import BasePermission
 from rest_framework.request import Request
 from rest_framework.views import APIView
@@ -24,12 +24,19 @@ class AccountUnverified(PermissionDenied):
 
 
 class IsAdminOr404(BasePermission):
-    """Admins only. Everyone else gets 404, so the admin routes do not show they exist."""
+    """Admins only. A signed-in non-admin gets 401; an anonymous visitor gets 404.
+
+    The admin routes answer 404 to someone who is not signed in, so they do not show that they
+    exist. A signed-in participant already knows the routes, so they are told they are not
+    allowed.
+    """
 
     def has_permission(self, request: Request, _view: APIView) -> bool:
         user = request.user
         if user and user.is_authenticated and user.is_staff:
             return True
+        if user and user.is_authenticated:
+            raise NotAuthenticated()
         raise Http404
 
 

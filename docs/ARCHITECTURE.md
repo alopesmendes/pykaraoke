@@ -46,7 +46,7 @@ adapters/
     api/karaoke/           # urls, authentication, permissions
       views/  serializers/  responses/  mappers/      # one file per resource
     api/health/  api/docs/  api/guards.py
-    cli/                   # management commands: place_due_events, make_admin
+    cli/                   # management commands: place_due_events, make_admin, demote_admin
   outbound/
     db/karaoke/            # Django app: models/, mappers/, repositories/, ...
     security/              # password hasher, token issuer
@@ -173,7 +173,8 @@ and [Django repositories and services](https://dev.to/soldatov-ss/django-without
 ## Access model
 
 Participants sign up with a pseudo and a password and call the API with a JWT bearer token. There
-is no event link. Admins are participants with the staff flag (`make_admin`).
+is no event link. Admins are participants with the admin role (`make_admin` sets it, and the staff
+flag with it).
 
 ```mermaid
 flowchart TD
@@ -182,8 +183,8 @@ flowchart TD
   T -->|yes| G{Globally banned?}
   G -->|yes| U
   G -->|no| A{Admin route?}
-  A -->|yes, not staff| N[404]
-  A -->|no, or staff| C{Use case: event open,<br/>not banned, going?}
+  A -->|yes, not admin| N[401 if signed in, else 404]
+  A -->|no, or admin| C{Use case: event open,<br/>not banned, going?}
   C -->|no| N
   C -->|yes| OK[200]
 ```

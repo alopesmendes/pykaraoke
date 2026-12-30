@@ -83,7 +83,7 @@ The routes are a JSON API, not HTML pages (see [API.md](API.md)).*
 - [x] Placement at the deadline: tier A before tier B, first come within a tier. Not-going promotes the next waiting person (#38)
 - [x] Admin roster with guest counts, placement override, participant history (#38)
 - [x] Admin bans: global or per event, lifted by unban. Banned participants refused on every request (#38)
-- [x] Admin role on the server with `make_admin`; 404 for non-admins on admin routes (#38)
+- [x] Admin role on the server with `make_admin`; 404 for non-admins on admin routes (#38), 401 for signed-in non-admins (#74)
 - [x] Scheduled placement command `place_due_events` (#38). Cron scheduling still to set up
 - [ ] Refresh token route and token rotation (#28)
 - [ ] Rate limiting on write routes (sign-up, sign-in, sign-up to events)

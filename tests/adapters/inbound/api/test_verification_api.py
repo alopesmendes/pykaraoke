@@ -17,14 +17,11 @@ from rest_framework.test import APIClient
 from adapters.inbound.api.karaoke.permissions import IsParticipant, IsSignedIn
 from adapters.outbound.db.karaoke.models.ban_model import BanModel
 from adapters.outbound.db.karaoke.models.verification_code_model import VerificationCodeModel
-from adapters.outbound.db.karaoke.repositories.participant_repository_impl import (
-    ParticipantRepositoryImpl,
-)
 from adapters.outbound.security.password_hasher_impl import PasswordHasherImpl
 from domain.karaoke.entities.verification_channel_entity import VerificationChannel
 from pykaraoke.composition import verification_composition
 from tests.fakes.builders.account_builders import PASSWORD
-from tests.fakes.builders.api_builders import verify
+from tests.fakes.builders.api_builders import promote_to_admin, verify
 from tests.fakes.gateways.fake_verification_code_sender import FakeVerificationCodeSender
 
 pytestmark = pytest.mark.django_db
@@ -75,7 +72,7 @@ def marie(marie_body):
 @pytest.fixture
 def admin():
     body = sign_up("admin")
-    ParticipantRepositoryImpl().grant_staff("admin")
+    body.update(promote_to_admin("admin", PASSWORD))
     verify(body["participant_id"])
     return as_user(body)
 
@@ -400,8 +397,8 @@ def test_validating_an_account_twice_answers_204_both_times(admin, marie_body):
     assert admin.post(url).status_code == 204
 
 
-def test_the_admin_route_answers_404_to_anyone_who_is_not_an_admin(marie, marie_body):
-    assert marie.post(admin_url(marie_body["participant_id"])).status_code == 404
+def test_the_admin_route_answers_401_to_a_participant_and_404_to_anonymous(marie, marie_body):
+    assert marie.post(admin_url(marie_body["participant_id"])).status_code == 401
     assert SecureAPIClient().post(admin_url(marie_body["participant_id"])).status_code == 404
 
 

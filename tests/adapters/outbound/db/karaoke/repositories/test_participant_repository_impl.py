@@ -24,7 +24,7 @@ from adapters.outbound.db.karaoke.repositories.song_repository_impl import SongR
 from domain.karaoke.entities.ban_entity import Ban
 from domain.karaoke.entities.duet_request_entity import DuetRequest, DuetStatus
 from domain.karaoke.entities.event_entity import Event
-from domain.karaoke.entities.participant_entity import Participant
+from domain.karaoke.entities.participant_entity import Participant, ParticipantRole
 from domain.karaoke.entities.participation_entity import Intent, Participation, Placement
 from domain.karaoke.entities.song_entity import Song, SongProvider
 from domain.karaoke.exceptions.participant_exceptions import PseudoTaken
@@ -248,6 +248,21 @@ def test_is_staff_follows_the_admin_role():
 
     assert repo.is_staff(who) is True
     assert repo.is_staff(uuid.uuid4()) is False
+
+
+def test_a_role_change_raises_the_token_version_and_sets_the_role():
+    who = add_user("marie")
+    repo = ParticipantRepositoryImpl()
+    assert repo.get_token_state(who) == (ParticipantRole.PARTICIPANT, 0)
+
+    repo.bump_token_version(who)
+    repo.grant_staff("marie")
+
+    assert repo.get_token_state(who) == (ParticipantRole.ADMIN, 1)
+
+
+def test_token_state_of_an_unknown_participant_is_none():
+    assert ParticipantRepositoryImpl().get_token_state(uuid.uuid4()) is None
 
 
 def test_delete_removes_the_participant_the_account_and_everything_pointing_at_them():

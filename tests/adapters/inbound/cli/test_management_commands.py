@@ -37,6 +37,15 @@ def test_make_admin_sets_staff_on_the_matching_user():
     assert get_user_model().objects.get(username=str(who)).is_staff is True
 
 
+def test_demote_admin_takes_the_staff_flag_back():
+    who = make_person("marie")
+    call_command("make_admin", "marie")
+
+    call_command("demote_admin", "marie")
+
+    assert get_user_model().objects.get(username=str(who)).is_staff is False
+
+
 def test_make_admin_matches_the_pseudo_case_insensitively():
     who = make_person("marie")
 

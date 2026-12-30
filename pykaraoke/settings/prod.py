@@ -5,9 +5,19 @@ DEBUG is off, every transport-security setting is on. This is what
 regression here fails loudly before it ships.
 """
 
+from django.core.exceptions import ImproperlyConfigured
+
 from .base import *  # noqa: F403
 
 DEBUG = False
+
+# RFC 7518 section 3.2: an HS256 key must be at least 256 bits (32 bytes). A shorter key can be
+# guessed offline, and then anyone can sign a token with any role, admin included.
+if len(JWT_SIGNING_KEY.encode()) < 32:  # noqa: F405
+    raise ImproperlyConfigured(
+        "JWT_SIGNING_KEY must be at least 32 bytes. Generate one with: "
+        "python -c 'import secrets; print(secrets.token_urlsafe(32))'"
+    )
 
 SECURE_SSL_REDIRECT = True
 # Render's health probe calls over plain HTTP; a 301 there would mark the service down.

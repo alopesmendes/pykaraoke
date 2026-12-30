@@ -4,7 +4,7 @@ from datetime import datetime
 
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
-from django.db.models import Exists, OuterRef, Q, QuerySet
+from django.db.models import Exists, F, OuterRef, Q, QuerySet
 from django.db.models.functions import Lower
 
 from adapters.outbound.db.karaoke.mappers.participant_mapper import to_participant_entity
@@ -12,7 +12,7 @@ from adapters.outbound.db.karaoke.models.ban_model import BanModel
 from adapters.outbound.db.karaoke.models.participant_model import ParticipantModel
 from adapters.outbound.db.karaoke.models.participation_model import ParticipationModel
 from application.karaoke.ports.repositories.participant_repository import ParticipantRepository
-from domain.karaoke.entities.participant_entity import Participant
+from domain.karaoke.entities.participant_entity import Participant, ParticipantRole
 from domain.karaoke.entities.participation_entity import Intent, Placement
 from domain.karaoke.exceptions.participant_exceptions import PseudoTaken
 from domain.karaoke.rules.user_rules import UserStatusFilter
@@ -66,7 +66,32 @@ class ParticipantRepositoryImpl(ParticipantRepository):
         if person is None:
             return False
         get_user_model().objects.filter(username=str(person.id)).update(is_staff=True)
+        ParticipantModel.objects.filter(id=person.id).update(role=ParticipantRole.ADMIN.value)
         return True
+
+    def revoke_staff(self, pseudo: str) -> bool:
+        person = ParticipantModel.objects.filter(pseudo__iexact=pseudo).first()
+        if person is None:
+            return False
+        get_user_model().objects.filter(username=str(person.id)).update(is_staff=False)
+        ParticipantModel.objects.filter(id=person.id).update(role=ParticipantRole.PARTICIPANT.value)
+        return True
+
+    def bump_token_version(self, participant_id: uuid.UUID) -> None:
+        ParticipantModel.objects.filter(id=participant_id).update(
+            token_version=F("token_version") + 1
+        )
+
+    def get_token_state(self, participant_id: uuid.UUID) -> tuple[ParticipantRole, int] | None:
+        row = (
+            ParticipantModel.objects.filter(id=participant_id)
+            .values_list("role", "token_version")
+            .first()
+        )
+        if row is None:
+            return None
+        role, token_version = row
+        return ParticipantRole(role), token_version
 
     def list_page(
         self,

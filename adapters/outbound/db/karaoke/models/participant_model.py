@@ -3,7 +3,11 @@ import uuid
 from django.db import models
 from django.db.models.functions import Lower
 
-from domain.karaoke.entities.participant_entity import FULLNAME_MAX_LENGTH, PSEUDO_MAX_LENGTH
+from domain.karaoke.entities.participant_entity import (
+    FULLNAME_MAX_LENGTH,
+    PSEUDO_MAX_LENGTH,
+    ParticipantRole,
+)
 
 
 class ParticipantModel(models.Model):
@@ -12,6 +16,13 @@ class ParticipantModel(models.Model):
     pseudo = models.CharField(max_length=PSEUDO_MAX_LENGTH)
     created_at = models.DateTimeField()
     verified_at = models.DateTimeField(null=True, blank=True)
+    role = models.CharField(
+        max_length=16,
+        choices=[(role.value, role.name.title()) for role in ParticipantRole],
+        default=ParticipantRole.PARTICIPANT.value,
+    )
+    # Bumped when the role changes. A token carrying an older version is refused.
+    token_version = models.PositiveIntegerField(default=0)
 
     class Meta:
         constraints = [models.UniqueConstraint(Lower("pseudo"), name="unique_pseudo_ci")]

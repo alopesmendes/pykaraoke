@@ -4,7 +4,7 @@ from dataclasses import replace
 from datetime import datetime
 
 from application.karaoke.ports.repositories.participant_repository import ParticipantRepository
-from domain.karaoke.entities.participant_entity import Participant
+from domain.karaoke.entities.participant_entity import Participant, ParticipantRole
 from domain.karaoke.exceptions.participant_exceptions import PseudoTaken
 from domain.karaoke.rules.user_rules import UserStatusFilter, matches_status
 
@@ -17,6 +17,7 @@ class FakeParticipantRepository(ParticipantRepository):
         self.hashes: dict[str, str] = {}
         self.admins: set[str] = set()
         self.locked: list[uuid.UUID] = []
+        self.token_versions: dict[uuid.UUID, int] = {}
         self._participations = participations
         self._bans = bans
 
@@ -45,7 +46,25 @@ class FakeParticipantRepository(ParticipantRepository):
         if key not in self.participants:
             return False
         self.admins.add(key)
+        self.participants[key] = replace(self.participants[key], role=ParticipantRole.ADMIN)
         return True
+
+    def revoke_staff(self, pseudo: str) -> bool:
+        key = pseudo.lower()
+        if key not in self.participants:
+            return False
+        self.admins.discard(key)
+        self.participants[key] = replace(self.participants[key], role=ParticipantRole.PARTICIPANT)
+        return True
+
+    def bump_token_version(self, participant_id: uuid.UUID) -> None:
+        self.token_versions[participant_id] = self.token_versions.get(participant_id, 0) + 1
+
+    def get_token_state(self, participant_id: uuid.UUID) -> tuple[ParticipantRole, int] | None:
+        person = self.get_many([participant_id]).get(participant_id)
+        if person is None:
+            return None
+        return person.role, self.token_versions.get(participant_id, 0)
 
     def list_page(
         self,
