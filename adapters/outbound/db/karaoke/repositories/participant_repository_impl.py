@@ -14,6 +14,7 @@ from adapters.outbound.db.karaoke.models.participation_model import Participatio
 from application.karaoke.ports.repositories.participant_repository import ParticipantRepository
 from domain.karaoke.entities.participant_entity import Participant, ParticipantRole
 from domain.karaoke.entities.participation_entity import Intent, Placement
+from domain.karaoke.entities.reset_limit_state_entity import ResetLimitState
 from domain.karaoke.exceptions.participant_exceptions import PseudoTaken
 from domain.karaoke.rules.user_rules import UserStatusFilter
 
@@ -76,6 +77,13 @@ class ParticipantRepositoryImpl(ParticipantRepository):
         get_user_model().objects.filter(username=str(person.id)).update(is_staff=False)
         ParticipantModel.objects.filter(id=person.id).update(role=ParticipantRole.PARTICIPANT.value)
         return True
+
+    def save_reset_limit(self, participant_id: uuid.UUID, limit: ResetLimitState) -> None:
+        ParticipantModel.objects.filter(id=participant_id).update(
+            reset_last_requested_at=limit.last_requested_at,
+            reset_window_started_at=limit.window_started_at,
+            reset_window_count=limit.count,
+        )
 
     def bump_token_version(self, participant_id: uuid.UUID) -> None:
         ParticipantModel.objects.filter(id=participant_id).update(

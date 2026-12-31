@@ -4,6 +4,7 @@ from collections.abc import Iterable
 from datetime import datetime
 
 from domain.karaoke.entities.participant_entity import Participant, ParticipantRole
+from domain.karaoke.entities.reset_limit_state_entity import ResetLimitState
 from domain.karaoke.rules.user_rules import UserStatusFilter
 
 
@@ -39,6 +40,10 @@ class ParticipantRepository(ABC):
 
         Return False if no participant has this pseudo.
         """
+
+    @abstractmethod
+    def save_reset_limit(self, participant_id: uuid.UUID, limit: ResetLimitState) -> None:
+        """Store the account's reset counter. It holds no contact data."""
 
     @abstractmethod
     def bump_token_version(self, participant_id: uuid.UUID) -> None:

@@ -36,6 +36,7 @@ def test_request_table_holds_the_typed_email_and_nothing_else_personal():
         "participant",
         "pseudo",
         "email",
+        "language",
         "created_at",
     }
 

@@ -7,6 +7,9 @@ from tests.fakes.repositories.fake_duet_request_repository import FakeDuetReques
 from tests.fakes.repositories.fake_event_repository import FakeEventRepository
 from tests.fakes.repositories.fake_participant_repository import FakeParticipantRepository
 from tests.fakes.repositories.fake_participation_repository import FakeParticipationRepository
+from tests.fakes.repositories.fake_password_reset_request_repository import (
+    FakePasswordResetRequestRepository,
+)
 from tests.fakes.repositories.fake_song_repository import FakeSongRepository
 from tests.fakes.repositories.fake_verification_code_repository import (
     FakeVerificationCodeRepository,
@@ -48,6 +51,11 @@ def participants(participations, bans):
 @pytest.fixture
 def codes(participants):
     return FakeVerificationCodeRepository(participants)
+
+
+@pytest.fixture
+def reset_requests():
+    return FakePasswordResetRequestRepository()
 
 
 @pytest.fixture
