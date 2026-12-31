@@ -25,3 +25,14 @@ class ResetTooSoon(KaraokeError):
 
 class ResetLimitReached(KaraokeError):
     """Too many reset links for this account in the last 24 hours."""
+
+
+class ResetRequestNotFound(KaraokeError):
+    """The admin accepts or refuses a request that is not pending any more."""
+
+
+class ResetLinkNotSent(KaraokeError):
+    """The email provider did not take the reset link. The request is kept for a retry.
+
+    The message never holds the address or the link.
+    """

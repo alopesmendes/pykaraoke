@@ -1,3 +1,5 @@
+import hashlib
+import secrets
 from datetime import datetime, timedelta
 
 from domain.karaoke.entities.password_reset_token_entity import PasswordResetToken
@@ -12,6 +14,16 @@ RESET_LIFETIME = timedelta(minutes=30)
 RESET_WAIT = timedelta(seconds=60)
 RESET_WINDOW = timedelta(hours=24)
 RESETS_PER_WINDOW = 5
+
+
+def new_reset_token() -> str:
+    """The secret in the link. Only its hash is ever stored."""
+    return secrets.token_urlsafe(32)
+
+
+def hash_reset_token(token_value: str) -> str:
+    # A plain SHA-256 is enough for a long random token. A password hasher is for short secrets.
+    return hashlib.sha256(token_value.encode()).hexdigest()
 
 
 def normalise_email(raw: str) -> str:

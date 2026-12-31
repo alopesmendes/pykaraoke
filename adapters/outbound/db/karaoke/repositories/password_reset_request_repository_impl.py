@@ -1,3 +1,5 @@
+import uuid
+
 from adapters.outbound.db.karaoke.mappers.password_reset_request_mapper import (
     to_password_reset_request_entity,
 )
@@ -23,6 +25,15 @@ class PasswordResetRequestRepositoryImpl(PasswordResetRequestRepository):
             },
         )
 
+    def get_pending(self, participant_id: uuid.UUID) -> PasswordResetRequest | None:
+        row = PasswordResetRequestModel.objects.filter(participant_id=participant_id).first()
+        if row is None:
+            return None
+        return to_password_reset_request_entity(row)
+
     def list_pending(self) -> list[PasswordResetRequest]:
         rows = PasswordResetRequestModel.objects.order_by("created_at")
         return [to_password_reset_request_entity(row) for row in rows]
+
+    def delete(self, participant_id: uuid.UUID) -> None:
+        PasswordResetRequestModel.objects.filter(participant_id=participant_id).delete()

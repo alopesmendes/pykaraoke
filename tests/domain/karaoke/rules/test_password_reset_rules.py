@@ -16,12 +16,38 @@ from domain.karaoke.rules.password_reset_rules import (
     RESET_WINDOW,
     RESETS_PER_WINDOW,
     check_can_request_reset,
+    hash_reset_token,
     is_reset_expired,
+    new_reset_token,
     normalise_email,
     record_reset_request,
 )
 
 START = datetime(2027, 1, 1, 12, 0, tzinfo=UTC)
+
+
+def test_new_reset_token_is_long_and_url_safe():
+    token_value = new_reset_token()
+
+    assert len(token_value) >= 43
+    assert set(token_value) <= set(
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+    )
+
+
+def test_two_new_reset_tokens_differ():
+    assert new_reset_token() != new_reset_token()
+
+
+def test_token_hash_is_a_64_character_hex_digest_that_is_not_the_token():
+    token_value = new_reset_token()
+
+    digest = hash_reset_token(token_value)
+
+    assert len(digest) == 64
+    assert set(digest) <= set("0123456789abcdef")
+    assert digest != token_value
+    assert digest == hash_reset_token(token_value)
 
 
 def token(created_at: datetime) -> PasswordResetToken:

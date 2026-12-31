@@ -81,3 +81,31 @@ def test_pending_requests_are_listed_oldest_first_as_entities():
 
 def test_nothing_is_listed_when_no_request_is_pending():
     assert PasswordResetRequestRepositoryImpl().list_pending() == []
+
+
+def test_get_pending_returns_the_account_request_as_an_entity():
+    person = add_person()
+    repo = PasswordResetRequestRepositoryImpl()
+    repo.replace_pending(request_for(person, language="ja"))
+
+    assert repo.get_pending(person.id) == request_for(person, language="ja")
+
+
+def test_get_pending_is_none_for_an_account_with_no_request():
+    assert PasswordResetRequestRepositoryImpl().get_pending(uuid.uuid4()) is None
+
+
+def test_delete_removes_only_that_accounts_request():
+    repo = PasswordResetRequestRepositoryImpl()
+    marie, paul = add_person("marie"), add_person("paul")
+    repo.replace_pending(request_for(marie))
+    repo.replace_pending(request_for(paul, email="paul@example.com"))
+
+    repo.delete(marie.id)
+
+    assert repo.get_pending(marie.id) is None
+    assert repo.get_pending(paul.id) is not None
+
+
+def test_delete_of_an_account_with_no_request_does_nothing():
+    PasswordResetRequestRepositoryImpl().delete(uuid.uuid4())
