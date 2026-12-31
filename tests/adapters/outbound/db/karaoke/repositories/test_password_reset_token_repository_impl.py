@@ -57,3 +57,29 @@ def test_links_of_other_accounts_are_kept():
 
     assert PasswordResetTokenModel.objects.filter(participant=paul).count() == 1
     assert PasswordResetTokenModel.objects.filter(participant=marie).count() == 1
+
+
+def test_get_by_hash_returns_the_link_as_an_entity():
+    person = add_person()
+    repo = PasswordResetTokenRepositoryImpl()
+    repo.replace_for_participant(link_for(person, "f" * 64))
+
+    found = repo.get_by_hash("f" * 64)
+
+    assert found == link_for(person, "f" * 64)
+
+
+def test_get_by_hash_is_none_for_an_unknown_hash():
+    assert PasswordResetTokenRepositoryImpl().get_by_hash("0" * 64) is None
+
+
+def test_delete_for_participant_removes_that_accounts_links_only():
+    marie, paul = add_person("marie"), add_person("paul")
+    repo = PasswordResetTokenRepositoryImpl()
+    repo.replace_for_participant(link_for(marie, "1" * 64))
+    repo.replace_for_participant(link_for(paul, "2" * 64))
+
+    repo.delete_for_participant(marie.id)
+
+    assert repo.get_by_hash("1" * 64) is None
+    assert repo.get_by_hash("2" * 64) is not None

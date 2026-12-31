@@ -46,6 +46,10 @@ class ParticipantRepository(ABC):
         """Store the account's reset counter. It holds no contact data."""
 
     @abstractmethod
+    def set_password_hash(self, participant_id: uuid.UUID, password_hash: str) -> None:
+        """Replace the account's stored password hash."""
+
+    @abstractmethod
     def bump_token_version(self, participant_id: uuid.UUID) -> None:
         """Raise the token version by one, so every token issued before is refused."""
 

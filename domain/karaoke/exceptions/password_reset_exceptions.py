@@ -27,6 +27,10 @@ class ResetLimitReached(KaraokeError):
     """Too many reset links for this account in the last 24 hours."""
 
 
+class InvalidResetLink(KaraokeError):
+    """The link is unknown, already used, or expired. The same answer for all three."""
+
+
 class ResetRequestNotFound(KaraokeError):
     """The admin accepts or refuses a request that is not pending any more."""
 

@@ -58,6 +58,12 @@ class FakeParticipantRepository(ParticipantRepository):
         self.participants[key] = replace(self.participants[key], role=ParticipantRole.PARTICIPANT)
         return True
 
+    def set_password_hash(self, participant_id: uuid.UUID, password_hash: str) -> None:
+        for key, person in self.participants.items():
+            if person.id == participant_id:
+                self.hashes[key] = password_hash
+                return
+
     def save_reset_limit(self, participant_id: uuid.UUID, limit: ResetLimitState) -> None:
         for key, person in self.participants.items():
             if person.id == participant_id:

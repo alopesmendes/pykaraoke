@@ -78,6 +78,10 @@ class ParticipantRepositoryImpl(ParticipantRepository):
         ParticipantModel.objects.filter(id=person.id).update(role=ParticipantRole.PARTICIPANT.value)
         return True
 
+    def set_password_hash(self, participant_id: uuid.UUID, password_hash: str) -> None:
+        # The password lives on the auth user, as at sign-up.
+        get_user_model().objects.filter(username=str(participant_id)).update(password=password_hash)
+
     def save_reset_limit(self, participant_id: uuid.UUID, limit: ResetLimitState) -> None:
         ParticipantModel.objects.filter(id=participant_id).update(
             reset_last_requested_at=limit.last_requested_at,

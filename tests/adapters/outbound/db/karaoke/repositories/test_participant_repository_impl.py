@@ -373,3 +373,13 @@ def test_a_new_participant_has_an_empty_reset_limit():
     repo.add_with_password(participant, "a" * 64)
 
     assert repo.get_many([participant.id])[participant.id].reset_limit == ResetLimitState()
+
+
+def test_set_password_hash_replaces_the_stored_hash():
+    repo = ParticipantRepositoryImpl()
+    participant = make_participant("Marie")
+    repo.add_with_password(participant, "a" * 64)
+
+    repo.set_password_hash(participant.id, "b" * 64)
+
+    assert repo.find_by_pseudo("Marie")[1] == "b" * 64
