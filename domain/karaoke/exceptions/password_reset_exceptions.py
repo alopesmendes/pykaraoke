@@ -35,6 +35,10 @@ class ResetRequestNotFound(KaraokeError):
     """The admin accepts or refuses a request that is not pending any more."""
 
 
+class ResetLinkUnavailable(KaraokeError):
+    """Reset emails are off: no Brevo key is set and DEBUG is off. Nothing was sent."""
+
+
 class ResetLinkNotSent(KaraokeError):
     """The email provider did not take the reset link. The request is kept for a retry.
 
