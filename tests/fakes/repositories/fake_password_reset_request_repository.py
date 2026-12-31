@@ -13,6 +13,9 @@ class FakePasswordResetRequestRepository(PasswordResetRequestRepository):
     def replace_pending(self, request: PasswordResetRequest) -> None:
         self._pending[request.participant_id] = request
 
+    def list_pending(self) -> list[PasswordResetRequest]:
+        return sorted(self._pending.values(), key=lambda request: request.created_at)
+
     def pending_for(self, participant_id: uuid.UUID) -> PasswordResetRequest | None:
         """Test helper: not on the port. Returns the account's pending request, if any."""
         return self._pending.get(participant_id)

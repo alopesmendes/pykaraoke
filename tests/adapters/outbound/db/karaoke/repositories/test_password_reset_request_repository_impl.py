@@ -64,3 +64,20 @@ def test_requests_of_two_accounts_do_not_replace_each_other():
     repo.replace_pending(request_for(paul, email="paul@example.com"))
 
     assert PasswordResetRequestModel.objects.count() == 2
+
+
+def test_pending_requests_are_listed_oldest_first_as_entities():
+    repo = PasswordResetRequestRepositoryImpl()
+    marie, paul = add_person("marie"), add_person("paul")
+    later = datetime(2027, 1, 1, 12, 5, tzinfo=UTC)
+    repo.replace_pending(request_for(paul, email="paul@example.com", created_at=later))
+    repo.replace_pending(request_for(marie, language="ja"))
+
+    listed = repo.list_pending()
+
+    assert [entity.pseudo for entity in listed] == ["marie", "paul"]
+    assert listed[0] == request_for(marie, language="ja")
+
+
+def test_nothing_is_listed_when_no_request_is_pending():
+    assert PasswordResetRequestRepositoryImpl().list_pending() == []

@@ -1,3 +1,6 @@
+from adapters.outbound.db.karaoke.mappers.password_reset_request_mapper import (
+    to_password_reset_request_entity,
+)
 from adapters.outbound.db.karaoke.models.password_reset_request_model import (
     PasswordResetRequestModel,
 )
@@ -19,3 +22,7 @@ class PasswordResetRequestRepositoryImpl(PasswordResetRequestRepository):
                 "created_at": request.created_at,
             },
         )
+
+    def list_pending(self) -> list[PasswordResetRequest]:
+        rows = PasswordResetRequestModel.objects.order_by("created_at")
+        return [to_password_reset_request_entity(row) for row in rows]
