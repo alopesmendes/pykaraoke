@@ -13,6 +13,12 @@ from adapters.outbound.db.karaoke.repositories.participant_repository_impl impor
 from adapters.outbound.db.karaoke.repositories.participation_repository_impl import (
     ParticipationRepositoryImpl,
 )
+from adapters.outbound.db.karaoke.repositories.password_reset_request_repository_impl import (
+    PasswordResetRequestRepositoryImpl,
+)
+from adapters.outbound.db.karaoke.repositories.password_reset_token_repository_impl import (
+    PasswordResetTokenRepositoryImpl,
+)
 from adapters.outbound.db.karaoke.repositories.song_repository_impl import SongRepositoryImpl
 from adapters.outbound.db.karaoke.repositories.verification_code_repository_impl import (
     VerificationCodeRepositoryImpl,
@@ -33,6 +39,12 @@ from application.karaoke.ports.repositories.duet_request_repository import DuetR
 from application.karaoke.ports.repositories.event_repository import EventRepository
 from application.karaoke.ports.repositories.participant_repository import ParticipantRepository
 from application.karaoke.ports.repositories.participation_repository import ParticipationRepository
+from application.karaoke.ports.repositories.password_reset_request_repository import (
+    PasswordResetRequestRepository,
+)
+from application.karaoke.ports.repositories.password_reset_token_repository import (
+    PasswordResetTokenRepository,
+)
 from application.karaoke.ports.repositories.song_repository import SongRepository
 from application.karaoke.ports.repositories.verification_code_repository import (
     VerificationCodeRepository,
@@ -76,6 +88,14 @@ def password_hasher() -> PasswordHasher:
 
 def token_issuer() -> TokenIssuer:
     return TokenIssuerImpl()
+
+
+def password_reset_request_repository() -> PasswordResetRequestRepository:
+    return PasswordResetRequestRepositoryImpl()
+
+
+def password_reset_token_repository() -> PasswordResetTokenRepository:
+    return PasswordResetTokenRepositoryImpl()
 
 
 def song_metadata_gateway() -> SongMetadataGateway:

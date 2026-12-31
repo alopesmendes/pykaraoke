@@ -8,6 +8,7 @@ from adapters.inbound.api.karaoke.views import (
     event_views,
     participant_views,
     participation_views,
+    password_reset_views,
     song_views,
     token_views,
     user_views,
@@ -17,6 +18,17 @@ from adapters.inbound.api.karaoke.views import (
 urlpatterns = [
     path("sign-up/", account_views.SignUpView.as_view(), name="auth-sign-up"),
     path("sign-in/", account_views.SignInView.as_view(), name="auth-sign-in"),
+    # Password reset: open to everyone, answers the same whatever the account state
+    path(
+        "password-reset/",
+        password_reset_views.PasswordResetRequestView.as_view(),
+        name="auth-password-reset",
+    ),
+    path(
+        "password-reset/confirm/",
+        password_reset_views.PasswordResetConfirmView.as_view(),
+        name="auth-password-reset-confirm",
+    ),
     # Access tokens last 10 minutes. The refresh token rotates: each one works once.
     path(
         "api/token/refresh/",
@@ -105,6 +117,22 @@ urlpatterns = [
         "api/admin/dashboard/",
         dashboard_views.AdminDashboardView.as_view(),
         name="karaoke-admin-dashboard",
+    ),
+    # Admin routes for the reset requests: 404 to everyone who is not staff
+    path(
+        "api/admin/password-reset-requests/",
+        password_reset_views.AdminPasswordResetRequestsView.as_view(),
+        name="karaoke-admin-password-resets",
+    ),
+    path(
+        "api/admin/password-reset-requests/<uuid:participant_id>/accept/",
+        password_reset_views.AdminPasswordResetAcceptView.as_view(),
+        name="karaoke-admin-password-reset-accept",
+    ),
+    path(
+        "api/admin/password-reset-requests/<uuid:participant_id>/refuse/",
+        password_reset_views.AdminPasswordResetRefuseView.as_view(),
+        name="karaoke-admin-password-reset-refuse",
     ),
     path(
         "api/admin/participants/",

@@ -44,6 +44,10 @@ CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
 # Empty means no cross-origin calls. dev.py sets the local frontend as the default.
 CORS_ALLOWED_ORIGINS = env.list("CORS_ALLOWED_ORIGINS", default=[])
 
+# The page where the reset link leads, e.g. https://pykaraoke-dev.onrender.com/reset-password.html.
+# The token goes after the # so it never reaches the server. Blank: the link is not usable.
+PASSWORD_RESET_PAGE_URL = env("PASSWORD_RESET_PAGE_URL", default="")
+
 # The OpenAPI schema and Swagger UI list every endpoint. Off unless the environment
 # turns them on; dev.py turns them on by default.
 ENABLE_API_DOCS = env.bool("ENABLE_API_DOCS", default=False)
