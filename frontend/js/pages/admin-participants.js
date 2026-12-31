@@ -107,8 +107,25 @@ function showPendingView(pending) {
   }
 }
 
+// The notice above the filters: how many reset requests wait, and a button to open them. It stays hidden when
+// none wait, and while the pending view is open. It is optional, so a failed count just leaves it hidden.
+async function updateResetNotice() {
+  const notice = document.getElementById('reset-notice');
+  notice.hidden = true;
+  if (statusSelect.value === PENDING) return;
+  try {
+    const requests = await api('/api/admin/password-reset-requests/');
+    if (requests.length === 0) return;
+    document.getElementById('reset-notice-text').textContent = t('admin.resetNotice', { count: requests.length });
+    notice.hidden = false;
+  } catch {
+    // The table reports an outage itself.
+  }
+}
+
 async function load() {
   showMessage(error, '');
+  updateResetNotice();
   const pending = statusSelect.value === PENDING;
   showPendingView(pending);
   if (pending) return pendingView.load();
@@ -191,6 +208,11 @@ for (const select of [statusSelect, eventSelect]) {
 }
 document.getElementById('prev').addEventListener('click', () => {
   page -= 1;
+  load();
+});
+document.getElementById('reset-notice-open').addEventListener('click', () => {
+  statusSelect.value = PENDING;
+  page = 1;
   load();
 });
 document.getElementById('next').addEventListener('click', () => {

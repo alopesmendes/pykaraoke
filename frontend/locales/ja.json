@@ -292,6 +292,8 @@
   "admin.resetGone": "この申請はすでに処理されています。",
   "admin.resetLinkNotSent": "リンクを送信できませんでした。しばらくしてから再度お試しください。",
   "admin.resetUnavailable": "このサイトではパスワード再設定メールが無効になっています。",
+  "admin.resetNotice": "保留中のパスワード再設定の申請が {count} 件あります。",
+  "admin.resetNoticeOpen": "申請を表示",
   "error.offline": "オフラインです。ネットワーク接続を確認してください。",
   "error.unavailable": "サービスが一時的に利用できません。しばらくしてから再試行してください。",
   "notice.waking": "サーバーを起動しています。しばらくお待ちください…",

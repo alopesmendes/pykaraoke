@@ -292,6 +292,8 @@
   "admin.resetGone": "Cette demande n'existe plus.",
   "admin.resetLinkNotSent": "Le lien n'a pas pu être envoyé. Réessayez dans un instant.",
   "admin.resetUnavailable": "Les emails de réinitialisation sont désactivés sur ce site.",
+  "admin.resetNotice": "{count} demande(s) de mot de passe en attente.",
+  "admin.resetNoticeOpen": "Voir les demandes",
   "error.offline": "Pas de connexion. Vérifiez votre réseau.",
   "error.unavailable": "Le service est momentanément indisponible. Réessayez dans un instant.",
   "notice.waking": "Le serveur se réveille, patientez…",
