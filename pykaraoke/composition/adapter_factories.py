@@ -136,6 +136,9 @@ def password_reset_link_sender() -> PasswordResetLinkSender:
     With keys, Brevo. With DEBUG on and no keys, the Django mail backend. Otherwise off: production
     never falls back to the console, which would write the link and the address to the logs.
     """
+    if not settings.FRONTEND_ORIGIN:
+        # Without the page a link would point nowhere, so nothing goes out.
+        return OffResetLinkSenderImpl()
     if _email_configured():
         return BrevoResetLinkSenderImpl(
             api_key=settings.BREVO_API_KEY, sender_email=settings.EMAIL_FROM

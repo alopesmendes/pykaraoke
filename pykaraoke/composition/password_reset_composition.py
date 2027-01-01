@@ -64,7 +64,7 @@ def accept_password_reset(command: AcceptPasswordResetCommand) -> None:
         password_reset_request_repository(),
         password_reset_token_repository(),
         password_reset_link_sender(),
-        settings.PASSWORD_RESET_PAGE_URL,
+        f"{settings.FRONTEND_ORIGIN.rstrip('/')}/reset-password.html",
     ).execute(command)
 
 

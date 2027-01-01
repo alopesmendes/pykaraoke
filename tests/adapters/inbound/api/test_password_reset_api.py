@@ -18,7 +18,8 @@ pytestmark = pytest.mark.django_db
 
 ADDRESS = "marie@example.com"
 NEW_PASSWORD = "Nouveau-mot-de-passe-2"
-PAGE = "https://karaoke.example/reset-password.html"
+ORIGIN = "https://karaoke.example"
+PAGE = f"{ORIGIN}/reset-password.html"
 
 
 class SecureAPIClient(APIClient):
@@ -32,7 +33,7 @@ class SecureAPIClient(APIClient):
 @pytest.fixture(autouse=True)
 def email_on(settings):
     settings.DEBUG = True
-    settings.PASSWORD_RESET_PAGE_URL = PAGE
+    settings.FRONTEND_ORIGIN = ORIGIN
 
 
 def sign_up(pseudo: str) -> dict:

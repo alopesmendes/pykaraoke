@@ -83,19 +83,32 @@ def test_in_production_with_no_keys_the_reset_link_is_off_and_never_the_console(
     assert isinstance(sender, OffResetLinkSenderImpl)
 
 
-@pytest.mark.usefixtures("email_keys")
+@pytest.mark.usefixtures("email_keys", "reset_page")
 def test_in_production_email_keys_send_the_reset_link_through_brevo():
     assert isinstance(password_reset_link_sender(), BrevoResetLinkSenderImpl)
 
 
+@pytest.mark.usefixtures("reset_page")
 def test_with_debug_on_the_reset_link_goes_to_django_mail(settings):
     settings.DEBUG = True
 
     assert isinstance(password_reset_link_sender(), ConsoleResetLinkSenderImpl)
 
 
-@pytest.mark.usefixtures("email_keys")
+@pytest.mark.usefixtures("email_keys", "reset_page")
 def test_with_debug_on_and_keys_the_reset_link_still_goes_through_brevo(settings):
     settings.DEBUG = True
 
     assert isinstance(password_reset_link_sender(), BrevoResetLinkSenderImpl)
+
+
+@pytest.fixture
+def reset_page(settings):
+    settings.FRONTEND_ORIGIN = "https://karaoke.example"
+
+
+@pytest.mark.usefixtures("email_keys", "reset_page")
+def test_without_a_reset_page_the_reset_link_is_off_even_with_keys(settings):
+    settings.FRONTEND_ORIGIN = ""
+
+    assert isinstance(password_reset_link_sender(), OffResetLinkSenderImpl)
