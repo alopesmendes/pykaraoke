@@ -341,3 +341,83 @@ def test_a_guest_and_another_singer_duet_a_song():
     assert ana.get(inbox).status_code == 200
     # The inbox lists the song owners' requests: a guest with no song of their own is refused.
     assert guest.get(inbox).status_code == 403
+
+
+SYNC_TOKEN = "sync-token-for-tests-0123456789abcdef"
+SYNC_ROW = {
+    "pseudo": "sakura",
+    "fullname": "Sakura Tanaka",
+    "status": "Confirmé",
+    "invites": "0",
+    "response_id": "R1",
+}
+
+
+@pytest.fixture
+def sync_token(settings):
+    settings.KARAOKE_SYNC_TOKEN = SYNC_TOKEN
+    return SYNC_TOKEN
+
+
+def sync_client(token: str = SYNC_TOKEN) -> SecureAPIClient:
+    client = SecureAPIClient()
+    client.credentials(HTTP_X_SYNC_TOKEN=token)
+    return client
+
+
+def push_rows(client, event_date: str, rows: list[dict]):
+    return client.post(
+        reverse("karaoke-admin-guests-import"),
+        {"event_date": event_date, "rows": rows},
+        format="json",
+    )
+
+
+def test_import_guests_accepts_a_valid_sync_token(sync_token):
+    response = push_rows(sync_client(), evening(30), [SYNC_ROW])
+
+    assert response.status_code == 200
+    assert response.json()["created"] == 1
+
+
+def test_import_guests_rejects_a_wrong_sync_token(sync_token):
+    response = push_rows(sync_client("not-the-token"), evening(30), [SYNC_ROW])
+
+    assert response.status_code == 404
+
+
+def test_import_is_refused_when_no_sync_token_is_configured(settings):
+    settings.KARAOKE_SYNC_TOKEN = ""
+
+    # A blank header must not match a blank setting: without a configured token, nothing gets in.
+    assert push_rows(sync_client(""), evening(30), [SYNC_ROW]).status_code == 404
+    assert push_rows(sync_client(SYNC_TOKEN), evening(30), [SYNC_ROW]).status_code == 404
+
+
+def test_sync_token_is_refused_on_other_admin_endpoints(sync_token):
+    client = sync_client()
+
+    assert client.get(reverse("karaoke-admin-dashboard")).status_code == 404
+    assert client.get(reverse("karaoke-admin-events")).status_code == 404
+
+
+def test_import_guests_changes_nothing_when_the_same_json_rows_are_sent_twice(sync_token):
+    client = sync_client()
+    linked = evening(30)
+    first = push_rows(client, linked, [SYNC_ROW])
+    second = push_rows(client, linked, [SYNC_ROW])
+
+    assert first.json()["created"] == 1
+    second_report = second.json()
+    assert second_report["created"] == 0
+    assert second_report["updated"] == 0
+    assert second_report["errors"] == []
+
+    admin = admin_client()
+    event_id = next(
+        event["id"]
+        for event in admin.get(reverse("karaoke-admin-events")).json()
+        if event["starts_at"][:10] == linked
+    )
+    roster = admin.get(reverse("karaoke-admin-roster", args=[event_id])).json()["rows"]
+    assert [row["pseudo"] for row in roster] == ["sakura"]

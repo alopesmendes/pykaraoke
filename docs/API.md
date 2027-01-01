@@ -251,7 +251,7 @@ the platform's cron (not yet set up).
 | `karaoke-admin-user`     | `/api/admin/participants/<participant_id>/`                | GET     | `AdminUserView`      | none                                                                            | 200 the user and their events                            | 404 unknown user, 401 non-admin              |
 | `karaoke-admin-user`     | `/api/admin/participants/<participant_id>/`                | DELETE  | `AdminUserView`      | none                                                                            | 204, the user is deleted for good                        | 404 unknown user, 401 non-admin, 409 own account or an admin |
 | `karaoke-admin-dashboard`| `/api/admin/dashboard/`                                    | GET     | `AdminDashboardView` | none                                                                            | 200 the counts (see below)                               | 401 non-admin; 404 anonymous or bad token    |
-| `karaoke-admin-guests-import` | `/api/admin/guests/import/`                           | POST    | `GuestImportView`    | multipart: `event_date` (`YYYY-MM-DD`) and `file` (a `.csv` export of the sheet, at most 1 MB) | 200 `created`, `updated`, `skipped`, `errors` (a `line` and a `code` per bad row) | 400 `invalid_csv` or a bad file or date, 401 non-admin, 404 anonymous or bad token |
+| `karaoke-admin-guests-import` | `/api/admin/guests/import/`                           | POST    | `GuestImportView`    | multipart: `event_date` (`YYYY-MM-DD`) and `file` (a `.csv` export of the sheet, at most 1 MB) | 200 `created`, `updated`, `skipped`, `errors` (a `line` and a `code` per bad row) | 400 `invalid_csv` or a bad file or date, 401 non-admin, 404 anonymous, bad token or bad sync token |
 
 - The sheet import (#75) reads the columns `Pseudo`, `Nom & Prénom`, `Statut`, `Invités` and
   `ID Réponse` from the CSV export, which may have a title, a summary and one table per section
@@ -265,6 +265,10 @@ the platform's cron (not yet set up).
 - The same route also takes JSON (`Content-Type: application/json`): `event_date` and a `rows` list of
   `pseudo`, `fullname`, `status`, `invites` and `response_id`, all text. The sheet's script posts this
   form. Each row is checked the same way as a CSV row, and `line` in `errors` is its position from 1.
+- The sheet's script pushes the same JSON body with the header `X-Sync-Token: <KARAOKE_SYNC_TOKEN>`
+  instead of an admin JWT (#87). The token opens this route only: every other admin route still
+  answers 404 to it. A wrong token, or no `KARAOKE_SYNC_TOKEN` configured, answers 404, so the route
+  does not show that it exists. The script pushes one date per call, and never a date already past.
 - A `Confirmé` row takes a seat when one is left. If the event has no seat for the row (its guests included), it goes
   to the waiting list, as `En attente` does. A re-import keeps a seat the guest already holds. An `En attente` row
   is placed by the deadline, as for any sign-up.

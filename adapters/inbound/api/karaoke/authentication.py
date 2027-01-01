@@ -1,7 +1,10 @@
+import hmac
 import uuid
 
+from django.conf import settings
 from django.http import Http404
 from drf_spectacular.extensions import OpenApiAuthenticationExtension
+from rest_framework.authentication import BaseAuthentication
 from rest_framework.request import Request
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework_simplejwt.exceptions import AuthenticationFailed
@@ -55,6 +58,33 @@ class AdminJWTAuthentication(JWTAuthentication):
             raise AuthenticationFailed("Admin role required.")
         refuse_out_of_date_token(user.username, token)
         return result
+
+
+SYNC_HEADER = "X-Sync-Token"
+
+
+class SyncClient:
+    """The sheet's script. It is not a participant: no account, no role, no token to revoke."""
+
+    is_authenticated = True
+    is_staff = False
+
+
+class SyncTokenAuthentication(BaseAuthentication):
+    """The sheet's script, by the shared sync token in the `X-Sync-Token` header.
+
+    A wrong token, or no configured token, answers 404 like a bad JWT does, so the route does not
+    show that it exists. Only the routes that name this class accept it.
+    """
+
+    def authenticate(self, request: Request):
+        provided = request.headers.get(SYNC_HEADER)
+        if provided is None:
+            return None
+        configured = settings.KARAOKE_SYNC_TOKEN
+        if not configured or not hmac.compare_digest(provided.encode(), configured.encode()):
+            raise Http404
+        return SyncClient(), None
 
 
 class ParticipantJWTAuthentication(JWTAuthentication):
