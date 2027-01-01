@@ -11,6 +11,9 @@ class EventRepositoryImpl(EventRepository):
     def delete(self, event_id: uuid.UUID) -> None:
         EventModel.objects.filter(id=event_id).delete()
 
+    def update_capacity(self, event_id: uuid.UUID, capacity: int) -> None:
+        EventModel.objects.filter(id=event_id).update(capacity=capacity)
+
     def lock(self, event_id: uuid.UUID) -> None:
         # Evaluated to force the row lock. Needs the surrounding transaction.atomic().
         list(EventModel.objects.select_for_update().filter(id=event_id))

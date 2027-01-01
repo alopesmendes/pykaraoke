@@ -1,5 +1,5 @@
-// Admin: who is in one event, their placement (accepted, waiting or refused), and a ban for this event.
-import { api } from '../api.js';
+// Admin: who is in one event, their placement (accepted, waiting or refused), a ban for this event, and its capacity.
+import { api, ApiError } from '../api.js';
 import { boot } from '../ui/layout.js';
 import { refuseNonStaff, adminErrorMessage, showMessage, toast, showOutagePanel } from '../ui/feedback.js';
 import { actionButton, el, queryParam, statusChip } from '../ui/dom.js';
@@ -16,9 +16,11 @@ let roster = { rows: [] };
 let placementFilter = '';
 let searchText = '';
 
-function cell(content, className) {
+// `label` names the cell on narrow screens, where the table becomes a stack of cards (roster.html).
+function cell(content, className, label) {
   const td = document.createElement('td');
   if (className) td.className = className;
+  if (label) td.dataset.label = label;
   if (content instanceof Node) td.append(content);
   else td.textContent = content;
   return td;
@@ -66,12 +68,12 @@ function row(entry) {
   const tr = document.createElement('tr');
   tr.append(
     cell(el('span', 'roster-pseudo', entry.pseudo, roleBadge(entry.role))),
-    cell(entry.fullname),
-    cell(intentChip(entry.intent)),
-    cell(String(entry.invites), 'counter col-end'),
-    cell(placementSelect(entry)),
-    cell(formatDate(entry.signed_up_at), 'roster-date'),
-    cell(actions(entry)),
+    cell(entry.fullname, '', t('field.fullname')),
+    cell(intentChip(entry.intent), '', t('event.intent')),
+    cell(String(entry.invites), 'counter col-end', t('admin.invites')),
+    cell(placementSelect(entry), '', t('admin.placement')),
+    cell(formatDate(entry.signed_up_at), 'roster-date', t('admin.signedUp')),
+    cell(actions(entry), '', t('admin.actions')),
   );
   return tr;
 }
@@ -93,6 +95,7 @@ function render() {
 function renderSeats() {
   const { seats_taken: taken, capacity } = roster;
   document.getElementById('seats').textContent = t('admin.seatsText', { taken, capacity });
+  document.getElementById('capacity').value = String(capacity);
   const progress = document.getElementById('seats-progress');
   const percent = capacity ? Math.min(100, Math.round((taken / capacity) * 100)) : 0;
   progress.setAttribute('aria-valuemax', String(capacity));
@@ -128,6 +131,26 @@ async function ban(entry) {
   await load();
 }
 
+// The API refuses a capacity below the seats taken (409), and then the old capacity stays.
+async function saveCapacity(event) {
+  event.preventDefault();
+  showMessage(error, '');
+  const capacity = Number(document.getElementById('capacity').value);
+  try {
+    await api(`/api/admin/events/${encodeURIComponent(eventId)}/`, { method: 'PATCH', body: { capacity } });
+    toast(t('admin.capacitySaved'));
+  } catch (err) {
+    if (err instanceof ApiError && err.code === 'event_started') {
+      showMessage(error, t('admin.capacityEventStarted'));
+    } else if (err instanceof ApiError && err.status === 409) {
+      showMessage(error, t('admin.capacityBelowSeats', { taken: roster.seats_taken }));
+    } else {
+      showMessage(error, adminErrorMessage(err));
+    }
+  }
+  await load();
+}
+
 async function load() {
   roster = await api(`${base}/`);
   renderSeats();
@@ -149,16 +172,23 @@ function bindFilters() {
   });
 }
 
+// Not signed in as staff, or the event is unknown: "Page introuvable". Anything else: the load error.
+function loadErrorMessage(err) {
+  if (err instanceof ApiError && [401, 403, 404].includes(err.status)) return adminErrorMessage(err);
+  return t('admin.rosterLoadError');
+}
+
 const profile = await boot();
 if (profile && !refuseNonStaff(profile)) {
   if (!eventId) {
     showMessage(error, t('error.notFound'));
   } else {
     bindFilters();
+    document.getElementById('capacity-form').addEventListener('submit', saveCapacity);
     try {
       await load();
     } catch (err) {
-      if (!showOutagePanel(err, load)) showMessage(error, adminErrorMessage(err));
+      if (!showOutagePanel(err, load)) showMessage(error, loadErrorMessage(err));
     }
   }
 }

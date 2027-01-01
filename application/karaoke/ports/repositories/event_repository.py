@@ -15,6 +15,10 @@ class EventRepository(ABC):
         """Remove the event row. DeleteEventUseCase removes its participations and bans first."""
 
     @abstractmethod
+    def update_capacity(self, event_id: uuid.UUID, capacity: int) -> None:
+        """Save a new capacity for an existing event. Nothing else of the event changes."""
+
+    @abstractmethod
     def lock(self, event_id: uuid.UUID) -> None:
         """Lock the event until the surrounding transaction ends, so seat counts stay exact.
 

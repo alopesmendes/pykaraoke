@@ -15,6 +15,10 @@ class EventCreateSerializer(serializers.Serializer):
     signup_deadline = serializers.DateTimeField(required=False, allow_null=True, default=None)
 
 
+class EventCapacitySerializer(serializers.Serializer):
+    capacity = serializers.IntegerField(min_value=1, max_value=MAX_CAPACITY)
+
+
 class EventSerializer(serializers.Serializer):
     id = serializers.UUIDField()
     title = serializers.CharField()

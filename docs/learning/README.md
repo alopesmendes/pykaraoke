@@ -48,6 +48,7 @@ feature. Every feature gets one file here.
 | 28 | [Role claim and token version: stateless tokens that can still be revoked](28-role-claim-token-version.md) | 3 | done |
 | 29 | [Password reset: hashed one-time links, a fragment, a row lock, send before save](29-password-reset.md) | 2 | todo |
 | 31 | [Playing a song's YouTube video from its row: a DOM-free controller, an injected driver, no bundler](31-song-audio-playback.md) | 3 | todo |
+| 32 | [Admin changes an event's capacity: entity invariant vs rule, QuerySet.update, row lock](32-admin-event-capacity.md) | 3 | todo |
 
 New entries are appended here by `/learning-checklist`.
 

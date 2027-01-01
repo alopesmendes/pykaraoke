@@ -1205,7 +1205,12 @@ th { font-size: var(--label-lg); font-weight: 600; }
 }
 
 /* Roster (admin event page): seats panel beside the title, then a filter panel with chips and search. */
-.roster-seats { display: grid; gap: var(--space-sm); min-width: min(16rem, 100%); }
+.roster-seats { display: grid; gap: var(--space-sm); min-width: min(22rem, 100%); }
+.roster-seats__line .counter { white-space: nowrap; }
+.roster-seats__capacity { display: flex; align-items: flex-end; gap: var(--space-sm); }
+.roster-seats__capacity .field { margin-block: 0; flex: 1 1 auto; }
+.roster-seats__capacity .field input { width: 6rem; }
+.roster-table .list-row-actions { flex-wrap: wrap; justify-content: flex-end; }
 .roster-seats__line { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-md); }
 .roster-toolbar { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-md); }
 .roster-toolbar__chips { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
@@ -1631,4 +1636,33 @@ th { font-size: var(--label-lg); font-weight: 600; }
   .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .form-grid .form-actions { grid-column: 1 / -1; }
   .form-actions .button { width: auto; min-width: 14rem; }
+}
+
+/* ---- Roster on narrow screens: each row becomes a card, the cell name is its label ---- */
+@media (max-width: 48rem) {
+  .roster-table thead { display: none; }
+  .roster-table,
+  .roster-table tbody,
+  .roster-table tr,
+  .roster-table td { display: block; width: 100%; }
+  .roster-table tr {
+    border: 1px solid var(--color-outline-variant);
+    border-radius: var(--radius-md);
+    padding: var(--space-sm) var(--space-md);
+    margin-bottom: var(--space-sm);
+  }
+  .roster-table td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-md);
+    border: 0;
+    padding: var(--space-xs) 0;
+    white-space: normal;
+  }
+  .roster-table td[data-label]::before {
+    content: attr(data-label);
+    color: var(--color-on-surface-variant);
+    font-size: 0.875rem;
+  }
 }
