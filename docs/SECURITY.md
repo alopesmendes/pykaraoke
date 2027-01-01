@@ -193,6 +193,10 @@ The server never fetches the link a singer sends, so a link cannot make it call 
 Each call has a 5-second timeout. A failure means the singer types the length by hand. Calls
 send no personal data: no pseudo, no name, no participant id.
 
+The browser also contacts YouTube's embedded player (`youtube.com`, `iframe_api`) when someone
+presses play on a song (#81). That is the listener's browser, not the server, so the listener's
+IP address and YouTube cookies go to Google. Nothing is sent until play is pressed.
+
 The verification code and the password reset link go out through one more call:
 
 - Brevo's HTTPS API, `api.brevo.com`, with the email address, the code or link and the sender. It is the one call

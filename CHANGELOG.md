@@ -10,6 +10,7 @@ Entries are written for someone **using** the site, not for someone reading the 
 ## [Unreleased]
 
 ### Added
+- Playlist (#81): the play control on a song plays its YouTube or YouTube Music video in the embedded player under the row. One song plays at a time, and a video that cannot play shows a message on its row.
 - Events: each card and the event page show the seats taken (accepted participants and their guests) out of the
   capacity, with a bar and the seats left. The list and the detail routes return `seats_taken`.
 - Event roster: each row shows the participant's role, and a guest row has no ban button. A guest cannot be

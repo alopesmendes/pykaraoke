@@ -56,6 +56,14 @@ The users pages (#54):
 | Paging | Reuses the `playlist.prev`, `playlist.next` and `playlist.pageInfo` strings |
 | Detail | The user's events, each with a placement select and a per-event ban, a site-wide ban, and a delete behind a confirmation dialog (`<dialog>`, not `confirm()`). Both pages follow the Stitch exports in `design/html/` |
 
+The song player (#81), on `playlist.html`:
+
+- The play control on a song row plays that song's YouTube video in the official embedded player, under the row. The server does not fetch the video.
+- `js/ui/song-player.js` decides what plays, with no DOM: one song at a time, pause and resume on the same song, a link that is not YouTube never reaches the player, and a video that cannot play shows a message on its row.
+- `js/ui/youtube-driver.js` wraps the YouTube IFrame Player API. The API script loads from youtube.com when the module is created. The driver runs only in the browser.
+- Reloading the song list stops playback, because the rows are replaced.
+- Tests: `scripts/player.test.mjs` (the controller). The driver is checked in the browser only.
+
 The verification page (#56):
 
 ```mermaid

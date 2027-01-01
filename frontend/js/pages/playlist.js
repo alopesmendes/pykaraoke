@@ -7,6 +7,8 @@ import { formatDuration, formatSpan } from '../ui/format.js';
 import { icon } from '../icons.js';
 import { t } from '../i18n.js';
 import { duetButton, askDuet, loadInbox } from './playlist-duets.js';
+import { createSongPlayer, playLabel } from '../ui/song-player.js';
+import { createYouTubeDriver } from '../ui/youtube-driver.js';
 
 const PAGE_SIZE = 20;
 const eventId = queryParam('id');
@@ -15,6 +17,28 @@ const error = document.getElementById('error');
 let page = 1;
 let editing = null;
 let deleting = null;
+
+// One player for the page: its video opens under the row of the song that plays.
+const rows = new Map(); // song id → { song, tile, slot, message }
+const player = createSongPlayer(createYouTubeDriver({
+  onState: (state) => player.onDriverState(state),
+  onError: () => player.onDriverError(),
+}));
+player.subscribe(paintRows);
+
+function paintRows() {
+  for (const id of rows.keys()) paintRow(id);
+}
+
+function paintRow(id) {
+  const row = rows.get(id);
+  const state = player.stateOf(id);
+  row.tile.replaceChildren(icon(state === 'playing' ? 'pause' : 'play'));
+  row.tile.setAttribute('aria-label', playLabel(state, row.song.title));
+  row.slot.hidden = player.activeSongId() !== id;
+  row.message.hidden = state !== 'error';
+  row.message.textContent = state === 'error' ? t(player.messageOf(id)) : '';
+}
 
 function setText(id, text) {
   document.getElementById(id).textContent = text;
@@ -40,9 +64,15 @@ function songRow(song) {
   for (const pseudo of singers) title.append(el('span', 'tag', icon('person'), span(`+ @${pseudo}`)));
   const meta = el('p', 'song-row__meta', `@${song.owner_pseudo} · ${formatDuration(song.duration_seconds)}`);
 
-  const tile = el('span', 'song-row__tile', icon('play'));
-  tile.title = 'YouTube';
+  const tile = el('button', 'song-row__tile');
+  tile.type = 'button';
+  tile.addEventListener('click', () => player.press(song, slot));
   const main = el('div', 'song-row__main', tile, el('div', 'song-row__text', title, meta));
+  const slot = el('div', 'song-row__player');
+  const message = el('p', 'song-row__error');
+  message.setAttribute('role', 'status');
+  rows.set(song.id, { song, tile, slot, message });
+  paintRow(song.id);
 
   const actions = el('div', 'song-row__actions');
   if (song.is_mine) {
@@ -53,11 +83,13 @@ function songRow(song) {
   } else {
     actions.append(duetButton(song, (s, target) => askDuet(base, s, target, error)));
   }
-  return el('li', `song-row${song.is_mine ? ' song-row--mine' : ''}`, main, actions);
+  return el('li', `song-row${song.is_mine ? ' song-row--mine' : ''}`, main, slot, message, actions);
 }
 
 async function loadSongs() {
   const data = await api(`${base}/?page=${page}&page_size=${PAGE_SIZE}`);
+  player.reset(); // a new list of rows: the player stops, as its row is about to be replaced
+  rows.clear();
   document.getElementById('songs').replaceChildren(...data.results.map(songRow));
   document.getElementById('empty').hidden = data.count > 0;
   setText('songs-title', t('playlist.songsHeading', { n: data.count }));
