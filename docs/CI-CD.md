@@ -1,7 +1,7 @@
 # CI/CD
 
-*Five GitHub Actions workflows: `ci.yml` checks the code, two deploy workflows ship it, `uptime.yml`
-watches the deployed site, and `backup.yml` saves the databases. What each step does, and what this
+*Four GitHub Actions workflows: `ci.yml` checks the code, two deploy workflows ship it, and
+`backup.yml` saves the databases. What each step does, and what this
 pipeline does not do yet.*
 
 ## Pipeline overview
@@ -24,7 +24,6 @@ Two tag lines, one script. Dev deploys tag `vX.Y.(Z+1)-dev.N`; prod deploys tag 
 | `ci.yml` | pull request, push to `master`, weekly schedule | BUILD, LINT, TEST, ANALYSIS/SECURITY, pip-audit, coverage | none | none |
 | `deploy-dev.yml` | `workflow_run` on CI, push to `master` only | tag the tested commit, call the dev hook | `development` | `RENDER_DEPLOY_HOOK_DEV` |
 | `deploy-prod.yml` | manual (`workflow_dispatch`), `bump` input | check CI for the commit, tag, call the prod hook | `production` (reviewer) | `RENDER_DEPLOY_HOOK_PROD` |
-| `uptime.yml` | every 15 minutes, manual | call `GET /health/` on the deployed dev and prod sites, fail if one does not answer `ok` | none | none (variables `UPTIME_URL_DEV`, `UPTIME_URL_PROD`) |
 | `backup.yml` | Sunday 03:17 UTC, manual | dump, encrypt, test-restore and keep the dev and prod databases | `backup` | none (see [`backup.yml`](#backupyml)) |
 
 Deploys never run on a pull request or the weekly schedule. Dev deploys only after CI passed on
@@ -241,21 +240,22 @@ its number, so tags are never deleted.
   checks on `master` once `ci.yml` has run green. Remove the old workflows at the same time.
 - **Render free plan limits.** No pre-deploy command, so `docker-entrypoint.sh` runs `migrate` at
   start. The service spins down after 15 minutes idle, so the first request after a pause can take up to
-  about a minute. The frontend shows a "waking up" page and retries, rather than a blank screen (#61).
+  about a minute. cron-job.org keeps prod awake from 08:00 to 01:00 Paris time
+  ([SETUP.md](SETUP.md#keep-prod-awake)); dev sleeps when nobody uses it. The frontend shows a "waking up" page and retries, rather than a blank screen (#61).
   The disk is ephemeral. The data is on Neon,
   but if `DATABASE_URL` is missing the site silently falls back to SQLite, which resets on every
   deploy and spin-down.
 - **No dependency-update automation.** `pip-audit` detects known vulnerabilities; nothing (yet)
   opens a PR to fix them. No Dependabot or Renovate configuration exists.
-- **No error tracking.** `uptime.yml` tells you the site is down, not why.
-- **Uptime monitoring is best-effort.** GitHub's cron can start a run several minutes late, and it
-  turns scheduled workflows off after 60 days without repository activity. `uptime.yml` also needs
-  the repository variables `UPTIME_URL_DEV` and `UPTIME_URL_PROD` (each site's public base URL);
-  until one is set, its job fails on purpose. The alert is GitHub's failed-run email, sent to whoever last edited the cron
-  line. For paging or a status page, use an external monitor instead.
-
-- **A backup that never ran sends no alert.** `backup.yml` has the same 60-day limit as `uptime.yml`,
-  and up to a week of data can be lost between two runs.
+- **No error tracking.** cron-job.org tells you prod is down, not why.
+- **750 free hours a month, for dev and prod together.** Past that, Render suspends both until the
+  next month. Prod awake 17 hours a day uses about 530 of them. Two sites awake all month would need
+  about 1,488, so never ping both day and night.
+- **Only prod is watched, and only in the day.** cron-job.org emails when a call to `/health/` fails,
+  from 08:00 to 01:00 Paris time ([SETUP.md](SETUP.md#keep-prod-awake)). Nothing watches dev, or prod
+  at night. GitHub's scheduler is no replacement: a 15-minute schedule really ran every 4 to 9 hours.
+- **A backup that never ran sends no alert.** GitHub turns scheduled workflows off after 60 days
+  without repository activity, and up to a week of data can be lost between two runs.
 
 ## See also
 

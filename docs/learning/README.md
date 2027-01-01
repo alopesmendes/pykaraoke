@@ -52,6 +52,7 @@ feature. Every feature gets one file here.
 | 33 | [Placement races: lock first, read again, one lock order, a two-connection test](33-placement-races.md) | 3 | todo |
 | 34 | [Sheet live sync: a shared secret header, and who is refused where](34-sheet-live-sync.md) | 3 | todo |
 | 35 | [Sheet reset: a flag that removes what is no longer in the list](35-sheet-reset-replace.md) | 3 | todo |
+| 36 | [Keep prod awake: a scheduler and a shared budget](36-keep-prod-awake.md) | 3 | todo |
 
 New entries are appended here by `/learning-checklist`.
 
