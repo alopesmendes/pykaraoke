@@ -354,7 +354,7 @@ Neon's free plan does not expire, unlike Render's free Postgres, which is delete
   toggle off), with `sslmode=require`. The container runs `migrate` with the same URL, and migrations
   need a direct connection.
 - The database sleeps after 5 minutes idle, and the next query wakes it. `/health/` runs no query, so
-  the uptime check does not use up the 100 free compute hours a month.
+  the calls that keep prod awake do not use up the 100 free compute hours a month.
 - A new database is empty: `docker-entrypoint.sh` creates the tables on the first start. Give yourself
   the admin role from your computer: `DATABASE_URL='<neon url>' uv run python manage.py make_admin <pseudo>`.
 

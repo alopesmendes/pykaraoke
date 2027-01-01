@@ -5,8 +5,8 @@ description: GitHub Actions conventions for pykaraoke. Workflow anatomy, uv cach
 
 # GitHub Actions (pykaraoke)
 
-Five workflows. `ci.yml` checks the code: BUILD, LINT, TEST, ANALYSIS/SECURITY, plus pip-audit and
-the coverage jobs. `uptime.yml` pings `/health/` on the deployed site every 15 minutes.
+Four workflows. `ci.yml` checks the code: BUILD, LINT, TEST, ANALYSIS/SECURITY, plus pip-audit and
+the coverage jobs. No workflow watches the sites: cron-job.org does, for prod.
 `backup.yml` saves the databases every Sunday, encrypted. Two deploy
 workflows wait for CI: `deploy-dev.yml` (after a push to master) and
 `deploy-prod.yml` (manual, with a reviewer). The pipeline as a whole is documented in

@@ -162,6 +162,25 @@ The origin is not a secret.
 - Until step 1 is done, production reset emails are off. Accept answers 503 `reset_unavailable` and the request stays.
 - In dev, `FRONTEND_ORIGIN` defaults to `http://localhost:5500`, where `python -m http.server 5500 -d frontend` serves the frontend.
 
+## Keep prod awake
+
+Render's free plan puts a service to sleep after 15 minutes idle, and the next visitor waits up to
+about a minute. A free job on [cron-job.org](https://cron-job.org/) calls prod often enough to prevent
+it in the day. Nothing in the repo creates this job: redo it by hand if the account or the site changes.
+
+| Setting | Value | Why |
+|---|---|---|
+| URL | `https://pykaraoke-prod.onrender.com/health/` | It runs no query, so the database still sleeps. Not `/robots.txt`: Render answers that one without waking the site |
+| Crontab expression | `*/10 0,8-23 * * *` | Every 10 minutes from 08:00 to 00:50, under the 15-minute limit |
+| Time zone | `Europe/Paris` | The hours above are local, summer and winter |
+| Notifications | email on failure | It tells you prod is down |
+
+- Do not add dev, and do not run it all night: dev and prod share 750 free hours a month
+  ([CI-CD.md](CI-CD.md#whats-missing)).
+- The 08:00 call may fail. cron-job.org waits 30 seconds at most, and waking can take longer. The
+  08:10 call passes.
+- cron-job.org turns a job off after more than 25 failures in a row. Turn it back on after a long outage.
+
 ## Static files
 
 | Setting                   | Value                           | Meaning                                                 |

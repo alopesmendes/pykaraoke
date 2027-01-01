@@ -10,6 +10,7 @@ Entries are written for someone **using** the site, not for someone reading the 
 ## [Unreleased]
 
 ### Added
+- The site answers quickly from 08:00 to 01:00 (Paris time) (#91): an outside job keeps it awake, so the first visitor no longer waits up to a minute. At night it still sleeps. The same job sends the admin an email when the site stops answering.
 - Admin (#82): change how many seats an event has, from its participants page, without deleting it and losing its sign-ups. Lowering never moves anyone, and is refused if it would drop below the seats already taken. Raising gives the new seats to the waiting list by sign-up priority, once the sign-up deadline has passed. Before the deadline, a change to the capacity also changes each singer's playlist time share, since the share is the event length divided by the capacity.
 - Admin participants page (#82): the capacity sits in the "Places prises" panel, with the count, the progress bar and a field to change it. On a phone, each participant is a card instead of a scrolling table.
 - Playlist (#81): the play control on a song plays its YouTube or YouTube Music video in the embedded player under the row. One song plays at a time, and a video that cannot play shows a message on its row.
@@ -90,8 +91,6 @@ Entries are written for someone **using** the site, not for someone reading the 
   The title is `Karaoke`, the place is the usual map link, the start is the coming Saturday at 18h00
   (Paris time), there are 12 seats and the night lasts 3 hours. The admin form starts with the same
   values and shows them again after a reset. A value the admin enters replaces its default.
-- Uptime watch: every 15 minutes a check calls the dev and prod sites' `/health/` page and reports a
-  failed run if one does not answer, so an outage is noticed without someone opening the site.
 - A web interface for the karaoke nights, in French and Japanese: sign up or sign in, see the open
   events, sign up to one with your number of guests, manage the playlist and ask for duets. Staff
   get pages to create and delete events, see who is coming, change placements and ban people.
