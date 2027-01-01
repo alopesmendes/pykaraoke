@@ -1,5 +1,6 @@
 import uuid
 from collections.abc import Iterable
+from dataclasses import replace
 
 from application.karaoke.ports.repositories.event_repository import EventRepository
 from domain.karaoke.entities.event_entity import Event
@@ -15,6 +16,9 @@ class FakeEventRepository(EventRepository):
 
     def delete(self, event_id: uuid.UUID) -> None:
         self.events.pop(event_id, None)
+
+    def update_capacity(self, event_id: uuid.UUID, capacity: int) -> None:
+        self.events[event_id] = replace(self.events[event_id], capacity=capacity)
 
     def add(self, event: Event) -> None:
         self.events[event.id] = event

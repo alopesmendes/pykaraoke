@@ -24,6 +24,13 @@
           <div class="progress" id="seats-progress" role="progressbar" aria-valuemin="0" aria-valuenow="0" aria-valuemax="0" aria-labelledby="seats-label">
             <div class="progress__bar"></div>
           </div>
+          <form class="roster-seats__capacity" id="capacity-form" novalidate>
+            <div class="field">
+              <label for="capacity" data-i18n="admin.capacityLabel">Nouveau nombre de places</label>
+              <input id="capacity" name="capacity" type="number" min="1" max="20" required>
+            </div>
+            <button class="button button--tonal" type="submit" data-i18n="admin.capacitySave">Enregistrer</button>
+          </form>
         </div>
       </div>
       <p id="not-found" class="error" role="alert" hidden></p>
@@ -45,7 +52,7 @@
 
       <p id="empty" class="hint" hidden data-i18n="admin.noUsers">Aucun utilisateur.</p>
       <div class="table-scroll table-card">
-        <table>
+        <table class="roster-table">
           <thead><tr>
             <th scope="col" data-i18n="admin.fieldPseudo">Pseudo</th>
             <th scope="col" data-i18n="field.fullname">Nom complet</th>

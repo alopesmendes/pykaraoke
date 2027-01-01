@@ -15,3 +15,7 @@ class EventClosed(KaraokeError):
 
 class EventStarted(KaraokeError):
     """The event has started, so it can no longer be deleted."""
+
+
+class CapacityBelowSeatsTaken(KaraokeError):
+    """The new capacity is smaller than the seats already taken. The old capacity stays."""

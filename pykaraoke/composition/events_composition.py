@@ -9,6 +9,9 @@ from application.karaoke.commands.events.override_placement_command import Overr
 from application.karaoke.commands.events.place_due_events_command import PlaceDueEventsCommand
 from application.karaoke.commands.events.sign_up_to_event_command import SignUpToEventCommand
 from application.karaoke.commands.events.unban_participant_command import UnbanParticipantCommand
+from application.karaoke.commands.events.update_event_capacity_command import (
+    UpdateEventCapacityCommand,
+)
 from application.karaoke.commands.events.update_participation_command import (
     UpdateParticipationCommand,
 )
@@ -49,6 +52,9 @@ from application.karaoke.use_cases.events.override_placement_use_case import (
 from application.karaoke.use_cases.events.place_due_events_use_case import PlaceDueEventsUseCase
 from application.karaoke.use_cases.events.sign_up_to_event_use_case import SignUpToEventUseCase
 from application.karaoke.use_cases.events.unban_participant_use_case import UnbanParticipantUseCase
+from application.karaoke.use_cases.events.update_event_capacity_use_case import (
+    UpdateEventCapacityUseCase,
+)
 from application.karaoke.use_cases.events.update_participation_use_case import (
     UpdateParticipationUseCase,
 )
@@ -113,6 +119,13 @@ def override_placement(command: OverridePlacementCommand) -> Participation:
     return OverridePlacementUseCase(
         event_repository(), participation_repository(), song_repository(), duet_request_repository()
     ).execute(command)
+
+
+@transaction.atomic
+def update_event_capacity(command: UpdateEventCapacityCommand) -> Event:
+    return UpdateEventCapacityUseCase(event_repository(), participation_repository()).execute(
+        command
+    )
 
 
 @transaction.atomic

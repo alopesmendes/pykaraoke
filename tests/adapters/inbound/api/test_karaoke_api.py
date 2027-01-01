@@ -231,6 +231,51 @@ def test_event_capacity_accepts_exactly_twenty(admin):
     assert response.status_code == 201
 
 
+def capacity_url(event_id) -> str:
+    return reverse("karaoke-admin-event", args=[event_id])
+
+
+def test_admin_changes_the_capacity_of_an_event(admin):
+    client, _ = admin
+    event = create_event(client, capacity=5)
+
+    response = client.patch(capacity_url(event["id"]), {"capacity": 8}, format="json")
+
+    assert response.status_code == 200
+    assert response.json()["capacity"] == 8
+    assert client.get(reverse("karaoke-admin-events")).json()[0]["capacity"] == 8
+
+
+def test_patch_event_capacity_returns_401_when_not_admin(admin, marie):
+    admin_client, _ = admin
+    client, _ = marie
+    event = create_event(admin_client, capacity=5)
+
+    response = client.patch(capacity_url(event["id"]), {"capacity": 8}, format="json")
+
+    assert response.status_code == 401
+
+
+def test_patch_event_capacity_returns_404_when_event_is_unknown(admin):
+    client, _ = admin
+
+    response = client.patch(capacity_url(uuid.uuid4()), {"capacity": 8}, format="json")
+
+    assert response.status_code == 404
+
+
+def test_patch_event_capacity_returns_409_when_below_seats_taken(admin, marie):
+    admin_client, _ = admin
+    client, _ = marie
+    event = create_event(admin_client, deadline_in=timedelta(hours=-1), capacity=5)
+    client.post(reverse("karaoke-participation", args=[event["id"]]), {"invites": 2}, format="json")
+
+    response = admin_client.patch(capacity_url(event["id"]), {"capacity": 2}, format="json")
+
+    assert response.status_code == 409
+    assert admin_client.get(reverse("karaoke-admin-events")).json()[0]["capacity"] == 5
+
+
 def test_non_admin_gets_401_on_admin_routes(marie):
     client, _ = marie
 

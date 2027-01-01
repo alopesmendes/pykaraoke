@@ -26,12 +26,17 @@ from adapters.inbound.api.karaoke.permissions import (
 from adapters.inbound.api.karaoke.serializers.common_serializers import ErrorSerializer
 from adapters.inbound.api.karaoke.serializers.event_serializers import (
     AdminEventSerializer,
+    EventCapacitySerializer,
     EventCreateSerializer,
+    EventSerializer,
     OpenEventSerializer,
 )
 from adapters.inbound.api.karaoke.views.common_views import NO_STORE, refusal
 from application.karaoke.commands.events.create_event_command import CreateEventCommand
 from application.karaoke.commands.events.delete_event_command import DeleteEventCommand
+from application.karaoke.commands.events.update_event_capacity_command import (
+    UpdateEventCapacityCommand,
+)
 from application.karaoke.queries.events.get_open_event_query import GetOpenEventQuery
 from application.karaoke.queries.events.list_all_events_query import ListAllEventsQuery
 from application.karaoke.queries.events.list_open_events_query import ListOpenEventsQuery
@@ -123,10 +128,35 @@ class ParticipantEventView(APIView):
 
 
 class AdminEventView(APIView):
-    """Admin: delete an event before it starts. Its participations and bans go with it."""
+    """Admin: change an event's capacity, or delete it before it starts."""
 
     authentication_classes = [AdminJWTAuthentication]
     permission_classes = [IsAdminOr404]
+
+    @extend_schema(
+        operation_id="karaoke_admin_event_update_capacity",
+        request=EventCapacitySerializer,
+        responses={
+            200: EventSerializer,
+            400: ErrorSerializer,
+            404: ErrorSerializer,
+            409: ErrorSerializer,
+        },
+    )
+    def patch(self, request: Request, event_id) -> Response:
+        serializer = EventCapacitySerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            event = events_composition.update_event_capacity(
+                UpdateEventCapacityCommand(
+                    event_id=event_id,
+                    capacity=serializer.validated_data["capacity"],
+                    now=timezone.now(),
+                )
+            )
+        except KaraokeError as exc:
+            return refusal(exc)
+        return Response(to_event_response(event).to_json(), headers=NO_STORE)
 
     @extend_schema(
         operation_id="karaoke_admin_event_delete",

@@ -18,6 +18,7 @@ from domain.karaoke.exceptions.duet_request_exceptions import (
     InvalidDuetAnswer,
 )
 from domain.karaoke.exceptions.event_exceptions import (
+    CapacityBelowSeatsTaken,
     EventClosed,
     EventNotFound,
     EventStarted,
@@ -66,6 +67,10 @@ def refusal(exc: KaraokeError) -> Response:
         InvalidInvites: (status.HTTP_400_BAD_REQUEST, _("Invites must be between 0 and 3")),
         InvalidEvent: (status.HTTP_400_BAD_REQUEST, _("Invalid event details")),
         EventStarted: (status.HTTP_409_CONFLICT, _("The event has already started")),
+        CapacityBelowSeatsTaken: (
+            status.HTTP_409_CONFLICT,
+            _("Not enough places: more seats are taken than the new capacity"),
+        ),
         BannedFromEvent: (status.HTTP_403_FORBIDDEN, _("You cannot sign up to this event")),
         AlreadyBanned: (status.HTTP_409_CONFLICT, _("This participant is already banned")),
         BanNotFound: (status.HTTP_404_NOT_FOUND, _("Not found")),

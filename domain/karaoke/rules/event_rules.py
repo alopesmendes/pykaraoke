@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 
 from domain.karaoke.entities.event_entity import Event
 from domain.karaoke.entities.participation_entity import Intent, Participation, Placement
-from domain.karaoke.exceptions.event_exceptions import InvalidEvent
+from domain.karaoke.exceptions.event_exceptions import CapacityBelowSeatsTaken, InvalidEvent
 from domain.karaoke.exceptions.participation_exceptions import InvalidInvites, InviteOverflow
 
 MAX_EVENT_MINUTES = 360  # 6 hours
@@ -62,6 +62,12 @@ def check_new_event_capacity(capacity: int) -> None:
     """
     if capacity > MAX_CAPACITY:
         raise InvalidEvent(f"capacity cannot be more than {MAX_CAPACITY}")
+
+
+def check_capacity_covers_seats(capacity: int, seats: int) -> None:
+    """A capacity cannot drop below the seats already taken: the event would be over-full."""
+    if capacity < seats:
+        raise CapacityBelowSeatsTaken(f"capacity cannot be less than the {seats} seats taken")
 
 
 def check_new_invites(invites: int) -> None:
