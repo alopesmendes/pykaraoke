@@ -75,10 +75,38 @@ The frontend (`frontend/`, built in issue #43) keeps the access and refresh toke
 - The refresh token lasts 7 days and rotates on every use. Once either copy of a stolen token is
   used, the other stops working, so the theft shows at the victim's next refresh.
 - The access token lasts 10 minutes. The frontend renews it silently with the refresh token and
-  signs the user out when the refresh fails.
+  signs the user out when the refresh is refused. One tab renews at a time (in browsers with Web Locks), and a link
+  clicked meanwhile waits for the new pair. Leaving the page another way during a renewal (reload, back, close) can still
+  lose it, and then the person signs in again.
 - Moving the tokens to `HttpOnly` cookies is the stronger option. It needs CSRF protection on
   every state-changing route and a same-site setup, so it is not done here. Revisit with the first
   public deployment.
+
+### Saved data in the browser
+
+Participant pages keep their last answers in `localStorage`, to show them while the server wakes up (#92).
+The API sends `no-store`, so the browser's own cache keeps nothing. This copy is made on purpose, in
+`js/data-cache.js`, under these limits:
+
+| Kept | Never kept |
+|---|---|
+| own profile (pseudo, role, verified), open events with their place, own sign-ups, playlist with the singers' pseudos, time budget | any full name, any admin route, verification, duet requests, anything typed in a form |
+
+| Erased | What goes |
+|---|---|
+| Sign-out, a session that ended, a new sign-in | everything |
+| 7 days after it was saved | that entry, at the next visit to any page. With no visit, it stays, unused |
+| A live 403 or 404 | that entry and what is under it |
+
+- **Accepted risk:** on a shared computer, someone who does not sign out leaves event places and pseudos
+  readable. The tokens above are there too, and while they work they give access to the same data and more.
+- A banned or deleted account keeps its copy until the API next answers it with a 401. While the server sleeps, or
+  with no connection, the copy still shows.
+- Deleting a user does not reach other people's browsers: their pseudo can stay in a saved playlist until that
+  page is next updated.
+- Each sign-in gets a random id (`pykaraoke.session`). After a sign-out, or once another account signed in, a
+  late answer is not saved, a renewed token pair is dropped, and a waiting change is not sent.
+- The list of paths is an allow-list. Adding one means checking its answer for personal data first.
 
 Cross-origin calls are allowed only from `CORS_ALLOWED_ORIGINS` (see [API.md](API.md)). Production
 sets none, so no other origin can read a response. Dev allows `http://localhost:5500` only.
@@ -135,7 +163,8 @@ on another port or host that skips Render.
 Rules:
 
 - **An admin can delete a user for good.** The pseudo and the full name go with everything attached
-  (sign-ups, bans, songs, duet requests), see [DATABASE.md](DATABASE.md). Refresh tokens are revoked
+  (sign-ups, bans, songs, duet requests), see [DATABASE.md](DATABASE.md). Copies
+  [saved in browsers](#saved-data-in-the-browser) are not reached. Refresh tokens are revoked
   first and the sign-in account is removed, so the old access token gets 401. Encrypted backups made
   earlier keep the person for up to 30 days. After a restore, delete them again.
 - **No lock-out.** The caller and any other admin account cannot be deleted (409).

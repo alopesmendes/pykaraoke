@@ -1,7 +1,7 @@
 // Sign-in. A wrong pseudo and a wrong password get the same message.
 // A guest (#75) signs in with the pseudo alone, from the same page: the password field is hidden.
 import { api, ApiError } from '../api.js';
-import { setTokens } from '../session.js';
+import { startSession } from '../session.js';
 import { bootPublic } from '../ui/layout.js';
 import { showMessage, errorMessage } from '../ui/feedback.js';
 import { queryParam, pageUrl } from '../ui/dom.js';
@@ -69,7 +69,7 @@ document.getElementById('signin-form').addEventListener('submit', async (event) 
         body: { pseudo: data.get('pseudo'), password: data.get('password') },
         auth: false,
       });
-    setTokens({ access: pair.access_token, refresh: pair.refresh_token });
+    startSession({ access: pair.access_token, refresh: pair.refresh_token });
     location.replace(pageUrl('events.html'));
   } catch (err) {
     if (guestMode && err instanceof ApiError && err.code === 'guest_not_found') {

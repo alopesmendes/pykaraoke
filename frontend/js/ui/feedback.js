@@ -45,7 +45,8 @@ export function safeNext(value) {
 // on a free host, an unreachable server is usually one that is asleep.
 export function unavailableReason(err) {
   if (err.kind === 'network') return err.offline ? 'offline' : 'waking';
-  if (err.kind === 'unavailable') return 'down';
+  // A 429 with no code comes from Render while the service wakes (api.js).
+  if (err.kind === 'unavailable') return err.status === 429 ? 'waking' : 'down';
   return 'error';
 }
 
@@ -59,11 +60,16 @@ const OUTAGE_TEXT = {
 const OUTAGE_KINDS = ['network', 'unavailable', 'server'];
 const PANEL_CLASS = 'outage-panel';
 
+// The API could not answer, as opposed to refusing.
+export function isOutage(err) {
+  return err instanceof ApiError && OUTAGE_KINDS.includes(err.kind);
+}
+
 // Puts the outage screen in place of a page body that could not load. The header and footer stay, and so does
 // the notice above the page. `retry` runs the load again: the panel goes first, so a page that loads now renders
 // as usual. Returns true for an outage. Any other error returns false, and the page shows its own message.
 export function showOutagePanel(err, retry) {
-  if (!(err instanceof ApiError) || !OUTAGE_KINDS.includes(err.kind)) return false;
+  if (!isOutage(err)) return false;
   const main = document.querySelector('.site-main');
   if (!main) return false;
   hideOutagePanel();

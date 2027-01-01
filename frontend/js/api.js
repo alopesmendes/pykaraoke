@@ -7,6 +7,9 @@
 //   When the refresh cannot be reached (network, 5xx), the session is kept: an outage is not a sign-out.
 // - Every request has a timeout. A GET that fails for a transport reason or a 502/503/504 is retried silently;
 //   a write is never retried, because a lost answer could mean the write happened.
+// - When the API has not answered for AWAKE_FOR_MS it may be asleep: one shared /health/ check wakes it, and every
+//   other request waits for that check. Parallel calls to a waking Render service are refused with a 429.
+// - The reads a participant's pages need are saved on the way (data-cache.js).
 // - A request still open after WAKING_NOTICE_MS tells the listener (setSlowRequestListener), so a page can show
 //   "the server is waking up" while it waits.
 
@@ -16,8 +19,16 @@ import {
   REQUEST_TIMEOUT_MS,
   WAKING_NOTICE_MS,
   RETRY_DELAYS_MS,
+  HEALTH_POLL_MS,
+  HEALTH_POLL_EVERY_MS,
+  AWAKE_FOR_MS,
+  WAKE_GIVE_UP_MS,
 } from './config.js';
-import { getTokens, setTokens, clearSession } from './session.js';
+import { getTokens, setTokens, clearSession, sessionId } from './session.js';
+import { saveAnswer, eraseSaved, eraseAfterWrite } from './data-cache.js';
+
+const HEALTH = '/health/';
+const LAST_ANSWER_KEY = 'pykaraoke.lastAnswer';
 
 const KIND_BY_STATUS = {
   400: 'validation',
@@ -47,8 +58,29 @@ export class ApiError extends Error {
 // The refresh was refused: the tokens are no good, so the session ends.
 class RefreshRefused extends Error {}
 
-function classify(status) {
-  if (UNAVAILABLE_STATUS.includes(status)) return 'unavailable';
+// The person signed out, or someone else signed in, while a request was on its way.
+class SessionReplaced extends ApiError {
+  constructor() {
+    super(401, 'unauthorized', null);
+    this.gaveUp = true; // not worth a retry
+  }
+}
+
+const currentSession = () => ({ id: sessionId(), open: getTokens() !== null });
+
+// A request belongs to the session that asked for it, and must never go on with the tokens of another one.
+// The tokens are checked too, because a session from before the ids existed has none.
+function checkSession(asked) {
+  if (sessionId() !== asked.id || (asked.open && !getTokens())) throw new SessionReplaced();
+}
+
+// Render answers 429 by itself while a service wakes. The API's own 429 always carries a code.
+function isUnavailable(status, body) {
+  return UNAVAILABLE_STATUS.includes(status) || (status === 429 && !body?.code);
+}
+
+function classify(status, body) {
+  if (isUnavailable(status, body)) return 'unavailable';
   return KIND_BY_STATUS[status] ?? 'server';
 }
 
@@ -57,6 +89,9 @@ const timing = {
   timeoutMs: REQUEST_TIMEOUT_MS,
   slowMs: WAKING_NOTICE_MS,
   retryDelaysMs: RETRY_DELAYS_MS,
+  wakePollMs: HEALTH_POLL_MS,
+  wakePollEveryMs: HEALTH_POLL_EVERY_MS,
+  wakeGiveUpMs: WAKE_GIVE_UP_MS,
 };
 
 export function setTimings(overrides) {
@@ -69,6 +104,16 @@ let signInRedirect = (reason) => {
     location.replace(`sign-in.html?reason=${encodeURIComponent(reason)}`);
   }
 };
+
+// Default: open the page again for the session that is there now, or go to sign-in when there is none (boot() decides).
+// Tests replace it.
+let sessionChangeListener = () => {
+  if (typeof location !== 'undefined') location.reload();
+};
+
+export function setSessionChangeListener(fn) {
+  sessionChangeListener = fn;
+}
 
 export function setSignInRedirect(fn) {
   signInRedirect = fn;
@@ -87,14 +132,110 @@ function markSlow(delta) {
   slowListener(slowRequests > 0);
 }
 
+const isOffline = () => globalThis.navigator?.onLine === false;
+
 function networkError() {
   const err = new ApiError(0, 'network', null);
-  err.offline = globalThis.navigator?.onLine === false;
+  err.offline = isOffline();
   return err;
 }
 
-async function send(path, { method, body, auth }) {
+// Runs the work, and tells the listener when it takes longer than the slow limit.
+async function noticeWhenSlow(work) {
+  let slow = false;
+  const timer = setTimeout(() => {
+    slow = true;
+    markSlow(1);
+  }, timing.slowMs);
+  try {
+    return await work();
+  } finally {
+    clearTimeout(timer);
+    if (slow) markSlow(-1);
+  }
+}
+
+// A fetch with a time limit, which covers the body too. No complete answer, for any reason, is a network error.
+async function fetchWithin(timeoutMs, path, init) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(`${API_BASE}${path}`, { ...init, signal: controller.signal });
+    await readBody(res);
+    return res;
+  } catch {
+    throw networkError();
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// ---- The wake gate ----
+
+function answeredRecently() {
+  const age = Date.now() - Number(localStorage.getItem(LAST_ANSWER_KEY) ?? NaN);
+  return age >= 0 && age < AWAKE_FOR_MS;
+}
+
+function noteAnswer(up) {
+  try {
+    if (up) localStorage.setItem(LAST_ANSWER_KEY, String(Date.now()));
+    else localStorage.removeItem(LAST_ANSWER_KEY);
+  } catch {
+    // Storage is full: the next request checks the server again.
+  }
+}
+
+let waking = null;
+
+// Resolves when the API is awake: at once after a recent answer, otherwise after one health check shared by every
+// caller. Rejects with the last failure when it gives up, and that failure is not worth a retry.
+export function wakeServer() {
+  if (PREVIEW || answeredRecently()) return Promise.resolve();
+  waking ??= noticeWhenSlow(waitUntilAwake).finally(() => {
+    waking = null;
+  });
+  return waking;
+}
+
+async function waitUntilAwake() {
+  const giveUpAt = Date.now() + timing.wakeGiveUpMs;
+  for (let attempt = 0; ; attempt += 1) {
+    const failure = isOffline() ? networkError() : await checkHealth(giveUpAt - Date.now());
+    if (!failure) {
+      noteAnswer(true);
+      return;
+    }
+    const wait = timing.wakePollMs[attempt] ?? timing.wakePollEveryMs;
+    if (failure.offline || Date.now() + wait >= giveUpAt) {
+      failure.gaveUp = true;
+      throw failure;
+    }
+    await delay(wait);
+  }
+}
+
+// One health check. Returns null when the API answers, even with an error of its own, and the failure otherwise.
+async function checkHealth(timeLeftMs) {
+  try {
+    const timeout = Math.min(timing.timeoutMs, timeLeftMs);
+    const res = await fetchWithin(timeout, HEALTH, { headers: { Accept: 'application/json' } });
+    const body = await readBody(res);
+    const awake = res.ok ? body?.status === 'ok' : !isUnavailable(res.status, body);
+    return awake ? null : new ApiError(res.status, 'unavailable', body);
+  } catch (err) {
+    return err;
+  }
+}
+
+// ---- Requests ----
+
+async function send(path, { method, body, auth, session }) {
   if (PREVIEW) return (await import('./dev/preview.js')).previewResponse(path, method);
+  if (path !== HEALTH) await wakeServer();
+  if (auth) checkSession(session); // the wait can be long
   const headers = { Accept: 'application/json' };
   // A FormData body (the guest CSV upload) keeps the browser's own multipart type.
   const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
@@ -103,45 +244,30 @@ async function send(path, { method, body, auth }) {
     const tokens = getTokens();
     if (tokens?.access) headers.Authorization = `Bearer ${tokens.access}`;
   }
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), timing.timeoutMs);
-  let slow = false;
-  const slowTimer = setTimeout(() => {
-    slow = true;
-    markSlow(1);
-  }, timing.slowMs);
-  try {
-    return await fetch(`${API_BASE}${path}`, {
-      method,
-      headers,
-      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
-      signal: controller.signal,
-    });
-  } catch {
-    throw networkError();
-  } finally {
-    clearTimeout(timeout);
-    clearTimeout(slowTimer);
-    if (slow) markSlow(-1);
-  }
+  const content = body === undefined || isForm ? body : JSON.stringify(body);
+  const init = { method, headers, body: content };
+  return noticeWhenSlow(() => fetchWithin(timing.timeoutMs, path, init));
 }
-
-const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // Sends the request, and for a GET retries a transport failure or a 502/503/504 with the configured delays.
 // After the last retry, a failure is thrown and an unavailable answer is returned for unwrap() to classify.
-async function sendWithRetry(path, { method, body, auth, retry = true }) {
+async function sendWithRetry(path, { method, body, auth, session, retry = true }) {
   const delays = method === 'GET' && retry ? timing.retryDelaysMs : [];
   for (let attempt = 0; ; attempt += 1) {
     let res = null;
     let failure = null;
     try {
-      res = await send(path, { method, body, auth });
+      res = await send(path, { method, body, auth, session });
     } catch (err) {
       failure = err;
     }
-    const retryable = failure !== null || UNAVAILABLE_STATUS.includes(res.status);
-    if (!retryable || attempt >= delays.length) {
+    const down = failure !== null || isUnavailable(res.status, await readBody(res));
+    if (!down) {
+      noteAnswer(true);
+      return res;
+    }
+    if (failure?.gaveUp || attempt >= delays.length) {
+      noteAnswer(false);
       if (failure) throw failure;
       return res;
     }
@@ -149,39 +275,70 @@ async function sendWithRetry(path, { method, body, auth, retry = true }) {
   }
 }
 
-async function readBody(res) {
+// A body can be read only once, and both the retry and the page need it.
+const bodies = new WeakMap();
+
+function readBody(res) {
+  if (!bodies.has(res)) bodies.set(res, parseBody(res));
+  return bodies.get(res);
+}
+
+async function parseBody(res) {
   if (res.status === 204) return null;
   try {
     return await res.json();
-  } catch {
-    return null;
+  } catch (err) {
+    if (err instanceof SyntaxError) return null; // not JSON
+    throw err; // the connection was lost before the end
   }
 }
 
 async function unwrap(res) {
   if (res.ok) return readBody(res);
   const body = await readBody(res);
-  throw new ApiError(res.status, classify(res.status), body);
+  throw new ApiError(res.status, classify(res.status, body), body);
 }
 
 let refreshing = null;
 
+// One tab renews at a time: a refresh token works once, so a second tab sending it would end the session.
+function oneTabAtATime(work) {
+  const locks = globalThis.navigator?.locks;
+  return locks ? locks.request('pykaraoke.refresh', work) : work();
+}
+
+export const isRefreshing = () => refreshing !== null;
+
+// Resolves when no refresh is on its way. Leaving the page before that loses the new tokens, and the old ones
+// are already used.
+export async function refreshSettled() {
+  while (refreshing) await refreshing.catch(() => {});
+}
+
 // Exchanges the refresh token for a new pair. Concurrent callers share one request.
-function refreshTokens() {
+function refreshTokens(session) {
   if (!refreshing) {
-    refreshing = (async () => {
+    const before = getTokens()?.refresh;
+    refreshing = oneTabAtATime(async () => {
+      checkSession(session);
       const tokens = getTokens();
       if (!tokens?.refresh) throw new RefreshRefused();
-      const res = await send('/api/token/refresh/', {
+      if (tokens.refresh !== before) return; // another tab renewed while this one waited
+      const res = await sendWithRetry('/api/token/refresh/', {
         method: 'POST',
         body: { refresh: tokens.refresh },
         auth: false,
       });
+      const answer = res.ok ? await readBody(res) : null;
+      checkSession(session);
+      if (getTokens().refresh !== before) return; // renewed elsewhere, in a browser without locks
       if (res.status === 400 || res.status === 401) throw new RefreshRefused();
-      if (!res.ok) throw new ApiError(res.status, classify(res.status), null);
-      const data = await res.json();
-      setTokens({ access: data.access, refresh: data.refresh });
-    })().finally(() => {
+      if (!answer) {
+        await unwrap(res); // throws the outage
+        throw networkError(); // a 200 with no tokens in it did not come from the API
+      }
+      setTokens({ access: answer.access, refresh: answer.refresh });
+    }).finally(() => {
       refreshing = null;
     });
   }
@@ -193,13 +350,38 @@ function endSession() {
   signInRedirect('session-expired');
 }
 
+let writes = 0; // changes that succeeded on this page
+
+// Keeps the saved data in step with a live answer. A read that started before a change is already old, and an
+// answer that lands after the session changed belongs to someone else.
+function keepInStep(path, method, data, asked) {
+  if (method !== 'GET') {
+    writes += 1;
+    eraseAfterWrite(path);
+  } else if (writes === asked.writes && sessionId() === asked.session.id && getTokens()) {
+    saveAnswer(path, data);
+  }
+}
+
 // Calls the API. `auth: false` for sign-up and sign-in, where a 401 is a wrong password.
 // `retry: false` for a request that must be sent once (the health check polls on its own schedule).
-export async function api(path, { method = 'GET', body, auth = true, retry = true } = {}) {
-  let res = await sendWithRetry(path, { method, body, auth, retry });
+export async function api(path, options = {}) {
+  try {
+    return await call(path, options);
+  } catch (err) {
+    if (err instanceof SessionReplaced) sessionChangeListener();
+    throw err;
+  }
+}
+
+async function call(path, { method = 'GET', body, auth = true, retry = true }) {
+  const asked = { writes, session: currentSession() };
+  const request = { method, body, auth, retry, session: asked.session };
+  let res = await sendWithRetry(path, request);
   if (res.status === 401 && auth) {
+    checkSession(asked.session);
     try {
-      await refreshTokens();
+      await refreshTokens(asked.session);
     } catch (err) {
       if (err instanceof RefreshRefused) {
         endSession();
@@ -208,11 +390,16 @@ export async function api(path, { method = 'GET', body, auth = true, retry = tru
       // The refresh could not be reached: keep the session and report the outage.
       throw err;
     }
-    res = await sendWithRetry(path, { method, body, auth, retry });
+    res = await sendWithRetry(path, request);
     if (res.status === 401) {
+      checkSession(asked.session);
       endSession();
       throw new ApiError(401, 'unauthorized', await readBody(res));
     }
   }
-  return unwrap(res);
+  // The server refuses it now, so the copy saved earlier must go too.
+  if (auth && method === 'GET' && [403, 404].includes(res.status)) eraseSaved(path);
+  const data = await unwrap(res);
+  if (auth) keepInStep(path, method, data, asked);
+  return data;
 }

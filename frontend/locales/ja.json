@@ -344,6 +344,8 @@
   "admin.resetNoticeOpen": "申請を表示",
   "error.offline": "オフラインです。ネットワーク接続を確認してください。",
   "error.unavailable": "サービスが一時的に利用できません。しばらくしてから再試行してください。",
+  "notice.savedStale": "{date} 時点のデータです。今は更新できません。",
+  "notice.savedUpdating": "{date} 時点のデータです。更新中…",
   "notice.waking": "サーバーを起動しています。しばらくお待ちください…",
   "title.unavailable": "サーバーに接続できません · pykaraoke",
   "unavailable.checking": "確認しています…",

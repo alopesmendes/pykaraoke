@@ -1,7 +1,6 @@
 // Every event the caller signed up to, closed ones included, newest first. Filters: all, accepted, absent.
-import { api } from '../api.js';
 import { boot } from '../ui/layout.js';
-import { errorMessage, showMessage, showOutagePanel } from '../ui/feedback.js';
+import { showSavedThenLive } from '../ui/saved-view.js';
 import { formatDate } from '../ui/format.js';
 import { placementChip, statusChip, el, span } from '../ui/dom.js';
 import { icon } from '../icons.js';
@@ -76,17 +75,12 @@ document.querySelectorAll('.chips .chip').forEach((chip) => {
   });
 });
 
-async function load() {
-  entries = await api('/api/me/participations/');
-  entries.sort((a, b) => b.starts_at.localeCompare(a.starts_at));
+const read = (get) => get('/api/me/participations/');
+
+function draw(participations) {
+  entries = participations.toSorted((a, b) => b.starts_at.localeCompare(a.starts_at));
   render();
 }
 
 const profile = await boot();
-if (profile) {
-  try {
-    await load();
-  } catch (err) {
-    if (!showOutagePanel(err, load)) showMessage(error, errorMessage(err));
-  }
-}
+if (profile) await showSavedThenLive({ read, draw }, error);

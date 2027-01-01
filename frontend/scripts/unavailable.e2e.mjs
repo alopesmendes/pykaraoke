@@ -159,12 +159,15 @@ try {
   await cdp('Runtime.enable');
   await cdp('Fetch.enable', { patterns: [{ urlPattern: `${API_ORIGIN}/*` }] });
 
-  // The language is set before each page loads, and the page starts with no session (it is public).
+  // The language is set before each page loads. The server answered just now and nothing is saved, so each page meets
+  // the outage itself: offline.e2e.mjs covers the wake-up check and the saved data.
   let languageScript = null;
   const useLanguage = async (lang) => {
     if (languageScript) await cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier: languageScript });
     ({ identifier: languageScript } = await cdp('Page.addScriptToEvaluateOnNewDocument', {
-      source: `localStorage.setItem('pykaraoke.lang','${lang}'); localStorage.setItem('pykaraoke.tokens', JSON.stringify({access:'a',refresh:'r'}));`,
+      source: `localStorage.setItem('pykaraoke.lang','${lang}'); localStorage.setItem('pykaraoke.tokens', JSON.stringify({access:'a',refresh:'r'}));
+        localStorage.setItem('pykaraoke.lastAnswer', String(Date.now()));
+        Object.keys(localStorage).filter((k) => k.startsWith('pykaraoke.saved:')).forEach((k) => localStorage.removeItem(k));`,
     }));
   };
   await useLanguage('fr');
