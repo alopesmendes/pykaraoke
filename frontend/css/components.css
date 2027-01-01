@@ -605,6 +605,14 @@
 /* Seats on the left, the deadline on the right, as in the design export. */
 .event-card__meta .meta--group { flex: 1 1 100%; justify-content: space-between; }
 
+/* The seat bar takes a full row of the card, under the seat count. */
+.event-card__meta .seats-bar { flex: 1 1 100%; }
+
+/* Event detail: the seat count, how many are left, and the bar. */
+.seats-box { display: grid; gap: var(--space-sm); }
+.seats-count { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-sm); }
+.seats-box__row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--space-md); }
+
 /* The date tile's day and month, and the row of buttons under the meta line. */
 .event-card__day { font-size: var(--title-lg); font-weight: 700; line-height: 1.1; }
 .event-card__month { font-size: var(--label-md); font-weight: 700; text-transform: uppercase; }

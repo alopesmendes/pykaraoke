@@ -25,11 +25,13 @@ from application.karaoke.queries.events.list_open_events_query import ListOpenEv
 from application.karaoke.results.events.admin_event_row_result import AdminEventRow
 from application.karaoke.results.events.event_roster_result import EventRoster
 from application.karaoke.results.events.history_entry_result import HistoryEntry
+from application.karaoke.results.events.open_event_row_result import OpenEventRow
 from application.karaoke.results.events.profile_result import Profile
 from application.karaoke.use_cases.events.ban_participant_use_case import BanParticipantUseCase
 from application.karaoke.use_cases.events.check_global_ban_use_case import CheckGlobalBanUseCase
 from application.karaoke.use_cases.events.create_event_use_case import CreateEventUseCase
 from application.karaoke.use_cases.events.delete_event_use_case import DeleteEventUseCase
+from application.karaoke.use_cases.events.get_open_event_row_use_case import GetOpenEventRowUseCase
 from application.karaoke.use_cases.events.get_open_event_use_case import GetOpenEventUseCase
 from application.karaoke.use_cases.events.get_own_participation_use_case import (
     GetOwnParticipationUseCase,
@@ -72,12 +74,16 @@ def list_all_events(query: ListAllEventsQuery) -> list[AdminEventRow]:
     return ListAllEventsUseCase(event_repository(), participation_repository()).execute(query)
 
 
-def list_open_events(query: ListOpenEventsQuery) -> list[Event]:
+def list_open_events(query: ListOpenEventsQuery) -> list[OpenEventRow]:
     return ListOpenEventsUseCase(event_repository(), participation_repository()).execute(query)
 
 
 def get_open_event(query: GetOpenEventQuery) -> Event:
     return GetOpenEventUseCase(event_repository()).execute(query)
+
+
+def get_open_event_row(query: GetOpenEventQuery) -> OpenEventRow:
+    return GetOpenEventRowUseCase(event_repository(), participation_repository()).execute(query)
 
 
 @transaction.atomic

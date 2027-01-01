@@ -25,6 +25,10 @@ class EventSerializer(serializers.Serializer):
     duration_minutes = serializers.IntegerField()
 
 
+class OpenEventSerializer(EventSerializer):
+    seats_taken = serializers.IntegerField()
+
+
 class AdminEventSerializer(EventSerializer):
     is_closed = serializers.BooleanField()
     seats_taken = serializers.IntegerField()

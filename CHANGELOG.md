@@ -10,6 +10,8 @@ Entries are written for someone **using** the site, not for someone reading the 
 ## [Unreleased]
 
 ### Added
+- Events: each card and the event page show the seats taken (accepted participants and their guests) out of the
+  capacity, with a bar and the seats left. The list and the detail routes return `seats_taken`.
 - Event roster: each row shows the participant's role, and a guest row has no ban button. A guest cannot be
   banned by the API (409): a guest is cancelled on the sheet with "Annulé".
 - Users list: a Rôle column and a role filter (participant, admin, guest), as in the export.

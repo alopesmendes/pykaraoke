@@ -5,6 +5,7 @@ import { queryParam, placementChip, statusChip } from '../ui/dom.js';
 import { errorMessage, showMessage, openDialog, toast, showOutagePanel } from '../ui/feedback.js';
 import { formatShortDateTime, formatCountdown } from '../ui/format.js';
 import { placeNode } from '../ui/place-link.js';
+import { fillSeats, seatsLeftChip, seatsTakenText } from '../ui/seats.js';
 import { MAX_GUESTS } from '../ui/event-defaults.js';
 import { t } from '../i18n.js';
 
@@ -37,6 +38,11 @@ async function loadEvent() {
   setText('event-starts', formatShortDateTime(event.starts_at));
   setText('event-duration', t('event.durationValue', { n: event.duration_minutes }));
   setText('event-capacity', t('event.seatsValue', { n: event.capacity }));
+  setText('event-seats', seatsTakenText(event.seats_taken, event.capacity));
+  document
+    .getElementById('event-seats-left')
+    .replaceChildren(seatsLeftChip(event.seats_taken, event.capacity));
+  fillSeats(document.getElementById('event-seats-bar'), event.seats_taken, event.capacity);
   setText('event-deadline', formatShortDateTime(event.signup_deadline));
   showCountdown(event.signup_deadline);
   document.getElementById('playlist-link').href = `playlist.html?id=${encodeURIComponent(eventId)}`;

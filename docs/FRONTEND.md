@@ -32,8 +32,8 @@ Run it: [frontend/README.md](../frontend/README.md). Design references: [fronten
 | `forgot-password.html` | visitor | `POST /password-reset/` |
 | `reset-password.html` | visitor, with `#token=` in the link | `POST /password-reset/confirm/` |
 | `verify.html` | signed in, not verified | `GET /api/me/`, `GET` / `POST /api/me/verification/`, `POST /api/me/verification/confirm/` |
-| `events.html` | signed in | `GET /api/events/`, `GET /api/me/participations/` |
-| `event.html?id=` | signed in | `GET /api/events/<id>/`, `GET` / `POST` / `PATCH /api/events/<id>/participation/` |
+| `events.html` | signed in | `GET /api/events/` (each card shows `seats_taken` of the capacity and a bar), `GET /api/me/participations/` |
+| `event.html?id=` | signed in | `GET /api/events/<id>/` (the seat count and bar under the facts), `GET` / `POST` / `PATCH /api/events/<id>/participation/` |
 | `playlist.html?id=` | signed in | the playlist and budget routes, duet requests and the inbox |
 | `history.html` | signed in | `GET /api/me/participations/` |
 | `admin/events.html` | staff | `GET` / `POST /api/admin/events/`, `DELETE /api/admin/events/<id>/` |

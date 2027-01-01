@@ -16,13 +16,14 @@ from adapters.inbound.api.karaoke.authentication import (
 from adapters.inbound.api.karaoke.mappers.event_mapper import (
     to_admin_event_response,
     to_event_response,
+    to_open_event_response,
 )
 from adapters.inbound.api.karaoke.permissions import IsAdminOr404, IsEventParticipant, IsParticipant
 from adapters.inbound.api.karaoke.serializers.common_serializers import ErrorSerializer
 from adapters.inbound.api.karaoke.serializers.event_serializers import (
     AdminEventSerializer,
     EventCreateSerializer,
-    EventSerializer,
+    OpenEventSerializer,
 )
 from adapters.inbound.api.karaoke.views.common_views import NO_STORE, refusal
 from application.karaoke.commands.events.create_event_command import CreateEventCommand
@@ -78,16 +79,18 @@ class ParticipantEventsView(APIView):
     authentication_classes = [ParticipantJWTAuthentication]
     permission_classes = [IsParticipant]
 
-    @extend_schema(operation_id="karaoke_events_list", responses={200: EventSerializer(many=True)})
+    @extend_schema(
+        operation_id="karaoke_events_list", responses={200: OpenEventSerializer(many=True)}
+    )
     def get(self, request: Request) -> Response:
-        events = events_composition.list_open_events(
+        rows = events_composition.list_open_events(
             ListOpenEventsQuery(
                 now=timezone.now(),
                 viewer_id=uuid.UUID(request.user.username),
                 viewer_role=ParticipantRole(request.auth.get("role")),
             )
         )
-        return Response([to_event_response(e).to_json() for e in events], headers=NO_STORE)
+        return Response([to_open_event_response(row).to_json() for row in rows], headers=NO_STORE)
 
 
 class ParticipantEventView(APIView):
@@ -98,16 +101,16 @@ class ParticipantEventView(APIView):
 
     @extend_schema(
         operation_id="karaoke_event_retrieve",
-        responses={200: EventSerializer, 404: ErrorSerializer},
+        responses={200: OpenEventSerializer, 404: ErrorSerializer},
     )
     def get(self, _request: Request, event_id) -> Response:
         try:
-            event = events_composition.get_open_event(
+            row = events_composition.get_open_event_row(
                 GetOpenEventQuery(event_id=event_id, now=timezone.now())
             )
         except KaraokeError as exc:
             return refusal(exc)
-        return Response(to_event_response(event).to_json(), headers=NO_STORE)
+        return Response(to_open_event_response(row).to_json(), headers=NO_STORE)
 
 
 class AdminEventView(APIView):

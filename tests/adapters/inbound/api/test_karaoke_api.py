@@ -495,3 +495,15 @@ def test_participant_gets_401_on_the_admin_roster(admin, marie):
     response = client.get(reverse("karaoke-admin-roster", args=[event["id"]]))
 
     assert response.status_code == 401
+
+
+def test_participant_sees_the_seats_taken_in_the_list_and_the_detail(admin, marie):
+    admin_client, _ = admin
+    client, _ = marie
+    event = create_event(admin_client, deadline_in=timedelta(hours=-1), capacity=5)
+    client.post(reverse("karaoke-participation", args=[event["id"]]), {"invites": 2}, format="json")
+
+    [row] = client.get(reverse("karaoke-events")).json()
+    detail = client.get(reverse("karaoke-event", args=[event["id"]])).json()
+
+    assert (row["seats_taken"], detail["seats_taken"]) == (3, 3)
