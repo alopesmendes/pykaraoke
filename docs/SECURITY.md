@@ -90,7 +90,7 @@ The API sends `no-store`, so the browser's own cache keeps nothing. This copy is
 
 | Kept | Never kept |
 |---|---|
-| own profile (pseudo, role, verified), open events with their place, own sign-ups, playlist with the singers' pseudos, time budget | any full name, any admin route, verification, duet requests, anything typed in a form |
+| own profile (pseudo, role, verified), open events with their place, own sign-ups, playlist with the singers' pseudos, time budget | any full name, any admin route, verification, duet requests, anything typed in a form (but see [unsent changes](#unsent-changes-in-the-browser)) |
 
 | Erased | What goes |
 |---|---|
@@ -107,6 +107,30 @@ The API sends `no-store`, so the browser's own cache keeps nothing. This copy is
 - Each sign-in gets a random id (`pykaraoke.session`). After a sign-out, or once another account signed in, a
   late answer is not saved, a renewed token pair is dropped, and a waiting change is not sent.
 - The list of paths is an allow-list. Adding one means checking its answer for personal data first.
+
+### Unsent changes in the browser
+
+Changes a participant makes wait in `localStorage` (`pykaraoke.outbox`) until the server answers (#93): the event id and
+title, the intent and guests, song links and titles, duet answers, and the participant id of the person who made
+them. Only the seven kinds listed in `js/outbox.js` can be queued: never a password, a code, a token or an admin action.
+
+| Case | Unsent changes |
+|---|---|
+| Signing out | the person confirms, then theirs are erased, and the refused ones with them |
+| The session ended by itself | kept, and sent when the same person signs in again |
+| Another account signs in | kept, never shown to it nor sent by it. A page still open for the first account sends nothing more, and reloads at its next change |
+| Refused by the server | kept with its reason until dismissed, signed out, or 7 days old |
+| 7 days after they were made | erased, at the next visit to any page. With no visit, they stay, unused |
+
+- **The owner is the participant id** in the access token (`sub`), not the pseudo, so a new account with a reused
+  pseudo gets nothing.
+- **Accepted risk:** on a shared computer, the changes of a session that ended by itself stay readable in the
+  browser's storage until they are sent or erased.
+- A change can be up to 7 days old when it is sent, and it then wins over a newer choice made on another device.
+- Deleting a user does not reach the changes saved in their browser. Nobody can sign in with that id again, so they are never
+  sent, and go with the 7-day rule.
+- The queue gives no rights. Each change is a normal API call with the person's token, and the server checks it when
+  it arrives.
 
 Cross-origin calls are allowed only from `CORS_ALLOWED_ORIGINS` (see [API.md](API.md)). Production
 sets none, so no other origin can read a response. Dev allows `http://localhost:5500` only.
@@ -206,6 +230,7 @@ full table and the open question about `fullname`, which belongs to the person, 
 | `VerificationCodeModel` rows (a hash, no contact) | while the account is unverified, then 24 hours | the next successful confirmation |
 | `DuetRequestModel` rows | 7 days after `starts_at` | purge job, planned |
 | `pseudo`, placement, counts | kept, no longer personal once names are gone | n/a |
+| Saved data and unsent changes in a browser (pseudos, event titles and places, song links and titles, participant id) | 7 days, or signing out. **Built** | the frontend, at the next visit in that browser |
 | Weekly backups, all of the above | 30 days. **Built** | GitHub artifact expiry |
 
 The purge will be a Django management command (`purge_expired_data`, in `adapters/inbound/cli/`)

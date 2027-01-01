@@ -21,6 +21,17 @@ export function sessionId() {
   return localStorage.getItem(ID_KEY);
 }
 
+// The permanent id of the signed-in account, from the access token, or null. Only to tell accounts apart in this
+// browser: the server checks the token itself.
+export function accountId() {
+  try {
+    const payload = getTokens().access.split('.')[1].replaceAll('-', '+').replaceAll('_', '/');
+    return JSON.parse(atob(payload)).sub ?? null;
+  } catch {
+    return null;
+  }
+}
+
 // A new sign-in. The data saved for the account before must not show for this one.
 export function startSession(tokens) {
   eraseAllSaved();

@@ -111,7 +111,7 @@ The routes are a JSON API, not HTML pages (see [API.md](API.md)).*
 - [x] Static frontend in `frontend/`: Material 3, French and Japanese, no build step (#43). See `docs/FRONTEND.md`
 - [x] Admin users dashboard: paginated list with search and status filters per event, user detail with per-event placement and ban, global ban, deletion of users (#54)
 - [x] Pages show the last known data while the server wakes up (#92)
-- [ ] Changes made while the server sleeps are saved and sent later (#93)
+- [x] Changes made while the server sleeps are saved and sent later (#93)
 - [ ] Learning checklist for the milestone
 
 ---

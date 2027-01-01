@@ -1,4 +1,5 @@
 // Every event the caller signed up to, closed ones included, newest first. Filters: all, accepted, absent.
+import { watchOutbox } from '../outbox.js';
 import { boot } from '../ui/layout.js';
 import { showSavedThenLive } from '../ui/saved-view.js';
 import { formatDate } from '../ui/format.js';
@@ -82,5 +83,10 @@ function draw(participations) {
   render();
 }
 
+const show = () => showSavedThenLive({ read, draw }, error);
+
 const profile = await boot();
-if (profile) await showSavedThenLive({ read, draw }, error);
+if (profile) {
+  watchOutbox({ reload: show });
+  await show();
+}

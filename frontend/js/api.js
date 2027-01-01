@@ -363,6 +363,12 @@ function keepInStep(path, method, data, asked) {
   }
 }
 
+// The page belongs to an account that is not signed in any more. Opens it again, and returns the error to throw.
+export function sessionReplaced() {
+  sessionChangeListener();
+  return new SessionReplaced();
+}
+
 // Calls the API. `auth: false` for sign-up and sign-in, where a 401 is a wrong password.
 // `retry: false` for a request that must be sent once (the health check polls on its own schedule).
 export async function api(path, options = {}) {

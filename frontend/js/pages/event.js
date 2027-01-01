@@ -1,9 +1,11 @@
 // One event: details, then sign up, change intent and guests, or cancel. Conflicts show inline.
 import { api, ApiError } from '../api.js';
+import { submitParticipation, waitingParticipation, watchOutbox } from '../outbox.js';
 import { boot } from '../ui/layout.js';
 import { queryParam, placementChip, statusChip } from '../ui/dom.js';
 import { errorMessage, showMessage, openDialog, toast } from '../ui/feedback.js';
 import { showSavedThenLive } from '../ui/saved-view.js';
+import { waitingChip } from '../ui/outbox-strip.js';
 import { formatShortDateTime, formatCountdown } from '../ui/format.js';
 import { placeNode } from '../ui/place-link.js';
 import { fillSeats, seatsLeftChip, seatsTakenText } from '../ui/seats.js';
@@ -16,6 +18,7 @@ const eventId = queryParam('id');
 const path = `/api/events/${encodeURIComponent(eventId)}/participation/`;
 
 let participation = null; // the caller's participation, or null before the first sign-up
+let known = false; // the page knows whether there is one
 let intent = 'going'; // what the switch shows, not saved until "Enregistrer"
 let guests = 0;
 let unsaved = false; // the person moved the switch or the guest count since the last save
@@ -54,6 +57,16 @@ function drawEvent(event) {
 
 const eventPath = `/api/events/${encodeURIComponent(eventId)}/`;
 
+// Saved data holds no 404. The saved list of sign-ups tells that there is none for this event, or nothing does.
+async function savedAbsence(get) {
+  try {
+    const signedUp = await get('/api/me/participations/');
+    return signedUp.some((p) => p.id === eventId) ? undefined : null;
+  } catch {
+    return undefined;
+  }
+}
+
 // A 404 means not signed up. `undefined` means not known: saved data has no sign-up to show.
 async function readParticipation(get) {
   const before = changes;
@@ -61,7 +74,7 @@ async function readParticipation(get) {
     const answer = await get(path);
     return changes === before ? answer : participation; // a change made meanwhile is newer than this answer
   } catch (err) {
-    if (get !== api) return undefined;
+    if (get !== api) return savedAbsence(get);
     if (err.status !== 404) throw err;
     return null;
   }
@@ -74,8 +87,10 @@ async function read(get) {
 
 function draw(data) {
   drawEvent(data.event);
-  if (data.participation === undefined) return;
-  participation = data.participation;
+  if (data.participation !== undefined) {
+    participation = data.participation;
+    known = true;
+  }
   render();
 }
 
@@ -100,33 +115,44 @@ function drawControls() {
 
 // Going: the participation card and the playlist link. Not signed up, or not going: the sign-up card.
 // A guest sees their placement, the playlist, and no sign-up card.
+// A change that waits to be sent is shown as the person made it, with no placement: the server has not decided.
 function render() {
-  const active = participation !== null && participation.intent === 'going';
-  const shown = readOnly ? participation !== null : active;
+  const waiting = waitingParticipation(eventId);
+  if (!known && !waiting) return;
+  const current = waiting ? { invites: 0, ...participation, ...waiting } : participation;
+  const active = current !== null && current.intent === 'going';
+  const shown = readOnly ? current !== null : active;
   document.getElementById('participation-section').hidden = !shown;
-  document.getElementById('playlist-link').hidden = !active;
+  document.getElementById('playlist-link').hidden = participation?.intent !== 'going';
   document.getElementById('signup-section').hidden = readOnly || active;
+  document.getElementById('signup-state').replaceChildren(...(waiting ? [waitingChip()] : []));
   if (shown) {
     if (!unsaved) {
-      intent = participation.intent;
-      guests = participation.invites;
+      intent = current.intent;
+      guests = current.invites;
     }
-    document.getElementById('placement').replaceChildren(placementChip(participation.placement));
+    document.getElementById('placement').replaceChildren(waiting ? waitingChip() : placementChip(current.placement));
     drawControls();
   }
 }
 
-// Sends the change. A 409 means the seats do not allow it: say so next to the control that caused it.
-async function send(method, body, { done, conflict }) {
+// Sends the change, or keeps it when the server does not answer soon. A 409 means the seats do not allow it: say so next to the control that caused it.
+async function send(body, { done, conflict }) {
   showMessage(error, '');
   guestError.hidden = true;
   try {
-    participation = await api(path, { method, body });
-    changes += 1;
+    const signedUp = participation !== null;
+    const name = document.getElementById('event-title').textContent;
+    const result = await submitParticipation({ eventId, name, signedUp, body });
     unsaved = false;
+    if (result.sent) {
+      participation = result.data ?? (await api(path));
+      known = true;
+      changes += 1;
+    }
     render();
-    toast(t(done));
-    refreshAfterChange();
+    toast(t(result.sent || result.dropped ? done : 'outbox.saved'));
+    if (result.sent) refreshAfterChange();
   } catch (err) {
     if (err instanceof ApiError && err.status === 409) {
       if (conflict === 'guests') guestError.hidden = false;
@@ -159,25 +185,38 @@ document.getElementById('guest-plus').addEventListener('click', () => {
 });
 
 document.getElementById('save').addEventListener('click', () => {
-  send('PATCH', { intent, invites: guests }, { done: 'event.saved', conflict: 'guests' });
+  send({ intent, invites: guests }, { done: 'event.saved', conflict: 'guests' });
 });
 
 const cancelDialog = document.getElementById('cancel-dialog');
 document.getElementById('cancel').addEventListener('click', async () => {
   if ((await openDialog(cancelDialog)) === 'confirm') {
-    await send('PATCH', { intent: 'not_going' }, { done: 'event.cancelled', conflict: 'guests' });
+    await send({ intent: 'not_going' }, { done: 'event.cancelled', conflict: 'guests' });
   }
 });
 
 // First sign-up creates the participation; coming back after a cancel only flips the intent.
 document.getElementById('signup').addEventListener('click', () => {
-  if (participation) send('PATCH', { intent: 'going' }, { done: 'event.saved', conflict: 'signup' });
-  else send('POST', { invites: 0 }, { done: 'event.saved', conflict: 'signup' });
+  const body = participation ? { intent: 'going' } : { intent: 'going', invites: 0 };
+  send(body, { done: 'event.saved', conflict: 'signup' });
 });
+
+// A waiting change was sent or refused: show what the server has now.
+async function reload() {
+  try {
+    draw(await read(api));
+    await Promise.all([api('/api/events/'), api('/api/me/participations/')]);
+  } catch {
+    // What is on screen stays. The next page load reads the rest.
+  }
+}
 
 const profile = await boot();
 if (profile) {
   readOnly = profile.role === 'guest';
   if (!eventId) showMessage(error, t('error.notFound'));
-  else await showSavedThenLive({ read, draw }, error);
+  else {
+    watchOutbox({ redraw: render, reload });
+    await showSavedThenLive({ read, draw }, error);
+  }
 }

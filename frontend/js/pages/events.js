@@ -1,4 +1,5 @@
 // Open events as date-anchored cards. Filters: all, mine (any sign-up), signed (accepted or waiting).
+import { watchOutbox } from '../outbox.js';
 import { boot } from '../ui/layout.js';
 import { showSavedThenLive } from '../ui/saved-view.js';
 import { formatDay, formatTime, formatShortDateTime } from '../ui/format.js';
@@ -86,5 +87,10 @@ function draw({ open, participations }) {
   render();
 }
 
+const show = () => showSavedThenLive({ read, draw }, error);
+
 const profile = await boot();
-if (profile) await showSavedThenLive({ read, draw }, error);
+if (profile) {
+  watchOutbox({ reload: show });
+  await show();
+}

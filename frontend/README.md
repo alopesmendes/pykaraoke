@@ -42,6 +42,7 @@ frontend/
         config.js           # API_BASE
         api.js              # the only fetch wrapper
         data-cache.js       # last known answers, shown while the server wakes up
+        outbox.js           # changes waiting to be sent
         session.js          # tokens in localStorage, sign-in state
         i18n.js             # loads locales/, applies translations
         ui/                 # shared helpers, one module per job
@@ -50,6 +51,7 @@ frontend/
             theme.js        # light and dark
             format.js       # dates and durations
             saved-view.js   # saved data first, then live data
+            outbox-strip.js # waiting and refused changes, under the header
             feedback.js     # messages, errors, toasts, dialog
         icons.js            # outline icons as inline SVG
         password.js         # the five sign-up password rules, as the API checks them
@@ -62,6 +64,7 @@ frontend/
         api.test.mjs        # tests for js/api.js (npm test)
         data-cache.test.mjs # tests for js/data-cache.js (npm test)
         saved-view.test.mjs # tests for js/ui/saved-view.js (npm test)
+        outbox.test.mjs     # tests for js/outbox.js (npm test)
         offline.e2e.mjs     # the pages while the server sleeps, in Chrome (npm run e2e)
         ui.test.mjs         # tests for js/i18n.js, ui/format.js, session.js (npm test)
         password.test.mjs   # tests for js/password.js, the five password rules (npm test)

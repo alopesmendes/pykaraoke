@@ -1,9 +1,11 @@
 // Playlist of one event: time budget, paged songs, add, edit and delete. Duets live in playlist-duets.js.
 import { api, ApiError } from '../api.js';
+import { submit, waitingChanges, watchOutbox } from '../outbox.js';
 import { boot } from '../ui/layout.js';
 import { queryParam, actionButton, el, span } from '../ui/dom.js';
 import { errorMessage, showMessage, openDialog, toast, showOutagePanel } from '../ui/feedback.js';
 import { showSavedThenLive } from '../ui/saved-view.js';
+import { waitingChip } from '../ui/outbox-strip.js';
 import { formatDuration, formatSpan } from '../ui/format.js';
 import { icon } from '../icons.js';
 import { t } from '../i18n.js';
@@ -57,11 +59,27 @@ function drawBudget(budget) {
   setText('budget-event', t('playlist.eventLeft', { time: formatSpan(budget.event_remaining_seconds) }));
 }
 
-function songRow(song) {
+// A song as the waiting changes will leave it. Its chip says that the server does not have them yet.
+function withWaiting(song) {
+  const changes = waitingChanges(eventId).filter((c) => c.itemId === song.id);
+  const edits = changes.filter((c) => c.kind === 'songEdit').map((c) => c.body);
+  const deleted = changes.some((c) => c.kind === 'songDelete');
+  return { ...Object.assign({}, song, ...edits), waiting: deleted || edits.length > 0, deleted };
+}
+
+// A song that is not in the playlist yet: no id, so nothing to play or change.
+function waitingSongRow({ name }) {
+  const title = el('div', 'song-row__title', el('p', '', name), waitingChip());
+  return el('li', 'song-row song-row--mine', el('div', 'song-row__main', el('div', 'song-row__text', title)));
+}
+
+function songRow(saved) {
+  const song = withWaiting(saved);
   const singers = (song.co_singers ?? []).map((c) => (typeof c === 'string' ? c : c.pseudo)).filter(Boolean);
   const title = el('div', 'song-row__title', el('p', '', song.title));
   if (song.is_mine) title.append(el('span', 'tag tag--mine', icon('star'), span(t('playlist.mine'))));
   for (const pseudo of singers) title.append(el('span', 'tag', icon('person'), span(`+ @${pseudo}`)));
+  if (song.waiting) title.append(waitingChip());
   const meta = el('p', 'song-row__meta', `@${song.owner_pseudo} · ${formatDuration(song.duration_seconds)}`);
 
   const tile = el('button', 'song-row__tile');
@@ -75,27 +93,30 @@ function songRow(song) {
   paintRow(song.id);
 
   const actions = el('div', 'song-row__actions');
-  if (song.is_mine) {
+  if (song.is_mine && !song.deleted) {
     actions.append(
       actionButton(t('playlist.edit'), 'button--outline', () => openEdit(song)),
       actionButton(t('playlist.delete'), 'button--danger-text', () => askDelete(song)),
     );
-  } else {
-    actions.append(duetButton(song, (s, target) => askDuet(base, s, target, error)));
+  } else if (!song.is_mine) {
+    actions.append(duetButton(song, (s, target) => askDuet(eventId, s, target, error)));
   }
   return el('li', `song-row${song.is_mine ? ' song-row--mine' : ''}`, main, slot, message, actions);
 }
 
 let drawnSongs = null; // the list on screen, so the same list is not drawn again under a playing song
+let shown = null; // the playlist last read, to draw again when the waiting changes do
 
 function drawSongs(data) {
-  const key = JSON.stringify(data);
+  const waiting = waitingChanges(eventId);
+  const key = JSON.stringify([data, waiting.map((c) => [c.id, c.body])]);
   if (key === drawnSongs) return;
   drawnSongs = key;
   player.reset(); // a new list of rows: the player stops, as its row is about to be replaced
   rows.clear();
-  document.getElementById('songs').replaceChildren(...data.results.map(songRow));
-  document.getElementById('empty').hidden = data.count > 0;
+  const added = waiting.filter((c) => c.kind === 'songAdd');
+  document.getElementById('songs').replaceChildren(...data.results.map(songRow), ...added.map(waitingSongRow));
+  document.getElementById('empty').hidden = data.count + added.length > 0;
   setText('songs-title', t('playlist.songsHeading', { n: data.count }));
   const pages = Math.max(1, Math.ceil(data.count / PAGE_SIZE));
   setText('page-info', t('playlist.pageInfo', { page, pages }));
@@ -107,12 +128,13 @@ async function readPlaylist(get) {
   const [budget, songs] = await Promise.all([
     get(`${base}/budget/`),
     get(`${base}/?page=${page}&page_size=${PAGE_SIZE}`),
-    get === api ? loadInbox(base, error, refresh) : null, // the inbox is never saved, and draws itself
+    get === api ? loadInbox(eventId, error, refresh) : null, // the inbox is never saved, and draws itself
   ]);
   return { budget, songs };
 }
 
 function drawPlaylist({ budget, songs }) {
+  shown = { budget, songs };
   drawBudget(budget);
   drawSongs(songs);
 }
@@ -126,6 +148,13 @@ async function refresh() {
   }
 }
 
+// After a change: the new playlist when the server has it, or the waiting change on top of the one shown.
+async function showChange({ sent }, done) {
+  toast(t(sent ? done : 'outbox.saved'));
+  if (sent) await refresh();
+  else if (shown) drawPlaylist(shown);
+}
+
 // ---- Delete: a confirmation dialog first ----
 
 const deleteDialog = document.getElementById('delete-dialog');
@@ -135,9 +164,8 @@ async function askDelete(song) {
   if ((await openDialog(deleteDialog)) !== 'confirm') return;
   showMessage(error, '');
   try {
-    await api(`${base}/${deleting.id}/`, { method: 'DELETE' });
-    toast(t('playlist.songDeleted'));
-    await refresh();
+    const result = await submit('songDelete', { eventId, itemId: deleting.id, name: deleting.title });
+    await showChange(result, 'playlist.songDeleted');
   } catch (err) {
     showMessage(error, errorMessage(err));
   }
@@ -164,9 +192,10 @@ document.getElementById('edit-form').addEventListener('submit', async (event) =>
   const duration = document.getElementById('edit-duration').value;
   if (duration) body.duration_seconds = Number(duration);
   try {
-    await api(`${base}/${editing.id}/`, { method: 'PATCH', body });
+    const result = await submit('songEdit', { eventId, itemId: editing.id, name: editing.title, body });
     editDialog.close();
-    await refresh();
+    if (result.sent) await refresh();
+    else await showChange(result);
   } catch (err) {
     showMessage(editError, errorMessage(err));
   }
@@ -199,11 +228,10 @@ addForm.addEventListener('submit', async (event) => {
   const duration = document.getElementById('duration').value;
   if (!durationField.hidden && duration) body.duration_seconds = Number(duration);
   try {
-    await api(`${base}/`, { method: 'POST', body });
+    const result = await submit('songAdd', { eventId, name: title || body.url, body });
     closeAdd();
-    toast(t('playlist.songAdded'));
-    page = 1;
-    await refresh();
+    if (result.sent) page = 1;
+    await showChange(result, 'playlist.songAdded');
   } catch (err) {
     const status = err instanceof ApiError ? err.status : 0;
     if (err.code === 'duration_required') {
@@ -242,5 +270,8 @@ function draw({ event, playlist }) {
 const profile = await boot();
 if (profile) {
   if (!eventId) showMessage(error, t('error.notFound'));
-  else await showSavedThenLive({ read, draw }, error);
+  else {
+    watchOutbox({ redraw: () => shown && drawPlaylist(shown), reload: refresh });
+    await showSavedThenLive({ read, draw }, error);
+  }
 }

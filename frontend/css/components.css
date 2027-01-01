@@ -372,6 +372,20 @@
 
 .chip[aria-pressed="true"] .icon { display: block; }
 
+/* ---- The outbox strip, under the header: changes not sent yet, and refused ones ---- */
+.outbox-strip {
+  display: grid;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  background: var(--color-tertiary-container);
+  color: var(--color-on-tertiary-container);
+}
+.outbox-strip[hidden], .outbox-strip [hidden] { display: none; }
+.outbox-strip p, .outbox-strip ul { margin: 0; padding: 0; list-style: none; }
+.outbox-strip li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-sm); }
+.outbox-strip li > span { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
+.outbox-strip .button { color: inherit; }
+
 /* ---- Status chips: icon and text, never colour alone ---- */
 .chip-status > span:last-child { min-width: 0; }
 
