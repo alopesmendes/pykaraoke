@@ -14,13 +14,13 @@ from tests.fakes.security.fake_token_issuer import FakeTokenIssuer
 
 
 def test_unban_does_not_restore_the_placement_that_was_lost(
-    events, participations, bans, songs, duets
+    events, participations, bans, songs, duets, participants
 ):
     event = add_big_event(events)
     who, _ = join_event(events, participations, bans, event, now=BEFORE_DEADLINE)
-    BanParticipantUseCase(events, participations, bans, FakeTokenIssuer(), songs, duets).execute(
-        BanParticipantCommand(participant_id=who, event_id=event.id, now=BEFORE_DEADLINE)
-    )
+    BanParticipantUseCase(
+        events, participations, bans, FakeTokenIssuer(), songs, duets, participants
+    ).execute(BanParticipantCommand(participant_id=who, event_id=event.id, now=BEFORE_DEADLINE))
 
     UnbanParticipantUseCase(bans).execute(
         UnbanParticipantCommand(participant_id=who, event_id=event.id)

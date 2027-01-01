@@ -115,6 +115,7 @@ def test_admin_reads_a_page_of_users_with_the_dashboard_fields(admin, marie):
         "karaoke_count",
         "is_globally_banned",
         "is_verified",
+        "role",
         "event_status",
     }
     assert row["event_status"] is None
@@ -509,3 +510,25 @@ def test_the_dashboard_reads_the_same_number_of_queries_whatever_the_number_of_u
     assert few_queries == many_queries
     # Sign-in check, then one query for each of events, users, banned users, sign-ups and bans.
     assert many_queries <= 8
+
+
+def test_rows_carry_the_role_and_role_narrows_the_list(admin, marie):
+    rows = {
+        row["pseudo"]: row["role"]
+        for row in admin.get(reverse("karaoke-admin-users")).json()["results"]
+    }
+    assert rows["marie"] == "participant"
+    assert rows["admin"] == "admin"
+
+    only_admins = admin.get(reverse("karaoke-admin-users"), {"role": "admin"}).json()
+    assert [row["pseudo"] for row in only_admins["results"]] == ["admin"]
+    assert only_admins["count"] == 1
+
+    nobody_is_a_guest = admin.get(reverse("karaoke-admin-users"), {"role": "guest"}).json()
+    assert nobody_is_a_guest["count"] == 0
+
+
+def test_a_role_that_does_not_exist_is_refused(admin):
+    response = admin.get(reverse("karaoke-admin-users"), {"role": "king"})
+
+    assert response.status_code == 400

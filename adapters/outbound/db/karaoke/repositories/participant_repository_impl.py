@@ -39,15 +39,34 @@ class ParticipantRepositoryImpl(ParticipantRepository):
                     created_at=participant.created_at,
                 )
         except IntegrityError as exc:
-            if "unique_pseudo_ci" not in str(exc):
+            if "unique_user_pseudo_ci" not in str(exc):
+                raise
+            raise PseudoTaken(participant.pseudo) from exc
+
+    def add_guest(self, participant: Participant) -> None:
+        try:
+            with transaction.atomic():
+                # A guest signs in with the pseudo only. The account has no usable password, so
+                # the password sign-in always refuses it, and the token still has a user to name.
+                user = get_user_model().objects.create(username=str(participant.id))
+                user.set_unusable_password()
+                user.save(update_fields=["password"])
+                ParticipantModel.objects.create(
+                    id=participant.id,
+                    fullname=participant.fullname,
+                    pseudo=participant.pseudo,
+                    created_at=participant.created_at,
+                    verified_at=participant.verified_at,
+                    role=ParticipantRole.GUEST.value,
+                )
+        except IntegrityError as exc:
+            if "unique_guest_pseudo_ci" not in str(exc):
                 raise
             raise PseudoTaken(participant.pseudo) from exc
 
     def find_by_pseudo(self, pseudo: str) -> tuple[Participant, str] | None:
         person = (
-            ParticipantModel.objects.alias(pseudo_lower=Lower("pseudo"))
-            .filter(pseudo_lower=pseudo.lower())
-            .first()
+            _users().alias(pseudo_lower=Lower("pseudo")).filter(pseudo_lower=pseudo.lower()).first()
         )
         if person is None:
             return None
@@ -57,13 +76,27 @@ class ParticipantRepositoryImpl(ParticipantRepository):
             user.password,
         )
 
+    def find_guest_by_pseudo(self, pseudo: str) -> Participant | None:
+        person = (
+            ParticipantModel.objects.alias(pseudo_lower=Lower("pseudo"))
+            .filter(role=ParticipantRole.GUEST.value, pseudo_lower=pseudo.lower())
+            .first()
+        )
+        return None if person is None else to_participant_entity(person)
+
+    def list_guests(self) -> list[Participant]:
+        people = ParticipantModel.objects.filter(role=ParticipantRole.GUEST.value).order_by(
+            "created_at", "id"
+        )
+        return [to_participant_entity(person) for person in people]
+
     def get_many(self, participant_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, Participant]:
         people = ParticipantModel.objects.filter(id__in=list(participant_ids))
         return {person.id: to_participant_entity(person) for person in people}
 
     def grant_staff(self, pseudo: str) -> bool:
         """Set the admin flag on the auth user. Return False if no participant has this pseudo."""
-        person = ParticipantModel.objects.filter(pseudo__iexact=pseudo).first()
+        person = _users().filter(pseudo__iexact=pseudo).first()
         if person is None:
             return False
         get_user_model().objects.filter(username=str(person.id)).update(is_staff=True)
@@ -71,7 +104,7 @@ class ParticipantRepositoryImpl(ParticipantRepository):
         return True
 
     def revoke_staff(self, pseudo: str) -> bool:
-        person = ParticipantModel.objects.filter(pseudo__iexact=pseudo).first()
+        person = _users().filter(pseudo__iexact=pseudo).first()
         if person is None:
             return False
         get_user_model().objects.filter(username=str(person.id)).update(is_staff=False)
@@ -111,16 +144,22 @@ class ParticipantRepositoryImpl(ParticipantRepository):
         status: UserStatusFilter | None,
         event_id: uuid.UUID | None,
         search: str,
+        role: ParticipantRole | None,
         limit: int,
         offset: int,
     ) -> list[Participant]:
-        people = _filtered(status, event_id, search).order_by("-created_at", "id")
+        people = _filtered(status, event_id, search, role).order_by("-created_at", "id")
         return [to_participant_entity(row) for row in people[offset : offset + limit]]
 
     def count(
-        self, *, status: UserStatusFilter | None, event_id: uuid.UUID | None, search: str
+        self,
+        *,
+        status: UserStatusFilter | None,
+        event_id: uuid.UUID | None,
+        search: str,
+        role: ParticipantRole | None,
     ) -> int:
-        return _filtered(status, event_id, search).count()
+        return _filtered(status, event_id, search, role).count()
 
     def mark_verified(self, participant_id: uuid.UUID, verified_at: datetime) -> None:
         # The filter keeps the first date: a second call finds no row to update.
@@ -139,13 +178,23 @@ class ParticipantRepositoryImpl(ParticipantRepository):
             get_user_model().objects.filter(username=str(participant_id)).delete()
 
 
+def _users() -> QuerySet[ParticipantModel]:
+    """Everyone who signs in with a password. Guests are left out."""
+    return ParticipantModel.objects.exclude(role=ParticipantRole.GUEST.value)
+
+
 def _filtered(
-    status: UserStatusFilter | None, event_id: uuid.UUID | None, search: str
+    status: UserStatusFilter | None,
+    event_id: uuid.UUID | None,
+    search: str,
+    role: ParticipantRole | None,
 ) -> QuerySet[ParticipantModel]:
-    """The SQL twin of `matches_status`, plus the search. Keep the two in step."""
+    """The SQL twin of `matches_status`, plus the search and the role. Keep the two in step."""
     people = ParticipantModel.objects.all()
     if search:
         people = people.filter(Q(pseudo__icontains=search) | Q(fullname__icontains=search))
+    if role is not None:
+        people = people.filter(role=role.value)
     if status is None:
         return people
 

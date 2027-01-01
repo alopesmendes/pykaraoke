@@ -375,6 +375,27 @@
 /* ---- Status chips: icon and text, never colour alone ---- */
 .chip-status > span:last-child { min-width: 0; }
 
+/* A role tag in the users list: the colours follow the export (admin, participant, guest). */
+.role-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.625rem;
+  border-radius: var(--shape-md);
+  font-size: var(--label-md);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.role-badge[data-role="admin"] { background: var(--color-primary-container); color: var(--color-on-primary-container); }
+.role-badge[data-role="participant"] { background: var(--color-secondary-container); color: var(--color-on-secondary-container); }
+.role-badge[data-role="guest"] { background: var(--color-info-container); color: var(--color-on-info-container); }
+
+.roster-pseudo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
 .chip-status {
   display: inline-flex;
   align-items: center;
@@ -583,6 +604,14 @@
 
 /* Seats on the left, the deadline on the right, as in the design export. */
 .event-card__meta .meta--group { flex: 1 1 100%; justify-content: space-between; }
+
+/* The seat bar takes a full row of the card, under the seat count. */
+.event-card__meta .seats-bar { flex: 1 1 100%; }
+
+/* Event detail: the seat count, how many are left, and the bar. */
+.seats-box { display: grid; gap: var(--space-sm); }
+.seats-count { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-sm); }
+.seats-box__row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--space-md); }
 
 /* The date tile's day and month, and the row of buttons under the meta line. */
 .event-card__day { font-size: var(--title-lg); font-weight: 700; line-height: 1.1; }
@@ -1402,6 +1431,20 @@ th { font-size: var(--label-lg); font-weight: 600; }
 
 .auth-card h1 { margin: 0; }
 .auth-card p { margin: 0; color: var(--color-on-surface-variant); }
+
+/* Sign-in form: fields, then the error banner, then the submit button, with room between them as in the export. */
+.auth-form { display: flex; flex-direction: column; gap: var(--space-4); }
+.auth-form .button { margin-top: var(--space-2); }
+
+/* Sign-in links under the form, as in the export: the toggle, then the two links at the card's edges. */
+.auth-links { display: flex; flex-direction: column; gap: var(--space-1); }
+.auth-sublinks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
 
 /* Password field: the show/hide button sits inside the input's right edge. */
 .password-field { position: relative; min-width: 0; }

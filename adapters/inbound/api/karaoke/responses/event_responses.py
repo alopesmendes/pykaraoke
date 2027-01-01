@@ -17,6 +17,11 @@ class EventResponse(ResponseBody):
 
 
 @dataclass(frozen=True)
+class OpenEventResponse(EventResponse):
+    seats_taken: int
+
+
+@dataclass(frozen=True)
 class AdminEventResponse(ResponseBody):
     id: uuid.UUID
     title: str

@@ -161,13 +161,13 @@ def test_changing_a_participation_locks_the_event(events, participations, bans, 
 
 
 def test_a_banned_participant_cannot_change_their_participation_in_that_event(
-    events, participations, bans, songs, duets
+    events, participations, bans, songs, duets, participants
 ):
     event = add_big_event(events)
     who, _ = join_event(events, participations, bans, event, now=BEFORE_DEADLINE)
-    BanParticipantUseCase(events, participations, bans, FakeTokenIssuer(), songs, duets).execute(
-        BanParticipantCommand(participant_id=who, event_id=event.id, now=BEFORE_DEADLINE)
-    )
+    BanParticipantUseCase(
+        events, participations, bans, FakeTokenIssuer(), songs, duets, participants
+    ).execute(BanParticipantCommand(participant_id=who, event_id=event.id, now=BEFORE_DEADLINE))
 
     with pytest.raises(BannedFromEvent):
         UpdateParticipationUseCase(events, participations, bans, songs, duets).execute(

@@ -8,6 +8,7 @@ from application.karaoke.commands.playlist.withdraw_songs_command import Withdra
 from application.karaoke.ports.repositories.ban_repository import BanRepository
 from application.karaoke.ports.repositories.duet_request_repository import DuetRequestRepository
 from application.karaoke.ports.repositories.event_repository import EventRepository
+from application.karaoke.ports.repositories.participant_repository import ParticipantRepository
 from application.karaoke.ports.repositories.participation_repository import ParticipationRepository
 from application.karaoke.ports.repositories.song_repository import SongRepository
 from application.karaoke.ports.security.token_issuer import TokenIssuer
@@ -17,7 +18,9 @@ from application.karaoke.use_cases.events.place_waiting_use_case import PlaceWai
 from application.karaoke.use_cases.playlist.withdraw_songs_use_case import WithdrawSongsUseCase
 from domain.karaoke.entities.ban_entity import Ban
 from domain.karaoke.entities.event_entity import Event
+from domain.karaoke.entities.participant_entity import ParticipantRole
 from domain.karaoke.entities.participation_entity import Intent, Placement
+from domain.karaoke.exceptions.ban_exceptions import GuestCannotBeBanned
 from domain.karaoke.rules.event_rules import is_closed
 
 
@@ -30,8 +33,10 @@ class BanParticipantUseCase:
         issuer: TokenIssuer,
         songs: SongRepository,
         duets: DuetRequestRepository,
+        participants: ParticipantRepository,
     ):
         self._events = events
+        self._participants = participants
         self._participations = participations
         self._bans = bans
         self._issuer = issuer
@@ -47,6 +52,9 @@ class BanParticipantUseCase:
         deadline, as for a not-going.
         """
         participant_id, event_id = command.participant_id, command.event_id
+        person = self._participants.get_many([participant_id]).get(participant_id)
+        if person is not None and person.role is ParticipantRole.GUEST:
+            raise GuestCannotBeBanned()
         if event_id is not None:
             self._get_event.execute(GetEventQuery(event_id=event_id))
         ban = Ban(participant_id=participant_id, event_id=event_id, created_at=command.now)

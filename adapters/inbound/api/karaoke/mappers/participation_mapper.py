@@ -37,6 +37,7 @@ def to_roster_response(roster) -> RosterResponse:
                 participant_id=row.participant_id,
                 pseudo=row.pseudo,
                 fullname=row.fullname,
+                role=row.role.value,
                 intent=row.intent.value,
                 placement=row.placement.value,
                 invites=row.invites,

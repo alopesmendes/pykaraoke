@@ -1,3 +1,4 @@
+import uuid
 from dataclasses import replace
 
 import pytest
@@ -6,7 +7,7 @@ from application.karaoke.commands.accounts.make_admin_command import MakeAdminCo
 from application.karaoke.commands.accounts.sign_up_command import SignUpCommand
 from application.karaoke.use_cases.accounts.make_admin_use_case import MakeAdminUseCase
 from application.karaoke.use_cases.accounts.sign_up_use_case import SignUpUseCase
-from domain.karaoke.entities.participant_entity import ParticipantRole
+from domain.karaoke.entities.participant_entity import Participant, ParticipantRole
 from domain.karaoke.exceptions.participant_exceptions import ParticipantNotFound
 from tests.fakes.builders.account_builders import PASSWORD, SIGNED_UP_AT
 
@@ -80,3 +81,23 @@ def test_make_admin_is_refused_for_a_guest(participants, hasher, issuer):
         )
 
     assert participants.admins == set()
+
+
+def test_make_admin_never_targets_a_guest(participants, issuer):
+    participants.add_guest(
+        Participant(
+            id=uuid.uuid4(),
+            fullname="Sakura Tanaka",
+            pseudo="sakura",
+            created_at=SIGNED_UP_AT,
+            role=ParticipantRole.GUEST,
+        )
+    )
+
+    with pytest.raises(ParticipantNotFound):
+        MakeAdminUseCase(participants, issuer).execute(
+            MakeAdminCommand(pseudo="sakura", now=SIGNED_UP_AT)
+        )
+
+    assert participants.admins == set()
+    assert participants.find_guest_by_pseudo("sakura").role is ParticipantRole.GUEST

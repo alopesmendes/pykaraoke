@@ -1,6 +1,7 @@
 import base64
 import json
 import uuid
+from datetime import UTC, datetime
 
 import pytest
 from django.core.management import call_command
@@ -8,9 +9,11 @@ from django.urls import reverse
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import AccessToken
 
+from adapters.outbound.db.karaoke.models.participant_model import ParticipantModel
 from adapters.outbound.db.karaoke.repositories.participant_repository_impl import (
     ParticipantRepositoryImpl,
 )
+from domain.karaoke.entities.participant_entity import Participant, ParticipantRole
 
 pytestmark = pytest.mark.django_db
 
@@ -156,6 +159,20 @@ def test_demoted_user_is_refused_on_old_token():
     assert signed_in_as(sign_in()["access_token"]).get(reverse(ADMIN_ROUTE)).status_code == 401
 
 
-@pytest.mark.skip(reason="Needs #75: a guest and a user may share a pseudo; not possible today.")
 def test_make_admin_picks_user_when_guest_shares_pseudo():
-    pass
+    sign_up()
+    ParticipantRepositoryImpl().add_guest(
+        Participant(
+            id=uuid.uuid4(),
+            fullname="Marie Guest",
+            pseudo="marie",
+            created_at=datetime.now(UTC),
+            role=ParticipantRole.GUEST,
+        )
+    )
+
+    call_command("make_admin", "marie")
+
+    admin_token = sign_in()["access_token"]
+    assert signed_in_as(admin_token).get(reverse(ADMIN_ROUTE)).status_code == 200
+    assert ParticipantModel.objects.filter(pseudo="marie", role="guest").count() == 1

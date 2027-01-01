@@ -13,11 +13,13 @@ from tests.fakes.security.fake_token_issuer import FakeTokenIssuer
 
 
 def test_delete_before_the_start_removes_the_event_its_participations_and_its_bans(
-    events, participations, bans, songs, duets
+    events, participations, bans, songs, duets, participants
 ):
     event = add_big_event(events)
     who, _ = join_event(events, participations, bans, event, now=BEFORE_DEADLINE)
-    BanParticipantUseCase(events, participations, bans, FakeTokenIssuer(), songs, duets).execute(
+    BanParticipantUseCase(
+        events, participations, bans, FakeTokenIssuer(), songs, duets, participants
+    ).execute(
         BanParticipantCommand(participant_id=uuid.uuid4(), event_id=event.id, now=BEFORE_DEADLINE)
     )
 

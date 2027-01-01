@@ -5,6 +5,7 @@ class ProfileSerializer(serializers.Serializer):
     pseudo = serializers.CharField()
     fullname = serializers.CharField()
     is_staff = serializers.BooleanField()
+    role = serializers.ChoiceField(choices=["admin", "participant", "guest"])
     is_verified = serializers.BooleanField()
 
 

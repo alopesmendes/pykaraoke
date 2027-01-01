@@ -31,6 +31,7 @@ class ListEventRosterUseCase:
                 participant_id=p.participant_id,
                 pseudo=people[p.participant_id].pseudo,
                 fullname=people[p.participant_id].fullname,
+                role=people[p.participant_id].role,
                 intent=p.intent,
                 placement=p.placement,
                 invites=p.invites,

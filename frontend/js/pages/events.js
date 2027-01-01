@@ -4,6 +4,7 @@ import { boot } from '../ui/layout.js';
 import { errorMessage, showMessage, showOutagePanel } from '../ui/feedback.js';
 import { formatDay, formatTime, formatShortDateTime } from '../ui/format.js';
 import { placementChip, el, span } from '../ui/dom.js';
+import { seatBar, seatsLeftChip, seatsTakenText } from '../ui/seats.js';
 import { icon } from '../icons.js';
 import { t } from '../i18n.js';
 
@@ -33,10 +34,23 @@ function card(event) {
   const top = el('div', 'event-card__top', el('h2', '', event.title), placementChip(stateOf(event.id)));
 
   const place = el('p', 'meta', icon('pin'), span(event.place));
-  const seats = el('span', 'meta counter', icon('group'), span(t('events.seats', { n: event.capacity })));
+  const taken = event.seats_taken;
+  const seats = el(
+    'span',
+    'meta counter seats-count',
+    icon('group'),
+    span(seatsTakenText(taken, event.capacity)),
+    seatsLeftChip(taken, event.capacity),
+  );
   const deadline = span(t('events.deadline', { date: formatShortDateTime(event.signup_deadline) }));
   deadline.className = 'counter';
-  const meta = el('div', 'event-card__meta', place, el('div', 'meta meta--group', seats, deadline));
+  const meta = el(
+    'div',
+    'event-card__meta',
+    place,
+    el('div', 'meta meta--group', seats, deadline),
+    seatBar(taken, event.capacity),
+  );
 
   link.append(date, el('div', 'event-card__body', top, meta));
   return link;

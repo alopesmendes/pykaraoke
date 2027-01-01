@@ -4,7 +4,12 @@ from django.utils.translation import gettext_lazy as _
 from rest_framework import status
 from rest_framework.response import Response
 
-from domain.karaoke.exceptions.ban_exceptions import AlreadyBanned, BannedFromEvent, BanNotFound
+from domain.karaoke.exceptions.ban_exceptions import (
+    AlreadyBanned,
+    BannedFromEvent,
+    BanNotFound,
+    GuestCannotBeBanned,
+)
 from domain.karaoke.exceptions.base_exceptions import KaraokeError
 from domain.karaoke.exceptions.duet_request_exceptions import (
     CannotDuetOwnSong,
@@ -64,6 +69,10 @@ def refusal(exc: KaraokeError) -> Response:
         BannedFromEvent: (status.HTTP_403_FORBIDDEN, _("You cannot sign up to this event")),
         AlreadyBanned: (status.HTTP_409_CONFLICT, _("This participant is already banned")),
         BanNotFound: (status.HTTP_404_NOT_FOUND, _("Not found")),
+        GuestCannotBeBanned: (
+            status.HTTP_409_CONFLICT,
+            _("A guest is cancelled on the sheet, not banned"),
+        ),
         InvalidSongUrl: (status.HTTP_400_BAD_REQUEST, _("Use a YouTube link")),
         InvalidSongDuration: (
             status.HTTP_400_BAD_REQUEST,

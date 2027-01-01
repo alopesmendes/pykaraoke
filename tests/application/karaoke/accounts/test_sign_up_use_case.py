@@ -6,6 +6,7 @@ from application.karaoke.commands.accounts.sign_up_command import SignUpCommand
 from application.karaoke.commands.events.sign_up_to_event_command import SignUpToEventCommand
 from application.karaoke.use_cases.accounts.sign_up_use_case import SignUpUseCase
 from application.karaoke.use_cases.events.sign_up_to_event_use_case import SignUpToEventUseCase
+from domain.karaoke.entities.participant_entity import ParticipantRole
 from domain.karaoke.entities.participation_entity import Intent, Placement
 from domain.karaoke.exceptions.event_exceptions import EventClosed, EventNotFound
 from domain.karaoke.exceptions.participant_exceptions import InvalidParticipantData, PseudoTaken
@@ -121,3 +122,18 @@ def test_sign_up_rejects_a_password_outside_the_limits(participants, hasher, iss
         )
 
     assert participants.participants == {}
+
+
+def test_sign_up_never_creates_a_guest(participants, hasher, issuer):
+    result = SignUpUseCase(participants, hasher, issuer).execute(
+        SignUpCommand(
+            fullname="Marie Curie",
+            pseudo="marie",
+            password=PASSWORD,
+            now=SIGNED_UP_AT,
+        )
+    )
+
+    assert result.participant.role is ParticipantRole.PARTICIPANT
+    assert participants.find_guest_by_pseudo("marie") is None
+    assert participants.list_guests() == []

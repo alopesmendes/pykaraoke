@@ -1,7 +1,7 @@
 from rest_framework import serializers
 
 from adapters.inbound.api.karaoke.serializers.song_serializers import MAX_PAGE, MAX_PAGE_SIZE
-from domain.karaoke.entities.participant_entity import FULLNAME_MAX_LENGTH
+from domain.karaoke.entities.participant_entity import FULLNAME_MAX_LENGTH, ParticipantRole
 from domain.karaoke.rules.user_rules import UserStatusFilter
 
 
@@ -13,6 +13,7 @@ class UsersQuerySerializer(serializers.Serializer):
     search = serializers.CharField(
         max_length=FULLNAME_MAX_LENGTH, required=False, allow_blank=True, default=""
     )
+    role = serializers.ChoiceField(choices=[r.value for r in ParticipantRole], required=False)
 
 
 class UserRowSerializer(serializers.Serializer):
@@ -23,6 +24,7 @@ class UserRowSerializer(serializers.Serializer):
     karaoke_count = serializers.IntegerField()
     is_globally_banned = serializers.BooleanField()
     is_verified = serializers.BooleanField()
+    role = serializers.ChoiceField(choices=[r.value for r in ParticipantRole])
 
 
 class UsersPageSerializer(serializers.Serializer):

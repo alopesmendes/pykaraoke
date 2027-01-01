@@ -25,20 +25,21 @@ Run it: [frontend/README.md](../frontend/README.md). Design references: [fronten
 | Page | Who | Calls |
 |---|---|---|
 | `index.html` | everyone | none. Redirects to `events.html` or `sign-in.html` |
-| `sign-in.html` | visitor | `POST /sign-in/` |
+| `sign-in.html` | visitor | `POST /sign-in/`, or `POST /sign-in/guest/` in guest mode ("Je suis invité·e": the pseudo only, no password, #75) |
 | `404.html` | anyone | none. The static host serves it for an unknown address |
 | `unavailable.html?reason=&next=` | anyone | `GET /health/` only, to know when the server is back. Reached when the API cannot answer (#61) |
 | `sign-up.html` | visitor | `POST /sign-up/`, then goes to `verify.html` |
 | `forgot-password.html` | visitor | `POST /password-reset/` |
 | `reset-password.html` | visitor, with `#token=` in the link | `POST /password-reset/confirm/` |
 | `verify.html` | signed in, not verified | `GET /api/me/`, `GET` / `POST /api/me/verification/`, `POST /api/me/verification/confirm/` |
-| `events.html` | signed in | `GET /api/events/`, `GET /api/me/participations/` |
-| `event.html?id=` | signed in | `GET /api/events/<id>/`, `GET` / `POST` / `PATCH /api/events/<id>/participation/` |
-| `playlist.html?id=` | signed in | the playlist and budget routes, duet requests and the inbox |
+| `events.html` | signed in | `GET /api/events/` (each card shows `seats_taken` of the capacity and a bar), `GET /api/me/participations/` |
+| `event.html?id=` | signed in | `GET /api/events/<id>/` (the seat count and bar under the facts), `GET` / `POST` / `PATCH /api/events/<id>/participation/`. A guest gets the page read-only: their placement, no sign-up card, no save, cancel or playlist |
+| `playlist.html?id=` | signed in | the playlist and budget routes, duet requests and the inbox. A guest sings as any singer does, duets included |
 | `history.html` | signed in | `GET /api/me/participations/` |
 | `admin/events.html` | staff | `GET` / `POST /api/admin/events/`, `DELETE /api/admin/events/<id>/` |
-| `admin/roster.html?id=` | staff | the roster and placement routes |
-| `admin/participants.html` | staff | `GET /api/admin/participants/`, `GET /api/admin/events/`, `GET /api/admin/dashboard/`, and for the pending filter `GET /api/admin/password-reset-requests/` with accept and refuse |
+| `admin/roster.html?id=` | staff | the roster and placement routes. Each row shows the role; a guest row has no ban button |
+| `admin/participants.html` | staff | `GET /api/admin/participants/` (with `role`, the role filter and the Rôle column), `GET /api/admin/events/`, `GET /api/admin/dashboard/`, and for the pending filter `GET /api/admin/password-reset-requests/` with accept and refuse |
+| `admin/guests.html` | staff | `POST /api/admin/guests/import/` (multipart: the date and the CSV file). Shows the counts and the refused rows (#75) |
 | `admin/participant.html?id=` | staff | `GET` / `DELETE /api/admin/participants/<id>/`, the placement route, the ban routes and `POST /api/admin/participants/<id>/verification/` |
 
 The full route list is in [API.md](API.md).

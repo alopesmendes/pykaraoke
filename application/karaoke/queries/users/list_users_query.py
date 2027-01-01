@@ -1,6 +1,7 @@
 import uuid
 from dataclasses import dataclass
 
+from domain.karaoke.entities.participant_entity import ParticipantRole
 from domain.karaoke.rules.user_rules import UserStatusFilter
 
 
@@ -11,3 +12,4 @@ class ListUsersQuery:
     status: UserStatusFilter | None = None
     event_id: uuid.UUID | None = None
     search: str = ""
+    role: ParticipantRole | None = None

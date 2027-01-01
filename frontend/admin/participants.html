@@ -33,6 +33,10 @@
             <input id="search" name="search" type="search" maxlength="120" autocomplete="off" data-i18n-attr="placeholder:admin.searchPlaceholder">
           </div>
         </div>
+        <div class="field filters__role">
+          <label for="role" data-i18n="admin.filterRole">Rôle</label>
+          <select id="role" name="role"></select>
+        </div>
         <div class="field filters__status">
           <label for="status" data-i18n="admin.filterStatus">Statut</label>
           <select id="status" name="status"></select>
@@ -52,6 +56,7 @@
             <thead><tr>
               <th scope="col" data-i18n="admin.fieldPseudo">Pseudo</th>
               <th scope="col" data-i18n="field.fullname">Nom complet</th>
+              <th scope="col" data-i18n="admin.fieldRole">Rôle</th>
               <th scope="col" class="col-end" data-i18n="admin.karaokes">Karaokés</th>
               <th scope="col" data-i18n="admin.createdAt">Créé le</th>
               <th scope="col" data-i18n="admin.filterStatus">Statut</th>

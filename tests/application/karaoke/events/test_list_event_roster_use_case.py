@@ -2,7 +2,7 @@ import uuid
 
 from application.karaoke.queries.events.list_event_roster_query import ListEventRosterQuery
 from application.karaoke.use_cases.events.list_event_roster_use_case import ListEventRosterUseCase
-from domain.karaoke.entities.participant_entity import Participant
+from domain.karaoke.entities.participant_entity import Participant, ParticipantRole
 from tests.fakes.builders.event_builders import add_big_event, join_event
 from tests.fakes.builders.playlist_builders import AFTER_DEADLINE, BEFORE_DEADLINE, START
 
@@ -37,3 +37,24 @@ def test_roster_of_a_closed_event_is_still_available_to_the_admin(
     )
 
     assert len(roster.rows) == 1
+
+
+def test_a_roster_row_carries_the_role_of_the_participant(
+    events, participations, bans, participants
+):
+    event = add_big_event(events)
+    ayu = Participant(
+        id=uuid.uuid4(),
+        fullname="Ailton",
+        pseudo="Ayu",
+        created_at=START,
+        role=ParticipantRole.GUEST,
+    )
+    participants.participants["Ayu"] = ayu
+    join_event(events, participations, bans, event, invites=1, now=AFTER_DEADLINE, who=ayu.id)
+
+    roster = ListEventRosterUseCase(events, participations, participants).execute(
+        ListEventRosterQuery(event_id=event.id)
+    )
+
+    assert [(r.pseudo, r.role) for r in roster.rows] == [("Ayu", ParticipantRole.GUEST)]

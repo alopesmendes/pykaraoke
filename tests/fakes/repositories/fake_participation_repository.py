@@ -25,6 +25,12 @@ class FakeParticipationRepository(ParticipationRepository):
     def get(self, event_id: uuid.UUID, participant_id: uuid.UUID) -> Participation | None:
         return self.rows.get((event_id, participant_id))
 
+    def get_by_response_id(self, event_id: uuid.UUID, response_id: str) -> Participation | None:
+        for row in self.rows.values():
+            if row.event_id == event_id and row.response_id == response_id:
+                return row
+        return None
+
     def list_all(self) -> list[Participation]:
         return list(self.rows.values())
 

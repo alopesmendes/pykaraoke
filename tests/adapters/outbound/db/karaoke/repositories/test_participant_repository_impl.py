@@ -122,9 +122,16 @@ def ban(who, event=None) -> None:
 
 
 def page(**kwargs):
-    kwargs = {"status": None, "event_id": None, "search": "", "limit": 50, "offset": 0} | kwargs
+    kwargs = {
+        "status": None,
+        "event_id": None,
+        "search": "",
+        "role": None,
+        "limit": 50,
+        "offset": 0,
+    } | kwargs
     repo = ParticipantRepositoryImpl()
-    count_args = {k: kwargs[k] for k in ("status", "event_id", "search")}
+    count_args = {k: kwargs[k] for k in ("status", "event_id", "search", "role")}
     found = repo.list_page(**kwargs)
     assert repo.count(**count_args) >= len(found)
     return [person.pseudo for person in found]
@@ -136,7 +143,7 @@ def test_list_page_returns_newest_first_and_count_gives_the_total():
     add_user("middle", age_days=5)
 
     assert page() == ["new", "middle", "old"]
-    assert ParticipantRepositoryImpl().count(status=None, event_id=None, search="") == 3
+    assert ParticipantRepositoryImpl().count(status=None, event_id=None, search="", role=None) == 3
 
 
 def test_list_page_cuts_pages_with_limit_and_offset():
@@ -156,7 +163,9 @@ def test_search_matches_pseudo_or_fullname_ignoring_case_and_combines_with_statu
     assert sorted(page(search="melo")) == ["bob", "melodie"]
     assert page(search="LOPES") == ["melodie"]
     assert page(search="melo", status=UserStatusFilter.GOING, event_id=event.id) == ["melodie"]
-    assert ParticipantRepositoryImpl().count(search="melo", status=None, event_id=None) == 2
+    assert (
+        ParticipantRepositoryImpl().count(search="melo", status=None, event_id=None, role=None) == 2
+    )
 
 
 def test_search_treats_percent_and_underscore_as_plain_characters():
@@ -207,7 +216,9 @@ def test_an_event_status_without_an_event_finds_nobody():
 
     assert page(status=UserStatusFilter.GOING, event_id=None) == []
     assert (
-        ParticipantRepositoryImpl().count(status=UserStatusFilter.GOING, event_id=None, search="")
+        ParticipantRepositoryImpl().count(
+            status=UserStatusFilter.GOING, event_id=None, search="", role=None
+        )
         == 0
     )
 
@@ -233,7 +244,12 @@ def test_the_user_list_reads_a_fixed_number_of_queries(size, django_assert_max_n
 
     with django_assert_max_num_queries(2):
         repo = ParticipantRepositoryImpl()
-        args = {"status": UserStatusFilter.GOING, "event_id": event.id, "search": "name"}
+        args = {
+            "status": UserStatusFilter.GOING,
+            "event_id": event.id,
+            "search": "name",
+            "role": None,
+        }
         found = repo.list_page(**args, limit=size, offset=0)
         total = repo.count(**args)
 
@@ -383,3 +399,115 @@ def test_set_password_hash_replaces_the_stored_hash():
     repo.set_password_hash(participant.id, "b" * 64)
 
     assert repo.find_by_pseudo("Marie")[1] == "b" * 64
+
+
+def make_guest(pseudo):
+    return Participant(
+        id=uuid.uuid4(),
+        fullname="Sakura Tanaka",
+        pseudo=pseudo,
+        created_at=datetime.now(UTC),
+        role=ParticipantRole.GUEST,
+    )
+
+
+def test_guest_has_no_password():
+    guest = make_guest("sakura")
+
+    ParticipantRepositoryImpl().add_guest(guest)
+
+    user = get_user_model().objects.get(username=str(guest.id))
+    assert not user.has_usable_password()
+    assert ParticipantModel.objects.get(id=guest.id).role == ParticipantRole.GUEST.value
+
+
+def test_pseudo_is_rejected_when_same_role_has_it_in_another_case():
+    repository = ParticipantRepositoryImpl()
+    repository.add_with_password(make_participant("Marie"), "hash")
+    repository.add_guest(make_guest("sakura"))
+
+    with pytest.raises(PseudoTaken):
+        repository.add_with_password(make_participant("marie"), "hash")
+    with pytest.raises(PseudoTaken):
+        repository.add_guest(make_guest("SAKURA"))
+
+
+def test_pseudo_is_accepted_when_only_the_other_role_has_it():
+    repository = ParticipantRepositoryImpl()
+    repository.add_with_password(make_participant("marie"), "hash")
+
+    repository.add_guest(make_guest("marie"))
+
+    assert repository.find_guest_by_pseudo("MARIE") is not None
+    assert repository.find_by_pseudo("marie")[0].role is ParticipantRole.PARTICIPANT
+
+
+def test_find_by_pseudo_ignores_guests():
+    repository = ParticipantRepositoryImpl()
+    repository.add_guest(make_guest("sakura"))
+
+    assert repository.find_by_pseudo("sakura") is None
+
+
+def test_find_by_pseudo_returns_the_user_when_a_guest_shares_the_pseudo():
+    repository = ParticipantRepositoryImpl()
+    user = make_participant("marie")
+    repository.add_with_password(user, "hash")
+    repository.add_guest(make_guest("marie"))
+
+    found, _hash = repository.find_by_pseudo("marie")
+
+    assert found.id == user.id
+
+
+def test_password_sign_in_ignores_guests():
+    repository = ParticipantRepositoryImpl()
+    guest = make_guest("sakura")
+    repository.add_guest(guest)
+
+    assert repository.find_by_pseudo("sakura") is None
+    assert repository.grant_staff("sakura") is False
+    assert repository.revoke_staff("sakura") is False
+    assert repository.is_staff(guest.id) is False
+    assert ParticipantModel.objects.get(id=guest.id).role == ParticipantRole.GUEST.value
+
+
+def test_list_guests_returns_only_guests():
+    repository = ParticipantRepositoryImpl()
+    repository.add_with_password(make_participant("marie"), "hash")
+    guest = make_guest("sakura")
+    repository.add_guest(guest)
+
+    assert [g.id for g in repository.list_guests()] == [guest.id]
+
+
+def test_deleting_a_guest_removes_the_account_and_the_participations():
+    repository = ParticipantRepositoryImpl()
+    guest = make_guest("sakura")
+    repository.add_guest(guest)
+    event = Event(
+        id=uuid.uuid4(),
+        title="Karaoke",
+        place="Chez Marie",
+        starts_at=datetime(2027, 1, 10, 20, 0, tzinfo=UTC),
+        capacity=5,
+        signup_deadline=datetime(2027, 1, 9, 20, 0, tzinfo=UTC),
+    )
+    EventRepositoryImpl().add(event)
+    ParticipationRepositoryImpl().add(
+        Participation(
+            id=uuid.uuid4(),
+            event_id=event.id,
+            participant_id=guest.id,
+            intent=Intent.GOING,
+            placement=Placement.ACCEPTED,
+            invites=0,
+            signed_up_at=datetime(2027, 1, 1, tzinfo=UTC),
+            response_id="R1",
+        )
+    )
+
+    repository.delete(guest.id)
+
+    assert not get_user_model().objects.filter(username=str(guest.id)).exists()
+    assert not ParticipationModel.objects.filter(participant_id=guest.id).exists()

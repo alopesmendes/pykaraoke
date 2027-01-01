@@ -16,7 +16,7 @@ const NAMESPACES = [
   'nav', 'signin', 'signup', 'events', 'event', 'playlist', 'history', 'admin',
   'roster', 'participant', 'field', 'common', 'error', 'placement', 'intent', 'title',
   'theme', 'footer', 'account', 'lang', 'menu', 'time', 'verify', 'notice', 'unavailable',
-  'forgot', 'reset',
+  'forgot', 'reset', 'seats', 'guest',
 ];
 const LITERAL_KEY = new RegExp(`['"\`]((?:${NAMESPACES.join('|')})\\.[A-Za-z][A-Za-z.]*)['"\`]`, 'g');
 

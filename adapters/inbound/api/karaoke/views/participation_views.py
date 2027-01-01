@@ -17,7 +17,12 @@ from adapters.inbound.api.karaoke.mappers.participation_mapper import (
     to_participation_response,
     to_roster_response,
 )
-from adapters.inbound.api.karaoke.permissions import IsAdminOr404, IsParticipant, participant_id_of
+from adapters.inbound.api.karaoke.permissions import (
+    IsAdminOr404,
+    IsLinkedParticipant,
+    IsParticipant,
+    participant_id_of,
+)
 from adapters.inbound.api.karaoke.serializers.common_serializers import ErrorSerializer
 from adapters.inbound.api.karaoke.serializers.participation_serializers import (
     MyParticipationSerializer,
@@ -45,10 +50,13 @@ from pykaraoke.composition import events_composition
 
 
 class OwnParticipationView(APIView):
-    """Participant: sign up to an event, read own placement, change intent or invites."""
+    """Participant: sign up to an event, read own placement, change intent or invites.
+
+    A guest may only read their own placement.
+    """
 
     authentication_classes = [ParticipantJWTAuthentication]
-    permission_classes = [IsParticipant]
+    permission_classes = [IsLinkedParticipant]
 
     @extend_schema(
         operation_id="karaoke_participation_sign_up",

@@ -10,6 +10,7 @@ from rest_framework.test import APIClient
 
 from adapters.outbound.db.karaoke.repositories.event_repository_impl import EventRepositoryImpl
 from domain.karaoke.entities.event_entity import Event
+from domain.karaoke.rules.event_rules import next_event_start
 from tests.fakes.builders.api_builders import promote_to_admin, verify
 
 pytestmark = pytest.mark.django_db
@@ -180,7 +181,8 @@ def test_admin_creates_an_event_with_an_empty_body_and_gets_every_default(admin)
 
 def test_admin_creates_an_event_with_only_a_deadline(admin):
     client, _ = admin
-    deadline = timezone.now() + timedelta(days=1)
+    # The deadline must fall before the default start, which is the next Saturday at 18h00 in Paris.
+    deadline = next_event_start(timezone.now()) - timedelta(hours=1)
 
     response = client.post(
         reverse("karaoke-admin-events"), {"signup_deadline": deadline.isoformat()}, format="json"
@@ -495,3 +497,15 @@ def test_participant_gets_401_on_the_admin_roster(admin, marie):
     response = client.get(reverse("karaoke-admin-roster", args=[event["id"]]))
 
     assert response.status_code == 401
+
+
+def test_participant_sees_the_seats_taken_in_the_list_and_the_detail(admin, marie):
+    admin_client, _ = admin
+    client, _ = marie
+    event = create_event(admin_client, deadline_in=timedelta(hours=-1), capacity=5)
+    client.post(reverse("karaoke-participation", args=[event["id"]]), {"invites": 2}, format="json")
+
+    [row] = client.get(reverse("karaoke-events")).json()
+    detail = client.get(reverse("karaoke-event", args=[event["id"]])).json()
+
+    assert (row["seats_taken"], detail["seats_taken"]) == (3, 3)

@@ -41,6 +41,10 @@ class ParticipationRepositoryImpl(ParticipationRepository):
         ).first()
         return None if row is None else to_participation_entity(row)
 
+    def get_by_response_id(self, event_id: uuid.UUID, response_id: str) -> Participation | None:
+        row = ParticipationModel.objects.filter(event_id=event_id, response_id=response_id).first()
+        return None if row is None else to_participation_entity(row)
+
     def list_all(self) -> list[Participation]:
         return [to_participation_entity(row) for row in ParticipationModel.objects.all()]
 

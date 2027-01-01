@@ -128,8 +128,16 @@ One person who has an account. Created at sign-up.
 | `reset_window_started_at` | `DateTimeField`, null | Starts the 24-hour window that the reset count belongs to |
 | `reset_window_count` | `PositiveSmallIntegerField`, default 0 | Reset requests in the window. Five refuse the next one |
 
+A guest (`role = guest`, #75) is a participant imported from the sign-up sheet. The guest has an
+auth user with **no usable password**, so the password sign-in always refuses it, but the token still
+names a user. A guest is linked to one or more events through `ParticipationModel` rows, and is
+deleted once the latest of those events is over (see [Retention](#retention)).
+
 Constraints:
-- `UniqueConstraint(Lower("pseudo"), name="unique_pseudo_ci")`: one pseudo per person, whatever its case.
+- `UniqueConstraint(Lower("pseudo"), condition: not a guest, name="unique_user_pseudo_ci")`: one
+  pseudo per user, whatever its case.
+- `UniqueConstraint(Lower("pseudo"), condition: a guest, name="unique_guest_pseudo_ci")`: one
+  pseudo per guest, whatever its case. A guest and a user may share a pseudo: they are two people.
 
 ## ParticipationModel
 
@@ -144,10 +152,13 @@ One participant signed up to one event.
 | `placement`    | `CharField(16)`: `accepted`, `waiting`, `refused` | Set by the system at the deadline, or by the admin      |
 | `invites`      | `PositiveSmallIntegerField`, default 0 | Guests. They take seats but have no account                   |
 | `signed_up_at` | `DateTimeField`                        | Decides order inside a priority tier                          |
+| `response_id`  | `CharField(64)`, default `""`          | The Google Form response of a guest import (#75). Empty for a sign-up made on the site |
 
 Constraints:
 - `UniqueConstraint(fields=["event", "participant"], name="unique_participation_per_event")`: one
   signed-up row per person per event.
+- `UniqueConstraint(fields=["event", "response_id"], condition: response id not empty, name="unique_response_per_event")`:
+  one row per form response per event. A re-import matches its row by this id and updates it.
 - `ordering = ["signed_up_at"]`
 
 ### Placement lifecycle
@@ -286,6 +297,7 @@ on the request, so that deleting a request does not reset the limits.
 | `EventModel`                    | indefinitely                                | manual deletion (not built) | rows kept         |
 | `ParticipantModel.fullname`     | 7 days after the event's `starts_at`        | purge job                   | **planned**; the name is not per event yet |
 | `ParticipantModel.pseudo`       | kept, no longer personal once names are gone | n/a                        | kept              |
+| Guests (`ParticipantModel` with `role = guest`) and their `ParticipationModel` rows | until the latest event they are linked to is over | `manage.py place_due_events`, after placement (`DeleteFinishedGuestsUseCase`) | each run after the event is over; the run's scheduler is not set up yet |
 | `ParticipationModel` rows       | kept                                        | none yet                    | purge planned     |
 | `BanModel` rows                 | until unbanned, or the event is deleted     | admin unban, event delete   | kept              |
 | `SongModel` rows                | until the owner stops going, or the event is deleted | withdrawal, event delete | kept |

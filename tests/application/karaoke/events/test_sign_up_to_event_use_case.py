@@ -44,12 +44,14 @@ def test_signing_up_locks_the_event_before_counting_seats(events, participations
 
 
 def test_per_event_ban_blocks_signing_up_to_that_event_only(
-    events, participations, bans, songs, duets
+    events, participations, bans, songs, duets, participants
 ):
     banned_from = add_big_event(events)
     other = add_big_event(events, starts_at=START + timedelta(days=7))
     who = uuid.uuid4()
-    BanParticipantUseCase(events, participations, bans, FakeTokenIssuer(), songs, duets).execute(
+    BanParticipantUseCase(
+        events, participations, bans, FakeTokenIssuer(), songs, duets, participants
+    ).execute(
         BanParticipantCommand(participant_id=who, event_id=banned_from.id, now=BEFORE_DEADLINE)
     )
 
@@ -58,12 +60,14 @@ def test_per_event_ban_blocks_signing_up_to_that_event_only(
     assert join_event(events, participations, bans, other, now=BEFORE_DEADLINE, who=who)
 
 
-def test_unban_restores_sign_up_to_the_event(events, participations, bans, songs, duets):
+def test_unban_restores_sign_up_to_the_event(
+    events, participations, bans, songs, duets, participants
+):
     event = add_big_event(events)
     who = uuid.uuid4()
-    BanParticipantUseCase(events, participations, bans, FakeTokenIssuer(), songs, duets).execute(
-        BanParticipantCommand(participant_id=who, event_id=event.id, now=BEFORE_DEADLINE)
-    )
+    BanParticipantUseCase(
+        events, participations, bans, FakeTokenIssuer(), songs, duets, participants
+    ).execute(BanParticipantCommand(participant_id=who, event_id=event.id, now=BEFORE_DEADLINE))
     UnbanParticipantUseCase(bans).execute(
         UnbanParticipantCommand(participant_id=who, event_id=event.id)
     )

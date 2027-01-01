@@ -9,6 +9,10 @@ class PseudoTaken(KaraokeError):
     """Another participant already uses this pseudo."""
 
 
+class GuestNotFound(KaraokeError):
+    """No guest has this pseudo, or the guest cannot sign in (banned). Never says which."""
+
+
 class InvalidValidationCode(KaraokeError):
     """A validation code is wrong: its typed format, or a stored field that breaks its rule."""
 

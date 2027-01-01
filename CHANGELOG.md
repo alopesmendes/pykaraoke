@@ -10,6 +10,20 @@ Entries are written for someone **using** the site, not for someone reading the 
 ## [Unreleased]
 
 ### Added
+- Events: each card and the event page show the seats taken (accepted participants and their guests) out of the
+  capacity, with a bar and the seats left. The list and the detail routes return `seats_taken`.
+- Event roster: each row shows the participant's role, and a guest row has no ban button. A guest cannot be
+  banned by the API (409): a guest is cancelled on the sheet with "Annulé".
+- Users list: a Rôle column and a role filter (participant, admin, guest), as in the export.
+- Guests (#75): an admin imports the sign-up sheet of one evening as a CSV file. A confirmed row with no seat left goes to the waiting list. The import creates the
+  evening if it does not exist yet, then a guest for each pseudo who answered, and their place for that
+  evening. A guest signs in with the pseudo only, through `POST /sign-in/guest/`, and sees only the
+  evenings they are linked to, and are refused every other event route (404). A guest is deleted once their
+  latest evening is over, by the deadline run `place_due_events` (no scheduler yet). The migration stops if
+  a role already repeats a pseudo, ignoring case. Guests sign in from
+  `sign-in.html` with the pseudo only. The import takes the sheet's CSV export (one table per section, with its title and summary) or a JSON row
+  list. A response id may be up to 128 characters. Re-importing the
+  same sheet changes nothing twice. The import answers with a count per outcome and the rows it refused.
 - Forgot password: ask for a reset with your pseudo and email. An admin reviews the request, then a link is
   emailed to you. It works once and lasts 30 minutes. Resetting your password ends every session you have open.
 - Admins see the pending reset requests under "Demandes de mot de passe" in the users list, with accept and
@@ -121,6 +135,9 @@ Entries are written for someone **using** the site, not for someone reading the 
 - Learning checklists under `docs/learning/`, one per feature. Milestone 1 checklist added
   (app skeleton, settings split, Postgres, base template, i18n).
 - Claude Code workflow: 7 skills, 5 agents, committed permissions, auto-format hook.
+
+### Fixed
+- A guest can open the event they are linked to from the list (it answered "Introuvable"). The event page is read-only for a guest, the playlist and duets are open to them as to any singer, and the profile carries the role.
 
 ### Changed
 - Signed in as a participant, you now get `401` on an admin page. Before, you got a `404`. Visitors who are not signed in still get a `404`.

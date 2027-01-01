@@ -17,11 +17,26 @@ class ParticipantRepository(ABC):
         """
 
     @abstractmethod
+    def add_guest(self, participant: Participant) -> None:
+        """Save a guest: the guest role, and an account with no usable password.
+
+        Raise PseudoTaken if another guest has the pseudo, whatever its case.
+        """
+
+    @abstractmethod
     def find_by_pseudo(self, pseudo: str) -> tuple[Participant, str] | None:
-        """Match the pseudo whatever its case.
+        """Match a user's pseudo whatever its case. Guests are never matched.
 
         Return the participant and its stored password hash, or None.
         """
+
+    @abstractmethod
+    def find_guest_by_pseudo(self, pseudo: str) -> Participant | None:
+        """Match a guest's pseudo whatever its case. Users are never matched."""
+
+    @abstractmethod
+    def list_guests(self) -> list[Participant]:
+        """Return every guest."""
 
     @abstractmethod
     def get_many(self, participant_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, Participant]:
@@ -64,19 +79,25 @@ class ParticipantRepository(ABC):
         status: UserStatusFilter | None,
         event_id: uuid.UUID | None,
         search: str,
+        role: ParticipantRole | None,
         limit: int,
         offset: int,
     ) -> list[Participant]:
-        """Return one page of participants, newest first, narrowed by `status` and `search`.
+        """Return one page of participants, newest first, narrowed by `status`, `search` and `role`.
 
         `status` follows `matches_status` for the event `event_id`; `GLOBALLY_BANNED`, `UNVERIFIED`
         and None ignore the event. `search` is a case-insensitive "contains" on pseudo or fullname,
-        and an empty string matches everyone.
+        and an empty string matches everyone. `role` is None for everyone.
         """
 
     @abstractmethod
     def count(
-        self, *, status: UserStatusFilter | None, event_id: uuid.UUID | None, search: str
+        self,
+        *,
+        status: UserStatusFilter | None,
+        event_id: uuid.UUID | None,
+        search: str,
+        role: ParticipantRole | None,
     ) -> int:
         """Return how many participants `list_page` would find in total."""
 

@@ -5,6 +5,7 @@ import { queryParam, placementChip, statusChip } from '../ui/dom.js';
 import { errorMessage, showMessage, openDialog, toast, showOutagePanel } from '../ui/feedback.js';
 import { formatShortDateTime, formatCountdown } from '../ui/format.js';
 import { placeNode } from '../ui/place-link.js';
+import { fillSeats, seatsLeftChip, seatsTakenText } from '../ui/seats.js';
 import { MAX_GUESTS } from '../ui/event-defaults.js';
 import { t } from '../i18n.js';
 
@@ -16,6 +17,8 @@ const path = `/api/events/${encodeURIComponent(eventId)}/participation/`;
 let participation = null; // the caller's participation, or null before the first sign-up
 let intent = 'going'; // what the switch shows, not saved until "Enregistrer"
 let guests = 0;
+// A guest reads the event: their place is on the sheet, so nothing here changes it.
+let readOnly = false;
 
 function setText(id, text) {
   document.getElementById(id).textContent = text;
@@ -37,6 +40,11 @@ async function loadEvent() {
   setText('event-starts', formatShortDateTime(event.starts_at));
   setText('event-duration', t('event.durationValue', { n: event.duration_minutes }));
   setText('event-capacity', t('event.seatsValue', { n: event.capacity }));
+  setText('event-seats', seatsTakenText(event.seats_taken, event.capacity));
+  document
+    .getElementById('event-seats-left')
+    .replaceChildren(seatsLeftChip(event.seats_taken, event.capacity));
+  fillSeats(document.getElementById('event-seats-bar'), event.seats_taken, event.capacity);
   setText('event-deadline', formatShortDateTime(event.signup_deadline));
   showCountdown(event.signup_deadline);
   document.getElementById('playlist-link').href = `playlist.html?id=${encodeURIComponent(eventId)}`;
@@ -49,18 +57,22 @@ async function loadPage() {
 
 function drawControls() {
   document.getElementById('intent').setAttribute('aria-checked', String(intent === 'going'));
+  document.getElementById('intent').disabled = readOnly;
   setText('guest-count', String(guests));
-  document.getElementById('guest-minus').disabled = guests <= 0;
-  document.getElementById('guest-plus').disabled = guests >= MAX_GUESTS;
+  document.getElementById('guest-minus').disabled = readOnly || guests <= 0;
+  document.getElementById('guest-plus').disabled = readOnly || guests >= MAX_GUESTS;
+  document.querySelector('#participation-section .panel__foot').hidden = readOnly;
 }
 
 // Going: the participation card and the playlist link. Not signed up, or not going: the sign-up card.
+// A guest sees their placement, the playlist, and no sign-up card.
 function render() {
   const active = participation !== null && participation.intent === 'going';
-  document.getElementById('participation-section').hidden = !active;
+  const shown = readOnly ? participation !== null : active;
+  document.getElementById('participation-section').hidden = !shown;
   document.getElementById('playlist-link').hidden = !active;
-  document.getElementById('signup-section').hidden = active;
-  if (active) {
+  document.getElementById('signup-section').hidden = readOnly || active;
+  if (shown) {
     intent = participation.intent;
     guests = participation.invites;
     document.getElementById('placement').replaceChildren(placementChip(participation.placement));
@@ -133,6 +145,7 @@ document.getElementById('signup').addEventListener('click', () => {
 
 const profile = await boot();
 if (profile) {
+  readOnly = profile.role === 'guest';
   if (!eventId) {
     showMessage(error, t('error.notFound'));
   } else {

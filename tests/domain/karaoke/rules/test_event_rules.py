@@ -1,5 +1,5 @@
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 
@@ -15,11 +15,14 @@ from domain.karaoke.rules.event_rules import (
     check_new_event_capacity,
     check_new_event_duration,
     check_new_invites,
+    has_ended,
     is_closed,
+    is_on_day,
     next_event_start,
     order_for_placement,
     priority_tier,
     seats_taken,
+    starts_at_on,
 )
 
 START = datetime(2027, 1, 10, 20, 0)
@@ -212,3 +215,22 @@ def test_next_event_start_stays_at_18h_across_the_summer_clock_change():
 
     assert (start.month, start.day, start.hour) == (4, 3, 18)
     assert start.utcoffset() == timedelta(hours=2)
+
+
+def test_event_has_ended_only_after_its_whole_duration():
+    event = Event(
+        id=uuid.uuid4(),
+        title="Karaoke",
+        place="Chez Marie",
+        starts_at=datetime(2027, 1, 10, 20, 0, tzinfo=UTC),
+        capacity=3,
+        signup_deadline=datetime(2027, 1, 9, 20, 0, tzinfo=UTC),
+        duration_minutes=180,
+    )
+    ends_at = datetime(2027, 1, 10, 23, 0, tzinfo=UTC)
+
+    assert not has_ended(event, ends_at - timedelta(seconds=1))
+    assert has_ended(event, ends_at)
+    assert is_on_day(event, date(2027, 1, 10))
+    assert starts_at_on(date(2027, 1, 16)).hour == 18
+    assert starts_at_on(date(2027, 1, 16)).utcoffset() == timedelta(hours=1)

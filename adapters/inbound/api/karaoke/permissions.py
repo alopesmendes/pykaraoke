@@ -3,13 +3,14 @@ import uuid
 from django.http import Http404
 from django.utils.translation import gettext_lazy as _
 from rest_framework.exceptions import NotAuthenticated, PermissionDenied
-from rest_framework.permissions import BasePermission
+from rest_framework.permissions import SAFE_METHODS, BasePermission
 from rest_framework.request import Request
 from rest_framework.views import APIView
 
 from application.karaoke.queries.accounts.check_account_verified_query import (
     CheckAccountVerifiedQuery,
 )
+from domain.karaoke.entities.participant_entity import ParticipantRole
 from domain.karaoke.exceptions.participant_exceptions import ParticipantNotFound
 from pykaraoke.composition import verification_composition
 
@@ -81,3 +82,25 @@ class IsParticipant(IsSignedIn):
 
 def participant_id_of(request: Request) -> uuid.UUID:
     return uuid.UUID(request.user.username)
+
+
+class IsLinkedParticipant(IsParticipant):
+    """Participants who may open one event by its id. A guest may read it, and nothing else there.
+
+    A guest reads the event they are linked to and their own participation. Sign-up, changes and
+    the playlist stay with the sheet, so a guest's write answers 404, as for another event.
+    """
+
+    def has_permission(self, request: Request, view: APIView) -> bool:
+        if not super().has_permission(request, view):
+            return False
+        if request.auth.get("role") == ParticipantRole.GUEST and request.method not in SAFE_METHODS:
+            raise Http404
+        return True
+
+
+class IsPlaylistParticipant(IsParticipant):
+    """Participants who use the playlist and its duets: read, add, change, ask and answer.
+
+    Guests included: a guest sings too, so they use the playlist as a participant does.
+    """

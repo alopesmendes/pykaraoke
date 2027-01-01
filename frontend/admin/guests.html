@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="title.adminGuests">pykaraoke</title>
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
+</head>
+<body>
+  <div class="site">
+    <main class="site-main">
+      <div class="page-head">
+        <div class="page-head__titles">
+          <div class="page-head__kicker">
+            <span class="tag tag--danger" data-i18n="admin.tag">Admin</span>
+            <span class="muted" data-i18n="admin.guestsKicker">Gestion des invités</span>
+          </div>
+          <h1 data-i18n="admin.guestsTitle">Importer les invités</h1>
+        </div>
+      </div>
+      <p id="not-found" class="error" role="alert" hidden></p>
+      <p id="error" class="error" role="alert" hidden></p>
+
+      <section class="panel panel--raised" aria-labelledby="import-title">
+        <h2 id="import-title" class="panel__title" data-i18n="admin.guestsImport">Fichier du formulaire</h2>
+        <p class="muted" data-i18n="admin.guestsHelp">Exportez l'onglet « date (data) » de la feuille en CSV, puis choisissez la date de la soirée. La soirée est créée si elle n'existe pas.</p>
+        <form class="form-grid" id="import-form" novalidate>
+          <div class="field"><label for="event_date" data-i18n="admin.guestsDate">Date de la soirée</label><input id="event_date" name="event_date" type="date" required></div>
+          <div class="field"><label for="file" data-i18n="admin.guestsFile">Fichier CSV</label><input id="file" name="file" type="file" accept=".csv,text/csv" required></div>
+          <div class="form-actions">
+            <button class="button button--filled" type="submit"><span data-icon="plus"></span><span data-i18n="admin.guestsSubmit">Importer</span></button>
+          </div>
+        </form>
+      </section>
+
+      <section class="section" id="report" aria-labelledby="report-title" hidden>
+        <h2 id="report-title" class="panel__title" data-i18n="guests.report">Résultat de l'import</h2>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="../js/pages/admin-guests.js"></script>
+</body>
+</html>

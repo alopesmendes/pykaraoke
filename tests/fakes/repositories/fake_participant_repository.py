@@ -15,6 +15,8 @@ class FakeParticipantRepository(ParticipantRepository):
 
     def __init__(self, participations=None, bans=None):
         self.participants: dict[str, Participant] = {}
+        # Guests are kept apart: a guest and a user may share a pseudo.
+        self.guests: dict[str, Participant] = {}
         self.hashes: dict[str, str] = {}
         self.admins: set[str] = set()
         self.locked: list[uuid.UUID] = []
@@ -32,15 +34,28 @@ class FakeParticipantRepository(ParticipantRepository):
         self.participants[key] = participant
         self.hashes[key] = password_hash
 
+    def add_guest(self, participant: Participant) -> None:
+        key = participant.pseudo.lower()
+        if key in self.guests:
+            raise PseudoTaken(participant.pseudo)
+        self.guests[key] = participant
+
     def find_by_pseudo(self, pseudo: str) -> tuple[Participant, str] | None:
         key = pseudo.lower()
         if key not in self.participants:
             return None
         return self.participants[key], self.hashes[key]
 
+    def find_guest_by_pseudo(self, pseudo: str) -> Participant | None:
+        return self.guests.get(pseudo.lower())
+
+    def list_guests(self) -> list[Participant]:
+        return sorted(self.guests.values(), key=lambda p: (p.created_at, str(p.id)))
+
     def get_many(self, participant_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, Participant]:
         wanted = set(participant_ids)
-        return {p.id: p for p in self.participants.values() if p.id in wanted}
+        everyone = [*self.participants.values(), *self.guests.values()]
+        return {p.id: p for p in everyone if p.id in wanted}
 
     def grant_staff(self, pseudo: str) -> bool:
         key = pseudo.lower()
@@ -85,16 +100,22 @@ class FakeParticipantRepository(ParticipantRepository):
         status: UserStatusFilter | None,
         event_id: uuid.UUID | None,
         search: str,
+        role: ParticipantRole | None,
         limit: int,
         offset: int,
     ) -> list[Participant]:
-        found = self._found(status, event_id, search)
+        found = self._found(status, event_id, search, role)
         return found[offset : offset + limit]
 
     def count(
-        self, *, status: UserStatusFilter | None, event_id: uuid.UUID | None, search: str
+        self,
+        *,
+        status: UserStatusFilter | None,
+        event_id: uuid.UUID | None,
+        search: str,
+        role: ParticipantRole | None,
     ) -> int:
-        return len(self._found(status, event_id, search))
+        return len(self._found(status, event_id, search, role))
 
     def mark_verified(self, participant_id: uuid.UUID, verified_at: datetime) -> None:
         person = self.get_many([participant_id]).get(participant_id)
@@ -107,18 +128,34 @@ class FakeParticipantRepository(ParticipantRepository):
 
     def delete(self, participant_id: uuid.UUID) -> None:
         person = self.get_many([participant_id]).get(participant_id)
-        if person is not None:
+        if person is None:
+            return
+        if person.role is ParticipantRole.GUEST:
+            del self.guests[person.pseudo.lower()]
+        else:
             del self.participants[person.pseudo.lower()]
             self.admins.discard(person.pseudo.lower())
+        # Like the database, deleting a participant deletes their participations.
+        if self._participations is not None:
+            self._participations.rows = {
+                key: row
+                for key, row in self._participations.rows.items()
+                if key[1] != participant_id
+            }
 
     def _found(
-        self, status: UserStatusFilter | None, event_id: uuid.UUID | None, search: str
+        self,
+        status: UserStatusFilter | None,
+        event_id: uuid.UUID | None,
+        search: str,
+        role: ParticipantRole | None,
     ) -> list[Participant]:
         needle = search.lower()
         people = [
             p
             for p in self.participants.values()
-            if needle in p.pseudo.lower() or needle in p.fullname.lower()
+            if (needle in p.pseudo.lower() or needle in p.fullname.lower())
+            and (role is None or p.role is role)
         ]
         if status is not None:
             people = [p for p in people if self._matches(status, event_id, p)]

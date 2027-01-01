@@ -31,12 +31,19 @@ JSON, no session, no CSRF. Both answer with `Cache-Control: no-store`.
 | `auth-sign-in` | `/sign-in/`      | POST    | `SignInView`  | `pseudo`, `password`                  | 200 `access_token`, `refresh_token` | 400 missing field, 401 bad credentials |
 | `auth-password-reset` | `/password-reset/` | POST | `PasswordResetRequestView` | `pseudo`, `email`, `language` (`fr` or `ja`, default `fr`) | 202, whatever the answer behind it | 400 missing field |
 | `auth-password-reset-confirm` | `/password-reset/confirm/` | POST | `PasswordResetConfirmView` | `token`, `password` | 204, the person is not signed in | 400 `invalid_token` or `invalid_password` |
+| `auth-sign-in-guest` | `/sign-in/guest/` | POST | `GuestSignInView` | `pseudo` only | 200 `access_token`, `refresh_token` | 400 missing field, 401 `code: guest_not_found` (unknown pseudo, or a banned guest: the same answer) |
 
 - `pseudo` is unique whatever its case, so `Marie` and `marie` are one login.
 - `password` is 8 to 24 characters and must contain an uppercase letter, a lowercase letter, a
   digit and a special character (anything that is not a letter or a digit, spaces included). Spaces
   are kept, and it is case-sensitive.
 - A wrong password and an unknown pseudo both return 401 with the same body.
+- Guest sign-in (#75) looks among guests only, and takes no password. A guest's account has no usable
+  password, so the password sign-in refuses it. A user's pseudo does not sign a guest in.
+- A guest reads only the events they are linked to: the list `GET /api/events/`, the event detail and their
+  own participation (`GET`). On the playlist and in duets a guest sings as any singer does: they read, add,
+  change or remove their own songs, ask for duets, and answer requests on their songs. Sign-up and changes
+  to their place answer 404, as for an event they are not in. Their place stays with the sheet.
 
 ### Refresh and the signed-in participant
 
@@ -219,12 +226,13 @@ Rules behind the diagram:
 | Closed event                         | Over from its start time. Hidden from participants, still listed for admins with `is_closed` |
 | Default deadline                     | The day before the event starts, when the admin does not send `signup_deadline`          |
 | Global ban                           | Sign-in answers 401 with the wrong-password body. Refresh tokens are revoked. Every participant request is refused with 401, so an access token issued before the ban stops working. Seats in upcoming events are refused, and the next waiting person is promoted after the deadline |
-| Per-event ban                        | Sign-up to that event answers 403. The seat in that event is refused. Other events are unaffected |
+| Per-event ban                        | Sign-up to that event answers 403. The seat in that event is refused. Other events are unaffected. A guest cannot be banned: the ban answers 409, since a guest is cancelled on the sheet |
 | Unban                                | Lifts one ban (global or one event). Sign-in and sign-up work again. Refused placements are not restored |
 | Delete event                         | Admin only, before the event starts. Removes the event, its participations and its bans. After the start, 409 |
 
 The deadline run is `python manage.py place_due_events`. It runs placement for every open event
-whose deadline has passed. Schedule it with the platform's cron (not yet set up).
+whose deadline has passed, then deletes the guests whose latest event is over (#75). Schedule it with
+the platform's cron (not yet set up).
 
 ### Admin routes
 
@@ -238,12 +246,28 @@ whose deadline has passed. Schedule it with the platform's cron (not yet set up)
 | `karaoke-admin-bans`     | `/api/admin/participants/<participant_id>/bans/`           | POST    | `AdminBanView`       | optional `event_id`. Empty means a global ban                                   | 201 `participant_id`, `event_id` (null when global)      | 401 non-admin, 409 already banned            |
 | `karaoke-admin-bans`     | `/api/admin/participants/<participant_id>/bans/`           | DELETE  | `AdminBanView`       | optional `event_id` as a query parameter. Empty lifts the global ban            | 204                                                      | 404 no such ban, 401 non-admin                  |
 | `karaoke-admin-history`  | `/api/admin/participants/<participant_id>/history/`        | GET     | `AdminHistoryView`   | none                                                                            | 200 list of the participant's events                     | 401 non-admin                            |
-| `karaoke-admin-users`    | `/api/admin/participants/`                                 | GET     | `AdminUsersView`     | query: `page`, `page_size`, `status`, `event_id`, `search`                      | 200 `{count, page, page_size, results}`                  | 400 bad `page`, `page_size`, `status` or `event_id`, 404 unknown `event_id`, 401 non-admin |
+| `karaoke-admin-users`    | `/api/admin/participants/`                                 | GET     | `AdminUsersView`     | query: `page`, `page_size`, `status`, `event_id`, `search`, `role`                    | 200 `{count, page, page_size, results}`                  | 400 bad `page`, `page_size`, `status` or `event_id`, 404 unknown `event_id`, 401 non-admin |
 | `karaoke-admin-user`     | `/api/admin/participants/<participant_id>/`                | GET     | `AdminUserView`      | none                                                                            | 200 the user and their events                            | 404 unknown user, 401 non-admin              |
 | `karaoke-admin-user`     | `/api/admin/participants/<participant_id>/`                | DELETE  | `AdminUserView`      | none                                                                            | 204, the user is deleted for good                        | 404 unknown user, 401 non-admin, 409 own account or an admin |
 | `karaoke-admin-dashboard`| `/api/admin/dashboard/`                                    | GET     | `AdminDashboardView` | none                                                                            | 200 the counts (see below)                               | 401 non-admin; 404 anonymous or bad token    |
+| `karaoke-admin-guests-import` | `/api/admin/guests/import/`                           | POST    | `GuestImportView`    | multipart: `event_date` (`YYYY-MM-DD`) and `file` (a `.csv` export of the sheet, at most 1 MB) | 200 `created`, `updated`, `skipped`, `errors` (a `line` and a `code` per bad row) | 400 `invalid_csv` or a bad file or date, 401 non-admin, 404 anonymous or bad token |
 
-- The roster rows carry each participant's `pseudo`, `fullname`, `intent`, `placement`, `invites`
+- The sheet import (#75) reads the columns `Pseudo`, `Nom & Prénom`, `Statut`, `Invités` and
+  `ID Réponse` from the CSV export, which may have a title, a summary and one table per section
+  (confirmed, waiting, cancelled), each with its own header. A header may carry a note in brackets
+  (`ID Réponse (ne pas modifier)`). Placeholder rows are skipped, and the other columns are ignored. The status labels are `Confirmé`, `En attente`
+  and `Annulé`. An event starting on `event_date` is created when none exists, at the default hour. A
+  row with an unknown status, a guest count outside 0 to 3, a blank pseudo or name, or a missing
+  response id is reported in `errors` and the others still go in. A guest is matched by pseudo among
+  guests, and a participation by `ID Réponse`, so a re-import changes nothing twice. A response id is
+  at most 128 characters.
+- The same route also takes JSON (`Content-Type: application/json`): `event_date` and a `rows` list of
+  `pseudo`, `fullname`, `status`, `invites` and `response_id`, all text. The sheet's script posts this
+  form. Each row is checked the same way as a CSV row, and `line` in `errors` is its position from 1.
+- A `Confirmé` row takes a seat when one is left. If the event has no seat for the row (its guests included), it goes
+  to the waiting list, as `En attente` does. A re-import keeps a seat the guest already holds. An `En attente` row
+  is placed by the deadline, as for any sign-up.
+- The roster rows carry each participant's `pseudo`, `fullname`, `role`, `intent`, `placement`, `invites`
   and `signed_up_at`. It is the only place a participant's full name leaves the server, and it is
   sent with `Cache-Control: no-store`.
 - `seats_taken` counts accepted, going participants and their invites, against `capacity`.
@@ -327,10 +351,10 @@ Every sign-up in every event is counted in exactly one status:
 
 | Name                  | Pattern                                | Methods     | View                     | Body                          | Success                                         | Errors                                              |
 |-----------------------|----------------------------------------|-------------|--------------------------|-------------------------------|-------------------------------------------------|-----------------------------------------------------|
-| `karaoke-events`      | `/api/events/`                         | GET         | `ParticipantEventsView`  | none                          | 200 list of open events                         | 401 no token                                        |
-| `karaoke-event`       | `/api/events/<event_id>/`              | GET         | `ParticipantEventView`   | none                          | 200 the event                                   | 401, 404 unknown or closed                          |
+| `karaoke-events`      | `/api/events/`                         | GET         | `ParticipantEventsView`  | none                          | 200 list of open events, each with `seats_taken` (a guest: only the events they are linked to) | 401 no token                                        |
+| `karaoke-event`       | `/api/events/<event_id>/`              | GET         | `ParticipantEventView`   | none                          | 200 the event, with `seats_taken` | 401, 404 unknown, closed, or a guest not linked to it |
 | `karaoke-participation` | `/api/events/<event_id>/participation/` | POST     | `OwnParticipationView`   | optional `invites` (default 0) | 201 the participation                           | 400 invites below 0 or above 3, 401, 404 unknown or closed, 409 already signed up or invites over capacity |
-| `karaoke-participation` | `/api/events/<event_id>/participation/` | GET      | `OwnParticipationView`   | none                          | 200 own participation, with `place` and `starts_at` of the event | 401, 404 unknown, closed, or not signed up |
+| `karaoke-participation` | `/api/events/<event_id>/participation/` | GET      | `OwnParticipationView`   | none                          | 200 own participation, with `place` and `starts_at` of the event | 401, 404 unknown, closed, or not signed up (a guest: only their own event) |
 | `karaoke-participation` | `/api/events/<event_id>/participation/` | PATCH    | `OwnParticipationView`   | optional `intent`, `invites`  | 200 the participation                           | 400 invites below 0 or above 3, or unknown intent, 401, 404, 409 over capacity |
 
 - An event's `id`, `title`, `place`, `starts_at`, `capacity`, `duration_minutes` and `signup_deadline` are returned.
@@ -356,6 +380,7 @@ Every sign-up in every event is counted in exactly one status:
 | `status`          | `karaoke-admin-users` GET              | `ChoiceField`          | `going`, `not_going`, `waiting`, `banned_from_event`, `globally_banned` | none (optional)  |
 | `event_id`        | `karaoke-admin-users` GET              | `UUIDField`            | a UUID                                            | none (optional)                |
 | `search`          | `karaoke-admin-users` GET              | `CharField`            | ≤ 120 chars, trimmed                              | none (optional)                |
+| `role`            | `karaoke-admin-users` GET              | `ChoiceField`          | `participant`, `admin`, `guest`                   | none (optional: everyone)      |
 | `status`          | `karaoke-duet-request` PATCH           | `ChoiceField`          | `accepted`, `declined`                            | required                       |
 | `invites`         | `karaoke-participation` POST and PATCH | `IntegerField`         | 0 to 3 (checked in the domain)                    | 0 on POST, unchanged on PATCH  |
 | `intent`          | `karaoke-participation` PATCH          | `ChoiceField`          | `going`, `not_going`                              | unchanged                      |
