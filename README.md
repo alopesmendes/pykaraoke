@@ -8,7 +8,7 @@
 | adapters/inbound/api/karaoke/parsers/guest\_csv\_parser.py                              |       44 |        4 |     91% |38-39, 69-70 |
 | adapters/inbound/api/karaoke/permissions.py                                             |       53 |        5 |     91% |40, 57-58, 76-77 |
 | adapters/inbound/api/karaoke/serializers/guest\_serializers.py                          |       33 |        2 |     94% |    21, 23 |
-| adapters/inbound/api/karaoke/views/event\_views.py                                      |       64 |        2 |     97% |     61-62 |
+| adapters/inbound/api/karaoke/views/event\_views.py                                      |       78 |        2 |     97% |     68-69 |
 | adapters/inbound/api/karaoke/views/participant\_views.py                                |       31 |        2 |     94% |     52-53 |
 | adapters/inbound/api/karaoke/views/participation\_views.py                              |       85 |        4 |     95% |163-164, 191-192 |
 | adapters/inbound/api/karaoke/views/password\_reset\_views.py                            |       82 |        4 |     95% |170-171, 195-196 |
@@ -39,9 +39,9 @@
 | application/karaoke/use\_cases/playlist/withdraw\_songs\_if\_not\_singing\_use\_case.py |       18 |        1 |     94% |        29 |
 | pykaraoke/composition/adapter\_factories.py                                             |       75 |        1 |     99% |       148 |
 | pykaraoke/settings/prod.py                                                              |       14 |        1 |     93% |        17 |
-| **TOTAL**                                                                               | **5015** |   **64** | **99%** |           |
+| **TOTAL**                                                                               | **5079** |   **64** | **99%** |           |
 
-324 files skipped due to complete coverage.
+326 files skipped due to complete coverage.
 
 
 ## Setup coverage badge
