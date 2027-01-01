@@ -24,6 +24,10 @@ class ParticipationRepository(ABC):
         """Return the participant's participation in this event, or None."""
 
     @abstractmethod
+    def get_by_response_id(self, event_id: uuid.UUID, response_id: str) -> Participation | None:
+        """Return the participation that this form response created in this event, or None."""
+
+    @abstractmethod
     def list_all(self) -> list[Participation]:
         """Return every participation of every event, in one query. Used for seat counts."""
 

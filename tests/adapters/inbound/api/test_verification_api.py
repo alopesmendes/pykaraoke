@@ -332,7 +332,9 @@ def view_routes():
 
 def test_every_participant_route_answers_403_account_unverified(marie):
     participant_paths = [
-        (path, name) for path, name, perms in view_routes() if IsParticipant in perms
+        (path, name)
+        for path, name, perms in view_routes()
+        if any(issubclass(perm, IsParticipant) for perm in perms)
     ]
     # The walk must really find the routes, or the loop below would prove nothing.
     found = {name for _path, name in participant_paths}

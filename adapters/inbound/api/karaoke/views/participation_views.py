@@ -17,7 +17,12 @@ from adapters.inbound.api.karaoke.mappers.participation_mapper import (
     to_participation_response,
     to_roster_response,
 )
-from adapters.inbound.api.karaoke.permissions import IsAdminOr404, IsParticipant, participant_id_of
+from adapters.inbound.api.karaoke.permissions import (
+    IsAdminOr404,
+    IsEventParticipant,
+    IsParticipant,
+    participant_id_of,
+)
 from adapters.inbound.api.karaoke.serializers.common_serializers import ErrorSerializer
 from adapters.inbound.api.karaoke.serializers.participation_serializers import (
     MyParticipationSerializer,
@@ -48,7 +53,7 @@ class OwnParticipationView(APIView):
     """Participant: sign up to an event, read own placement, change intent or invites."""
 
     authentication_classes = [ParticipantJWTAuthentication]
-    permission_classes = [IsParticipant]
+    permission_classes = [IsEventParticipant]
 
     @extend_schema(
         operation_id="karaoke_participation_sign_up",

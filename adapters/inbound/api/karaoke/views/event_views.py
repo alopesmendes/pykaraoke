@@ -1,5 +1,7 @@
 """Event endpoints."""
 
+import uuid
+
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
@@ -15,7 +17,7 @@ from adapters.inbound.api.karaoke.mappers.event_mapper import (
     to_admin_event_response,
     to_event_response,
 )
-from adapters.inbound.api.karaoke.permissions import IsAdminOr404, IsParticipant
+from adapters.inbound.api.karaoke.permissions import IsAdminOr404, IsEventParticipant, IsParticipant
 from adapters.inbound.api.karaoke.serializers.common_serializers import ErrorSerializer
 from adapters.inbound.api.karaoke.serializers.event_serializers import (
     AdminEventSerializer,
@@ -28,6 +30,7 @@ from application.karaoke.commands.events.delete_event_command import DeleteEvent
 from application.karaoke.queries.events.get_open_event_query import GetOpenEventQuery
 from application.karaoke.queries.events.list_all_events_query import ListAllEventsQuery
 from application.karaoke.queries.events.list_open_events_query import ListOpenEventsQuery
+from domain.karaoke.entities.participant_entity import ParticipantRole
 from domain.karaoke.exceptions.base_exceptions import KaraokeError
 from pykaraoke.composition import events_composition
 
@@ -76,8 +79,14 @@ class ParticipantEventsView(APIView):
     permission_classes = [IsParticipant]
 
     @extend_schema(operation_id="karaoke_events_list", responses={200: EventSerializer(many=True)})
-    def get(self, _request: Request) -> Response:
-        events = events_composition.list_open_events(ListOpenEventsQuery(now=timezone.now()))
+    def get(self, request: Request) -> Response:
+        events = events_composition.list_open_events(
+            ListOpenEventsQuery(
+                now=timezone.now(),
+                viewer_id=uuid.UUID(request.user.username),
+                viewer_role=ParticipantRole(request.auth.get("role")),
+            )
+        )
         return Response([to_event_response(e).to_json() for e in events], headers=NO_STORE)
 
 
@@ -85,7 +94,7 @@ class ParticipantEventView(APIView):
     """Participant: one open event. A closed one answers 404."""
 
     authentication_classes = [ParticipantJWTAuthentication]
-    permission_classes = [IsParticipant]
+    permission_classes = [IsEventParticipant]
 
     @extend_schema(
         operation_id="karaoke_event_retrieve",

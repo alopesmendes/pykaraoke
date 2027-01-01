@@ -6,6 +6,7 @@ from adapters.inbound.api.karaoke.views import (
     dashboard_views,
     duet_views,
     event_views,
+    guest_views,
     participant_views,
     participation_views,
     password_reset_views,
@@ -18,6 +19,8 @@ from adapters.inbound.api.karaoke.views import (
 urlpatterns = [
     path("sign-up/", account_views.SignUpView.as_view(), name="auth-sign-up"),
     path("sign-in/", account_views.SignInView.as_view(), name="auth-sign-in"),
+    # Guests sign in with their pseudo only. Their account has no usable password.
+    path("sign-in/guest/", account_views.GuestSignInView.as_view(), name="auth-sign-in-guest"),
     # Password reset: open to everyone, answers the same whatever the account state
     path(
         "password-reset/",
@@ -112,6 +115,12 @@ urlpatterns = [
         "api/admin/events/<uuid:event_id>/",
         event_views.AdminEventView.as_view(),
         name="karaoke-admin-event",
+    ),
+    # Admin: import the sign-up sheet (CSV export) of one evening
+    path(
+        "api/admin/guests/import/",
+        guest_views.GuestImportView.as_view(),
+        name="karaoke-admin-guests-import",
     ),
     path(
         "api/admin/dashboard/",

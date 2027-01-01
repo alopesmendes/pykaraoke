@@ -11,6 +11,7 @@ def to_participation_entity(row: ParticipationModel) -> Participation:
         placement=Placement(row.placement),
         invites=row.invites,
         signed_up_at=row.signed_up_at,
+        response_id=row.response_id,
     )
 
 
@@ -22,4 +23,5 @@ def to_participation_fields(participation: Participation) -> dict:
         "placement": participation.placement.value,
         "invites": participation.invites,
         "signed_up_at": participation.signed_up_at,
+        "response_id": participation.response_id,
     }

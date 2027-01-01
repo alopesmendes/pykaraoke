@@ -30,7 +30,19 @@ class ParticipantModel(models.Model):
     reset_window_count = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
-        constraints = [models.UniqueConstraint(Lower("pseudo"), name="unique_pseudo_ci")]
+        # One pseudo per role, whatever its case. A guest and a user may share one.
+        constraints = [
+            models.UniqueConstraint(
+                Lower("pseudo"),
+                name="unique_user_pseudo_ci",
+                condition=~models.Q(role=ParticipantRole.GUEST.value),
+            ),
+            models.UniqueConstraint(
+                Lower("pseudo"),
+                name="unique_guest_pseudo_ci",
+                condition=models.Q(role=ParticipantRole.GUEST.value),
+            ),
+        ]
 
     def __str__(self) -> str:
         return self.pseudo

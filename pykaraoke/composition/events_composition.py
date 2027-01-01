@@ -73,7 +73,7 @@ def list_all_events(query: ListAllEventsQuery) -> list[AdminEventRow]:
 
 
 def list_open_events(query: ListOpenEventsQuery) -> list[Event]:
-    return ListOpenEventsUseCase(event_repository()).execute(query)
+    return ListOpenEventsUseCase(event_repository(), participation_repository()).execute(query)
 
 
 def get_open_event(query: GetOpenEventQuery) -> Event:

@@ -5,6 +5,8 @@ from enum import StrEnum
 
 from domain.karaoke.exceptions.participation_exceptions import InvalidInvites
 
+RESPONSE_ID_MAX_LENGTH = 64
+
 
 class Intent(StrEnum):
     """Set by the participant: are they coming?"""
@@ -30,6 +32,8 @@ class Participation:
     placement: Placement
     invites: int
     signed_up_at: datetime
+    # The Google Form response this row came from, set by the guest import. Empty for a sign-up.
+    response_id: str = ""
 
     def __post_init__(self) -> None:
         if self.invites < 0:

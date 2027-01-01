@@ -1,4 +1,4 @@
-"""Sign-up and sign-in endpoints."""
+"""Sign-up, sign-in and guest sign-in endpoints."""
 
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
@@ -19,11 +19,17 @@ from adapters.inbound.api.karaoke.serializers.account_serializers import (
     SignUpResponseSerializer,
     TokenPairSerializer,
 )
-from adapters.inbound.api.karaoke.serializers.common_serializers import ErrorSerializer
+from adapters.inbound.api.karaoke.serializers.common_serializers import (
+    CodedErrorSerializer,
+    ErrorSerializer,
+)
+from adapters.inbound.api.karaoke.serializers.guest_serializers import GuestSignInRequestSerializer
 from adapters.inbound.api.karaoke.views.common_views import NO_STORE
+from application.karaoke.commands.accounts.guest_sign_in_command import GuestSignInCommand
 from application.karaoke.commands.accounts.sign_in_command import SignInCommand
 from application.karaoke.commands.accounts.sign_up_command import SignUpCommand
 from domain.karaoke.exceptions.participant_exceptions import (
+    GuestNotFound,
     InvalidCredentials,
     InvalidParticipantData,
     PseudoTaken,
@@ -78,5 +84,34 @@ class SignInView(APIView):
             return Response(
                 {"detail": _("Invalid credentials")},
                 status=status.HTTP_401_UNAUTHORIZED,
+            )
+        return Response(to_token_pair_response(result).to_json(), headers=NO_STORE)
+
+
+class GuestSignInView(APIView):
+    """A guest signs in with their pseudo only. Same answer for an unknown or a banned guest."""
+
+    authentication_classes: list = []
+    permission_classes: list = [AllowAny]
+
+    @extend_schema(
+        request=GuestSignInRequestSerializer,
+        responses={200: TokenPairSerializer, 401: CodedErrorSerializer},
+    )
+    def post(self, request: Request) -> Response:
+        serializer = GuestSignInRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            result = accounts_composition.guest_sign_in(
+                GuestSignInCommand(pseudo=serializer.validated_data["pseudo"])
+            )
+        except GuestNotFound:
+            return Response(
+                {
+                    "detail": _("No guest has this pseudo"),
+                    "code": "guest_not_found",
+                },
+                status=status.HTTP_401_UNAUTHORIZED,
+                headers=NO_STORE,
             )
         return Response(to_token_pair_response(result).to_json(), headers=NO_STORE)

@@ -4,6 +4,7 @@ from django.db import models
 
 from adapters.outbound.db.karaoke.models.event_model import EventModel
 from adapters.outbound.db.karaoke.models.participant_model import ParticipantModel
+from domain.karaoke.entities.participation_entity import RESPONSE_ID_MAX_LENGTH
 
 
 class ParticipationModel(models.Model):
@@ -19,12 +20,19 @@ class ParticipationModel(models.Model):
     placement = models.CharField(max_length=16, choices=PLACEMENT_CHOICES)
     invites = models.PositiveSmallIntegerField(default=0)
     signed_up_at = models.DateTimeField()
+    # The Google Form response of a guest import. Empty for a sign-up made on the site.
+    response_id = models.CharField(max_length=RESPONSE_ID_MAX_LENGTH, blank=True, default="")
 
     class Meta:
         ordering = ["signed_up_at"]
         constraints = [
             models.UniqueConstraint(
                 fields=["event", "participant"], name="unique_participation_per_event"
+            ),
+            models.UniqueConstraint(
+                fields=["event", "response_id"],
+                condition=~models.Q(response_id=""),
+                name="unique_response_per_event",
             ),
         ]
 

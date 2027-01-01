@@ -1,7 +1,7 @@
 """Business rules for events and participations. Plain Python, no framework imports."""
 
 from collections.abc import Iterable, Sequence
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from domain.karaoke.entities.event_entity import Event
@@ -29,6 +29,21 @@ TIER_HAD_PLACE = 1  # last signed-up event ended accepted
 def is_closed(event: Event, now: datetime) -> bool:
     """An event is over from its start time onwards. Closed events are hidden from participants."""
     return now >= event.starts_at
+
+
+def has_ended(event: Event, now: datetime) -> bool:
+    """An event is over once its whole duration has passed. Guests of a finished event may go."""
+    return now >= event.starts_at + timedelta(minutes=event.duration_minutes)
+
+
+def is_on_day(event: Event, day: date) -> bool:
+    """True if the event starts on this day, in Paris time."""
+    return event.starts_at.astimezone(PARIS).date() == day
+
+
+def starts_at_on(day: date) -> datetime:
+    """The karaoke of a given day starts at the default hour in Paris, as `next_event_start`."""
+    return datetime(day.year, day.month, day.day, DEFAULT_START_HOUR, tzinfo=PARIS)
 
 
 def check_new_event_duration(minutes: int) -> None:

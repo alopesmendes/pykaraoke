@@ -25,7 +25,7 @@ Run it: [frontend/README.md](../frontend/README.md). Design references: [fronten
 | Page | Who | Calls |
 |---|---|---|
 | `index.html` | everyone | none. Redirects to `events.html` or `sign-in.html` |
-| `sign-in.html` | visitor | `POST /sign-in/` |
+| `sign-in.html` | visitor | `POST /sign-in/`, or `POST /sign-in/guest/` in guest mode ("Je suis invité·e": the pseudo only, no password, #75) |
 | `404.html` | anyone | none. The static host serves it for an unknown address |
 | `unavailable.html?reason=&next=` | anyone | `GET /health/` only, to know when the server is back. Reached when the API cannot answer (#61) |
 | `sign-up.html` | visitor | `POST /sign-up/`, then goes to `verify.html` |
@@ -39,6 +39,7 @@ Run it: [frontend/README.md](../frontend/README.md). Design references: [fronten
 | `admin/events.html` | staff | `GET` / `POST /api/admin/events/`, `DELETE /api/admin/events/<id>/` |
 | `admin/roster.html?id=` | staff | the roster and placement routes |
 | `admin/participants.html` | staff | `GET /api/admin/participants/`, `GET /api/admin/events/`, `GET /api/admin/dashboard/`, and for the pending filter `GET /api/admin/password-reset-requests/` with accept and refuse |
+| `admin/guests.html` | staff | `POST /api/admin/guests/import/` (multipart: the date and the CSV file). Shows the counts and the refused rows (#75) |
 | `admin/participant.html?id=` | staff | `GET` / `DELETE /api/admin/participants/<id>/`, the placement route, the ban routes and `POST /api/admin/participants/<id>/verification/` |
 
 The full route list is in [API.md](API.md).

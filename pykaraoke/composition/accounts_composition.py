@@ -3,6 +3,7 @@
 from django.db import transaction
 
 from application.karaoke.commands.accounts.demote_admin_command import DemoteAdminCommand
+from application.karaoke.commands.accounts.guest_sign_in_command import GuestSignInCommand
 from application.karaoke.commands.accounts.make_admin_command import MakeAdminCommand
 from application.karaoke.commands.accounts.sign_in_command import SignInCommand
 from application.karaoke.commands.accounts.sign_up_command import SignUpCommand
@@ -15,6 +16,7 @@ from application.karaoke.use_cases.accounts.check_token_is_current_use_case impo
     CheckTokenIsCurrentUseCase,
 )
 from application.karaoke.use_cases.accounts.demote_admin_use_case import DemoteAdminUseCase
+from application.karaoke.use_cases.accounts.guest_sign_in_use_case import GuestSignInUseCase
 from application.karaoke.use_cases.accounts.make_admin_use_case import MakeAdminUseCase
 from application.karaoke.use_cases.accounts.sign_in_use_case import SignInUseCase
 from application.karaoke.use_cases.accounts.sign_up_use_case import SignUpUseCase
@@ -36,6 +38,12 @@ def sign_in(command: SignInCommand) -> TokenPair:
     return SignInUseCase(
         participant_repository(), password_hasher(), token_issuer(), ban_repository()
     ).execute(command)
+
+
+def guest_sign_in(command: GuestSignInCommand) -> TokenPair:
+    return GuestSignInUseCase(participant_repository(), token_issuer(), ban_repository()).execute(
+        command
+    )
 
 
 @transaction.atomic

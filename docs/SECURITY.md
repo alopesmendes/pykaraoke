@@ -127,6 +127,7 @@ on another port or host that skips Render.
 |------------|------------------------------------|----------------|-----------------------------------|
 | `pseudo`   | shown in the playlist and rosters  | pseudonymous   | participants and admins           |
 | `fullname` | so the admin knows who is coming   | **PII**        | admins only, through the roster, history, users list and user detail routes, sent with `no-store` |
+| `fullname` of a guest (#75) | so the admin knows who came from the sheet | **PII** | admins only, through the roster and the users routes, sent with `no-store`. Deleted with the guest once their latest event is over |
 | email address (verification) | to send one code      | **PII**        | **no one: used once in memory, never stored** |
 | email address (password reset) | to send one reset link | **PII**    | admins only, in the pending list, until the admin decides; then deleted |
 

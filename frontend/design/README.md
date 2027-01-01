@@ -16,7 +16,7 @@ not: they use `css/` and plain text, so the markup is rebuilt, not copied.
 | Page | Export in `html/` | Endpoints |
 |---|---|---|
 | `index.html` | no reference | none (redirects) |
-| `sign-in.html` | no reference | `POST /sign-in/` |
+| `sign-in.html` | `sign_in_password_{light,dark}_{mobile_390,desktop_1280}.html`, `sign_in_guest_*` (guest mode), `sign_in_guest_error_*` (unknown guest), `sign_in_loading_*` (submit in progress) | `POST /sign-in/`, `POST /sign-in/guest/` |
 | `sign-up.html` | `create_account_web_mobile.html`, `create_account_web_desktop.html` | `POST /sign-up/` |
 | `verify.html` | `pykaraoke_v_rifier_compte_email_mobile_360.html`, `..._desktop_1280.html` (the email form), `pykaraoke_saisissez_votre_code_mobile_360.html`, `..._desktop_1280.html` (the code dialog), `pykaraoke_envoi_indisponible_mobile_360.html`, `..._desktop_1280.html` (no way to send a code) | `GET /api/me/`, `GET` / `POST /api/me/verification/`, `POST /api/me/verification/confirm/` |
 | `events.html` | `events_web_mobile.html`, `events_web_desktop.html` | `GET /api/events/`, `GET /api/me/participations/` |
@@ -62,8 +62,7 @@ Every signed-in page also calls `GET /api/me/` once, at start-up, for the name a
 
 ## Coverage
 
-- Pages with an export: 10 of 11 (sign-up, events, event detail, playlist, verify, history, admin events, the roster and the two admin users pages).
-- Pages with no reference: 1 of 11 (sign-in). It follows the design system only.
+- Pages with an export: 11 of 11 (sign-up, sign-in, events, event detail, playlist, verify, history, admin events, the roster and the two admin users pages).
 - `pykaraoke_admin_component_sheet.html` is a reference for the admin components (chips, buttons, select, pager, toast, dialog) and belongs to no single page.
 - The layout at 320, 390, 768 and 1280px is checked by `scripts/design-system.e2e.mjs`. The comparison with
   the exports is still done by eye, in a browser, not against screenshots.

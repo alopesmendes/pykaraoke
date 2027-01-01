@@ -96,7 +96,9 @@ function networkError() {
 async function send(path, { method, body, auth }) {
   if (PREVIEW) return (await import('./dev/preview.js')).previewResponse(path, method);
   const headers = { Accept: 'application/json' };
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  // A FormData body (the guest CSV upload) keeps the browser's own multipart type.
+  const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
+  if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
   if (auth) {
     const tokens = getTokens();
     if (tokens?.access) headers.Authorization = `Bearer ${tokens.access}`;
@@ -112,7 +114,7 @@ async function send(path, { method, body, auth }) {
     return await fetch(`${API_BASE}${path}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
       signal: controller.signal,
     });
   } catch {

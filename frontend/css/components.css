@@ -1403,6 +1403,20 @@ th { font-size: var(--label-lg); font-weight: 600; }
 .auth-card h1 { margin: 0; }
 .auth-card p { margin: 0; color: var(--color-on-surface-variant); }
 
+/* Sign-in form: fields, then the error banner, then the submit button, with room between them as in the export. */
+.auth-form { display: flex; flex-direction: column; gap: var(--space-4); }
+.auth-form .button { margin-top: var(--space-2); }
+
+/* Sign-in links under the form, as in the export: the toggle, then the two links at the card's edges. */
+.auth-links { display: flex; flex-direction: column; gap: var(--space-1); }
+.auth-sublinks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
 /* Password field: the show/hide button sits inside the input's right edge. */
 .password-field { position: relative; min-width: 0; }
 /* The show/hide button reserves its space, capped at half the field so a 200% text size still fits. */

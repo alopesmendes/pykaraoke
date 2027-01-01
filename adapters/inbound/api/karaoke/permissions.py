@@ -10,6 +10,7 @@ from rest_framework.views import APIView
 from application.karaoke.queries.accounts.check_account_verified_query import (
     CheckAccountVerifiedQuery,
 )
+from domain.karaoke.entities.participant_entity import ParticipantRole
 from domain.karaoke.exceptions.participant_exceptions import ParticipantNotFound
 from pykaraoke.composition import verification_composition
 
@@ -81,3 +82,17 @@ class IsParticipant(IsSignedIn):
 
 def participant_id_of(request: Request) -> uuid.UUID:
     return uuid.UUID(request.user.username)
+
+
+class IsEventParticipant(IsParticipant):
+    """Participants who may open one event by its id. A guest sees only the event list.
+
+    A guest asking for an event by id gets 404, the same answer as for an event they are not in.
+    """
+
+    def has_permission(self, request: Request, view: APIView) -> bool:
+        if not super().has_permission(request, view):
+            return False
+        if request.auth.get("role") == ParticipantRole.GUEST:
+            raise Http404
+        return True

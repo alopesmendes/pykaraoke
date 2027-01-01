@@ -1,0 +1,255 @@
+"""The guest routes: the admin's sheet import, and the guest sign-in by pseudo."""
+
+import json
+from datetime import timedelta
+
+import pytest
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.urls import reverse
+from django.utils import timezone
+from rest_framework.test import APIClient
+
+from tests.fakes.builders.account_builders import PASSWORD
+from tests.fakes.builders.api_builders import promote_to_admin, verify
+
+pytestmark = pytest.mark.django_db
+
+HEADER = "Horodateur,Pseudo,Nom & Prénom,Statut,Invités,Total Personnes,Remarques,ID Réponse"
+LOCALES = ("fr", "ja")
+
+
+class SecureAPIClient(APIClient):
+    def generic(self, method, path, data="", content_type="application/octet-stream", **extra):
+        extra.setdefault("secure", True)
+        return super().generic(method, path, data, content_type, **extra)
+
+
+def signed_in(body: dict) -> APIClient:
+    client = SecureAPIClient()
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {body['access_token']}")
+    return client
+
+
+def sign_up(pseudo: str) -> dict:
+    response = SecureAPIClient().post(
+        reverse("auth-sign-up"),
+        {"fullname": f"{pseudo.title()} Curie", "pseudo": pseudo, "password": PASSWORD},
+        format="json",
+    )
+    assert response.status_code == 201
+    body = response.json()
+    verify(body["participant_id"])
+    return body
+
+
+def admin_client() -> APIClient:
+    body = sign_up("admin")
+    body.update(promote_to_admin("admin", PASSWORD))
+    verify(body["participant_id"])
+    return signed_in(body)
+
+
+def sheet(*rows: str) -> SimpleUploadedFile:
+    content = "\n".join([HEADER, *rows]).encode("utf-8")
+    return SimpleUploadedFile("sheet.csv", content, content_type="text/csv")
+
+
+def evening(days_ahead: int = 30) -> str:
+    return (timezone.now() + timedelta(days=days_ahead)).date().isoformat()
+
+
+def import_sheet(client, event_date, file):
+    return client.post(
+        reverse("karaoke-admin-guests-import"),
+        {"event_date": event_date, "file": file},
+        format="multipart",
+    )
+
+
+def test_admin_imports_csv_with_event_date():
+    client = admin_client()
+    day = evening()
+
+    response = import_sheet(
+        client,
+        day,
+        sheet(
+            "2027-01-01,sakura,Sakura Tanaka,Confirmé,2,3,,R1",
+            "2027-01-01,nana,Nana Ito,En attente,0,1,,R2",
+        ),
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {"created": 2, "updated": 0, "skipped": 0, "errors": []}
+
+
+def test_import_is_refused_when_caller_is_not_admin():
+    participant = signed_in(sign_up("marie"))
+    file = sheet("2027-01-01,sakura,Sakura Tanaka,Confirmé,0,1,,R1")
+
+    assert import_sheet(participant, evening(), file).status_code == 401
+    assert import_sheet(SecureAPIClient(), evening(), file).status_code == 404
+
+
+def test_import_answers_400_when_the_file_is_not_a_sheet_export():
+    client = admin_client()
+    not_a_sheet = SimpleUploadedFile("sheet.csv", b"name,score\nmarie,3\n", content_type="text/csv")
+
+    response = import_sheet(client, evening(), not_a_sheet)
+
+    assert response.status_code == 400
+    assert response.json()["code"] == "invalid_csv"
+
+
+def test_import_refuses_a_file_that_is_not_csv():
+    client = admin_client()
+    text_file = SimpleUploadedFile("sheet.txt", b"", content_type="text/plain")
+
+    response = import_sheet(client, evening(), text_file)
+
+    assert response.status_code == 400
+
+
+def test_guest_signs_in_with_the_pseudo_and_sees_only_the_events_of_the_import():
+    client = admin_client()
+    first = evening(30)
+    second = evening(60)
+    import_sheet(client, first, sheet("2027-01-01,sakura,Sakura Tanaka,Confirmé,0,1,,R1"))
+    import_sheet(client, second, sheet("2027-01-01,nana,Nana Ito,Confirmé,0,1,,R2"))
+
+    response = SecureAPIClient().post(
+        reverse("auth-sign-in-guest"), {"pseudo": "Sakura"}, format="json"
+    )
+
+    assert response.status_code == 200
+    guest = signed_in(response.json())
+    events = guest.get(reverse("karaoke-events")).json()
+    assert len(events) == 1
+    assert events[0]["starts_at"].startswith(f"{first}T")
+
+
+def test_guest_sign_in_refuses_an_unknown_pseudo_with_a_code():
+    response = SecureAPIClient().post(
+        reverse("auth-sign-in-guest"), {"pseudo": "nobody"}, format="json"
+    )
+
+    assert response.status_code == 401
+    assert response.json()["code"] == "guest_not_found"
+
+
+def test_guest_sign_in_error_is_translated_in_french_and_japanese():
+    from pathlib import Path
+
+    locales = Path(__file__).resolve().parents[4] / "frontend" / "locales"
+    for language in LOCALES:
+        strings = json.loads((locales / f"{language}.json").read_text(encoding="utf-8"))
+        assert strings.get("guest.notFound"), language
+
+
+def guest_linked_to_one_evening(pseudo: str = "sakura"):
+    """An admin imports one evening for one guest, and a second evening the guest is not on."""
+    client = admin_client()
+    linked = evening(30)
+    other = evening(60)
+    import_sheet(client, linked, sheet(f"2027-01-01,{pseudo},Sakura Tanaka,Confirmé,0,1,,R1"))
+    import_sheet(client, other, sheet("2027-01-01,nana,Nana Ito,Confirmé,0,1,,R2"))
+    events = {
+        event["starts_at"][:10]: event["id"]
+        for event in client.get(reverse("karaoke-admin-events")).json()
+    }
+    token = (
+        SecureAPIClient()
+        .post(reverse("auth-sign-in-guest"), {"pseudo": pseudo}, format="json")
+        .json()
+    )
+    return signed_in(token), events[linked], events[other]
+
+
+def test_guest_is_refused_every_event_route_except_the_list():
+    guest, _linked, other = guest_linked_to_one_evening()
+
+    assert guest.get(reverse("karaoke-event", kwargs={"event_id": other})).status_code == 404
+    assert (
+        guest.post(
+            reverse("karaoke-participation", kwargs={"event_id": other}),
+            {"intent": "going", "invites": 0},
+            format="json",
+        ).status_code
+        == 404
+    )
+    assert guest.get(reverse("karaoke-playlist", kwargs={"event_id": other})).status_code == 404
+
+
+def test_guest_is_refused_the_event_they_are_linked_to_when_the_route_is_by_id():
+    guest, linked, _other = guest_linked_to_one_evening()
+
+    assert guest.get(reverse("karaoke-event", kwargs={"event_id": linked})).status_code == 404
+
+
+def test_json_row_list_imports_like_the_file():
+    client = admin_client()
+    response = client.post(
+        reverse("karaoke-admin-guests-import"),
+        {
+            "event_date": evening(30),
+            "rows": [
+                {
+                    "pseudo": "sakura",
+                    "fullname": "Sakura Tanaka",
+                    "status": "Confirmé",
+                    "invites": "1",
+                    "response_id": "R1",
+                },
+            ],
+        },
+        format="json",
+    )
+
+    assert response.status_code == 200
+    assert response.json()["created"] == 1
+
+
+def test_json_row_list_reports_a_bad_row_and_keeps_the_others():
+    client = admin_client()
+    response = client.post(
+        reverse("karaoke-admin-guests-import"),
+        {
+            "event_date": evening(30),
+            "rows": [
+                {
+                    "pseudo": "sakura",
+                    "fullname": "Sakura Tanaka",
+                    "status": "Confirmé",
+                    "invites": "0",
+                    "response_id": "R1",
+                },
+                {
+                    "pseudo": "nana",
+                    "fullname": "Nana Ito",
+                    "status": "Peut-être",
+                    "invites": "0",
+                    "response_id": "R2",
+                },
+            ],
+        },
+        format="json",
+    )
+
+    body = response.json()
+    assert (body["created"], body["errors"][0]["line"], body["errors"][0]["code"]) == (
+        1,
+        2,
+        "unknown_status",
+    )
+
+
+def test_import_refuses_a_response_id_longer_than_the_column():
+    client = admin_client()
+    long_id = "x" * 65
+
+    response = import_sheet(
+        client, evening(30), sheet(f"2027-01-01,sakura,Sakura Tanaka,Confirmé,0,1,,{long_id}")
+    )
+
+    body = response.json()
+    assert (body["created"], body["errors"][0]["code"]) == (0, "invalid_response_id")

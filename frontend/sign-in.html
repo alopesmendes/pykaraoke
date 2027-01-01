@@ -25,15 +25,16 @@
         <div>
           <h1 id="signin-title" data-i18n="signin.title">Se connecter</h1>
           <p id="notice" class="hint" hidden></p>
+          <p id="guest-hint" class="hint" data-i18n="guest.hint" hidden>Entrez le pseudo donné dans le formulaire. Pas de mot de passe.</p>
         </div>
 
-        <form id="signin-form" class="form" novalidate>
+        <form id="signin-form" class="form auth-form" novalidate>
           <div class="field">
             <label for="pseudo" data-i18n="field.pseudo">Pseudo</label>
             <input id="pseudo" name="pseudo" autocomplete="username" required>
           </div>
 
-          <div class="field">
+          <div class="field" id="password-field">
             <label for="password" data-i18n="field.password">Mot de passe</label>
             <div class="password-field">
               <input id="password" name="password" type="password" autocomplete="current-password" required>
@@ -41,13 +42,18 @@
             </div>
           </div>
 
-          <p id="error" class="error" role="alert" hidden></p>
+          <p id="error" class="note note--error note--banner" role="alert" hidden><span data-icon="error"></span><span class="note__text"></span></p>
 
-          <button id="signin-submit" class="button button--filled" type="submit"><span class="spinner" id="signin-spinner" aria-hidden="true" hidden></span><span data-i18n="signin.submit">Se connecter</span></button>
+          <button id="signin-submit" class="button button--filled button--block" type="submit"><span class="spinner" id="signin-spinner" aria-hidden="true" hidden></span><span id="signin-label" data-i18n="signin.submit">Se connecter</span></button>
         </form>
 
-        <a class="button button--text" href="forgot-password.html" data-i18n="signin.forgot">Mot de passe oublié ?</a>
-        <a class="button button--text" href="sign-up.html" data-i18n="signin.toSignUp">Créer un compte</a>
+        <div class="auth-links">
+          <button id="mode-toggle" type="button" class="button button--text button--block" data-i18n="guest.toggle">Je suis invité·e</button>
+          <div id="password-links" class="auth-sublinks">
+            <a class="button button--text" href="forgot-password.html" data-i18n="signin.forgot">Mot de passe oublié ?</a>
+            <a class="button button--text" href="sign-up.html" data-i18n="signin.toSignUp">Créer un compte</a>
+          </div>
+        </div>
       </section>
     </main>
 

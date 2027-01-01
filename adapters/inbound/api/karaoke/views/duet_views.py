@@ -12,7 +12,10 @@ from adapters.inbound.api.karaoke.mappers.duet_mapper import (
     to_duet_inbox_item_response,
     to_duet_response,
 )
-from adapters.inbound.api.karaoke.permissions import IsParticipant, participant_id_of
+from adapters.inbound.api.karaoke.permissions import (
+    IsEventParticipant,
+    participant_id_of,
+)
 from adapters.inbound.api.karaoke.serializers.common_serializers import ErrorSerializer
 from adapters.inbound.api.karaoke.serializers.duet_serializers import (
     DuetAnswerSerializer,
@@ -33,7 +36,7 @@ class DuetRequestsView(APIView):
     """Another singer asks to sing a song together. The owner answers on the next route."""
 
     authentication_classes = [ParticipantJWTAuthentication]
-    permission_classes = [IsParticipant]
+    permission_classes = [IsEventParticipant]
 
     @extend_schema(
         operation_id="karaoke_duet_request",
@@ -65,7 +68,7 @@ class DuetInboxView(APIView):
     """The owner of songs in this event reads the duet requests waiting for an answer."""
 
     authentication_classes = [ParticipantJWTAuthentication]
-    permission_classes = [IsParticipant]
+    permission_classes = [IsEventParticipant]
 
     @extend_schema(
         operation_id="karaoke_duet_inbox",
@@ -94,7 +97,7 @@ class DuetRequestView(APIView):
     """The owner of the song accepts or declines a duet request."""
 
     authentication_classes = [ParticipantJWTAuthentication]
-    permission_classes = [IsParticipant]
+    permission_classes = [IsEventParticipant]
 
     @extend_schema(
         operation_id="karaoke_duet_answer",
