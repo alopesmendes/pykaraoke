@@ -176,6 +176,10 @@ stateDiagram-v2
 Seats: a participation takes `1 + invites` seats only when `intent = going` and
 `placement = accepted`. Anything else takes none.
 
+Locks: every write to a placement (the deadline run, an admin override, a ban, a capacity change)
+locks the event row first, in a transaction. The capacity is read again after that lock, so a change
+made just before it is not missed. The lock does nothing on SQLite.
+
 Priority at the deadline: tier A (first time, or the last signed-up event ended `waiting` or
 `refused`) before tier B (the last signed-up event ended `accepted`). The previous participation is
 read with `last_before`, which uses the latest earlier event the person signed up to.
