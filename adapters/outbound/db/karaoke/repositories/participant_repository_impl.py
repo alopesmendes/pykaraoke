@@ -144,16 +144,22 @@ class ParticipantRepositoryImpl(ParticipantRepository):
         status: UserStatusFilter | None,
         event_id: uuid.UUID | None,
         search: str,
+        role: ParticipantRole | None,
         limit: int,
         offset: int,
     ) -> list[Participant]:
-        people = _filtered(status, event_id, search).order_by("-created_at", "id")
+        people = _filtered(status, event_id, search, role).order_by("-created_at", "id")
         return [to_participant_entity(row) for row in people[offset : offset + limit]]
 
     def count(
-        self, *, status: UserStatusFilter | None, event_id: uuid.UUID | None, search: str
+        self,
+        *,
+        status: UserStatusFilter | None,
+        event_id: uuid.UUID | None,
+        search: str,
+        role: ParticipantRole | None,
     ) -> int:
-        return _filtered(status, event_id, search).count()
+        return _filtered(status, event_id, search, role).count()
 
     def mark_verified(self, participant_id: uuid.UUID, verified_at: datetime) -> None:
         # The filter keeps the first date: a second call finds no row to update.
@@ -178,12 +184,17 @@ def _users() -> QuerySet[ParticipantModel]:
 
 
 def _filtered(
-    status: UserStatusFilter | None, event_id: uuid.UUID | None, search: str
+    status: UserStatusFilter | None,
+    event_id: uuid.UUID | None,
+    search: str,
+    role: ParticipantRole | None,
 ) -> QuerySet[ParticipantModel]:
-    """The SQL twin of `matches_status`, plus the search. Keep the two in step."""
+    """The SQL twin of `matches_status`, plus the search and the role. Keep the two in step."""
     people = ParticipantModel.objects.all()
     if search:
         people = people.filter(Q(pseudo__icontains=search) | Q(fullname__icontains=search))
+    if role is not None:
+        people = people.filter(role=role.value)
     if status is None:
         return people
 

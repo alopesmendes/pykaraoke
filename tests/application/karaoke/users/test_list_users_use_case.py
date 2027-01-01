@@ -4,6 +4,7 @@ import pytest
 
 from application.karaoke.queries.users.list_users_query import ListUsersQuery
 from application.karaoke.use_cases.users.list_users_use_case import ListUsersUseCase
+from domain.karaoke.entities.participant_entity import ParticipantRole
 from domain.karaoke.entities.participation_entity import Intent, Placement
 from domain.karaoke.exceptions.event_exceptions import EventNotFound
 from domain.karaoke.rules.user_rules import UserStatusFilter
@@ -284,3 +285,21 @@ def test_a_row_says_whether_the_account_is_verified(list_users, participants):
         "verified": True,
         "waiting": False,
     }
+
+
+def test_a_row_carries_the_role_of_the_participant(list_users, participants):
+    add_user(participants, "ada", role=ParticipantRole.ADMIN)
+
+    (row,) = list_users(ListUsersQuery()).items
+
+    assert row.role is ParticipantRole.ADMIN
+
+
+def test_role_narrows_the_list_and_the_count(list_users, participants):
+    add_user(participants, "ada", role=ParticipantRole.ADMIN)
+    add_user(participants, "bob")
+
+    page = list_users(ListUsersQuery(role=ParticipantRole.ADMIN))
+
+    assert pseudos(page) == ["ada"]
+    assert page.count == 1

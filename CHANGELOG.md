@@ -10,6 +10,7 @@ Entries are written for someone **using** the site, not for someone reading the 
 ## [Unreleased]
 
 ### Added
+- Users list: a Rôle column and a role filter (participant, admin, guest), as in the export.
 - Guests (#75): an admin imports the sign-up sheet of one evening as a CSV file. The import creates the
   evening if it does not exist yet, then a guest for each pseudo who answered, and their place for that
   evening. A guest signs in with the pseudo only, through `POST /sign-in/guest/`, and sees only the

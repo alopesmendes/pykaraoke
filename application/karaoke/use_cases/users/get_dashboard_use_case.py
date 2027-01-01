@@ -32,9 +32,9 @@ class GetDashboardUseCase:
         for participation in self._participations.list_all():
             signups[signup_status(participation)] += 1
         return Dashboard(
-            users=self._participants.count(status=None, event_id=None, search=""),
+            users=self._participants.count(status=None, event_id=None, search="", role=None),
             globally_banned_users=self._participants.count(
-                status=UserStatusFilter.GLOBALLY_BANNED, event_id=None, search=""
+                status=UserStatusFilter.GLOBALLY_BANNED, event_id=None, search="", role=None
             ),
             open_events=len(events) - closed,
             closed_events=closed,

@@ -19,6 +19,7 @@ def to_user_row_response(row: UserRow) -> UserRowResponse:
         karaoke_count=row.karaoke_count,
         is_globally_banned=row.is_globally_banned,
         is_verified=row.is_verified,
+        role=row.role.value,
         event_status=None if row.event_status is None else row.event_status.value,
     )
 

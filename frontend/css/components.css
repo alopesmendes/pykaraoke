@@ -375,6 +375,20 @@
 /* ---- Status chips: icon and text, never colour alone ---- */
 .chip-status > span:last-child { min-width: 0; }
 
+/* A role tag in the users list: the colours follow the export (admin, participant, guest). */
+.role-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.625rem;
+  border-radius: var(--shape-md);
+  font-size: var(--label-md);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.role-badge[data-role="admin"] { background: var(--color-primary-container); color: var(--color-on-primary-container); }
+.role-badge[data-role="participant"] { background: var(--color-secondary-container); color: var(--color-on-secondary-container); }
+.role-badge[data-role="guest"] { background: var(--color-info-container); color: var(--color-on-info-container); }
+
 .chip-status {
   display: inline-flex;
   align-items: center;

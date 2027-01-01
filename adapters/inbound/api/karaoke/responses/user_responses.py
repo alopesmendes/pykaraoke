@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from adapters.inbound.api.karaoke.responses.common_responses import ResponseBody
+from domain.karaoke.entities.participant_entity import ParticipantRole
 
 
 @dataclass(frozen=True)
@@ -14,6 +15,7 @@ class UserRowResponse(ResponseBody):
     karaoke_count: int
     is_globally_banned: bool
     is_verified: bool
+    role: ParticipantRole
     event_status: str | None
 
 

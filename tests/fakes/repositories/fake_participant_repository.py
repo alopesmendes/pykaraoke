@@ -100,16 +100,22 @@ class FakeParticipantRepository(ParticipantRepository):
         status: UserStatusFilter | None,
         event_id: uuid.UUID | None,
         search: str,
+        role: ParticipantRole | None,
         limit: int,
         offset: int,
     ) -> list[Participant]:
-        found = self._found(status, event_id, search)
+        found = self._found(status, event_id, search, role)
         return found[offset : offset + limit]
 
     def count(
-        self, *, status: UserStatusFilter | None, event_id: uuid.UUID | None, search: str
+        self,
+        *,
+        status: UserStatusFilter | None,
+        event_id: uuid.UUID | None,
+        search: str,
+        role: ParticipantRole | None,
     ) -> int:
-        return len(self._found(status, event_id, search))
+        return len(self._found(status, event_id, search, role))
 
     def mark_verified(self, participant_id: uuid.UUID, verified_at: datetime) -> None:
         person = self.get_many([participant_id]).get(participant_id)
@@ -138,13 +144,18 @@ class FakeParticipantRepository(ParticipantRepository):
             }
 
     def _found(
-        self, status: UserStatusFilter | None, event_id: uuid.UUID | None, search: str
+        self,
+        status: UserStatusFilter | None,
+        event_id: uuid.UUID | None,
+        search: str,
+        role: ParticipantRole | None,
     ) -> list[Participant]:
         needle = search.lower()
         people = [
             p
             for p in self.participants.values()
-            if needle in p.pseudo.lower() or needle in p.fullname.lower()
+            if (needle in p.pseudo.lower() or needle in p.fullname.lower())
+            and (role is None or p.role is role)
         ]
         if status is not None:
             people = [p for p in people if self._matches(status, event_id, p)]

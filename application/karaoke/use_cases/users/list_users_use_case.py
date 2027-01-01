@@ -41,11 +41,15 @@ class ListUsersUseCase:
         filter_event_id = event_id if status is not None and needs_event(status) else None
 
         search = query.search.strip()
-        count = self._participants.count(status=status, event_id=filter_event_id, search=search)
+        role = query.role
+        count = self._participants.count(
+            status=status, event_id=filter_event_id, search=search, role=role
+        )
         people = self._participants.list_page(
             status=status,
             event_id=filter_event_id,
             search=search,
+            role=role,
             limit=query.page_size,
             offset=(query.page - 1) * query.page_size,
         )
@@ -71,6 +75,7 @@ class ListUsersUseCase:
                 karaoke_count=karaokes.get(person.id, 0),
                 is_globally_banned=person.id in banned_globally,
                 is_verified=person.verified_at is not None,
+                role=person.role,
                 event_status=None
                 if event_id is None
                 else event_status(

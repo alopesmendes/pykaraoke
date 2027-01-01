@@ -24,6 +24,7 @@ from adapters.inbound.api.karaoke.views.common_views import NO_STORE, refusal
 from application.karaoke.commands.users.delete_user_command import DeleteUserCommand
 from application.karaoke.queries.users.get_user_detail_query import GetUserDetailQuery
 from application.karaoke.queries.users.list_users_query import ListUsersQuery
+from domain.karaoke.entities.participant_entity import ParticipantRole
 from domain.karaoke.exceptions.base_exceptions import KaraokeError
 from domain.karaoke.rules.user_rules import UserStatusFilter
 from pykaraoke.composition import users_composition
@@ -52,6 +53,7 @@ class AdminUsersView(APIView):
                     status=UserStatusFilter(data["status"]) if "status" in data else None,
                     event_id=data.get("event_id"),
                     search=data["search"],
+                    role=ParticipantRole(data["role"]) if "role" in data else None,
                 )
             )
         except KaraokeError as exc:

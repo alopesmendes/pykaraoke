@@ -122,9 +122,16 @@ def ban(who, event=None) -> None:
 
 
 def page(**kwargs):
-    kwargs = {"status": None, "event_id": None, "search": "", "limit": 50, "offset": 0} | kwargs
+    kwargs = {
+        "status": None,
+        "event_id": None,
+        "search": "",
+        "role": None,
+        "limit": 50,
+        "offset": 0,
+    } | kwargs
     repo = ParticipantRepositoryImpl()
-    count_args = {k: kwargs[k] for k in ("status", "event_id", "search")}
+    count_args = {k: kwargs[k] for k in ("status", "event_id", "search", "role")}
     found = repo.list_page(**kwargs)
     assert repo.count(**count_args) >= len(found)
     return [person.pseudo for person in found]
@@ -136,7 +143,7 @@ def test_list_page_returns_newest_first_and_count_gives_the_total():
     add_user("middle", age_days=5)
 
     assert page() == ["new", "middle", "old"]
-    assert ParticipantRepositoryImpl().count(status=None, event_id=None, search="") == 3
+    assert ParticipantRepositoryImpl().count(status=None, event_id=None, search="", role=None) == 3
 
 
 def test_list_page_cuts_pages_with_limit_and_offset():
@@ -156,7 +163,9 @@ def test_search_matches_pseudo_or_fullname_ignoring_case_and_combines_with_statu
     assert sorted(page(search="melo")) == ["bob", "melodie"]
     assert page(search="LOPES") == ["melodie"]
     assert page(search="melo", status=UserStatusFilter.GOING, event_id=event.id) == ["melodie"]
-    assert ParticipantRepositoryImpl().count(search="melo", status=None, event_id=None) == 2
+    assert (
+        ParticipantRepositoryImpl().count(search="melo", status=None, event_id=None, role=None) == 2
+    )
 
 
 def test_search_treats_percent_and_underscore_as_plain_characters():
@@ -207,7 +216,9 @@ def test_an_event_status_without_an_event_finds_nobody():
 
     assert page(status=UserStatusFilter.GOING, event_id=None) == []
     assert (
-        ParticipantRepositoryImpl().count(status=UserStatusFilter.GOING, event_id=None, search="")
+        ParticipantRepositoryImpl().count(
+            status=UserStatusFilter.GOING, event_id=None, search="", role=None
+        )
         == 0
     )
 
@@ -233,7 +244,12 @@ def test_the_user_list_reads_a_fixed_number_of_queries(size, django_assert_max_n
 
     with django_assert_max_num_queries(2):
         repo = ParticipantRepositoryImpl()
-        args = {"status": UserStatusFilter.GOING, "event_id": event.id, "search": "name"}
+        args = {
+            "status": UserStatusFilter.GOING,
+            "event_id": event.id,
+            "search": "name",
+            "role": None,
+        }
         found = repo.list_page(**args, limit=size, offset=0)
         total = repo.count(**args)
 

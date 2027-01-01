@@ -1,4 +1,4 @@
-// Admin: a row of count cards, then every user a page at a time, with a search and a status filter for one event.
+// Admin: a row of count cards, then every user a page at a time, with a search, a role and a status filter for one event.
 // The server filters and counts; this page only asks and shows.
 import { api } from '../api.js';
 import { boot } from '../ui/layout.js';
@@ -22,8 +22,17 @@ const STATUSES = [
   ['pending_reset', 'admin.statusPendingReset'],
 ];
 
+// The role filter: everyone, or one of the three roles the API knows.
+const ROLES = [
+  ['', 'admin.roleAll'],
+  ['participant', 'role.participant'],
+  ['admin', 'role.admin'],
+  ['guest', 'role.guest'],
+];
+
 const error = document.getElementById('error');
 const form = document.getElementById('filters');
+const roleSelect = document.getElementById('role');
 const statusSelect = document.getElementById('status');
 const eventSelect = document.getElementById('event');
 let page = 1;
@@ -65,6 +74,13 @@ function statusChipFor(user) {
   return statusChip('accepted', 'check-circle', t('admin.statusActive'));
 }
 
+// A small tag with the role's name. The colours are in components.css, keyed by `data-role`.
+function roleBadge(role) {
+  const badge = el('span', 'role-badge', t(`role.${role}`));
+  badge.dataset.role = role;
+  return badge;
+}
+
 function row(user) {
   const tr = document.createElement('tr');
   const url = `participant.html?id=${encodeURIComponent(user.id)}`;
@@ -79,6 +95,7 @@ function row(user) {
   tr.append(
     cell(link),
     cell(user.fullname),
+    cell(roleBadge(user.role)),
     cell(String(user.karaoke_count), 'counter col-end'),
     cell(formatDate(user.created_at)),
     cell(status),
@@ -90,6 +107,7 @@ function query() {
   const params = new URLSearchParams({ page, page_size: PAGE_SIZE });
   const search = document.getElementById('search').value.trim();
   if (search) params.set('search', search);
+  if (roleSelect.value) params.set('role', roleSelect.value);
   if (statusSelect.value) params.set('status', statusSelect.value);
   if (eventSelect.value) params.set('event_id', eventSelect.value);
   return params;
@@ -99,6 +117,7 @@ function query() {
 function showPendingView(pending) {
   document.querySelector('.filters__search').hidden = pending;
   document.querySelector('.filters__event').hidden = pending;
+  document.querySelector('.filters__role').hidden = pending;
   document.getElementById('pager').hidden = pending;
   document.getElementById('table-wrap').hidden = pending;
   if (!pending) {
@@ -185,6 +204,7 @@ function fill(select, options) {
 }
 
 async function setupFilters() {
+  fill(roleSelect, ROLES.map(([value, key]) => [value, t(key)]));
   fill(statusSelect, STATUSES.map(([value, key]) => [value, t(key)]));
   const events = await api('/api/admin/events/');
   if (events.length === 0) {
@@ -200,7 +220,7 @@ form.addEventListener('submit', (event) => {
   page = 1;
   load();
 });
-for (const select of [statusSelect, eventSelect]) {
+for (const select of [roleSelect, statusSelect, eventSelect]) {
   select.addEventListener('change', () => {
     page = 1;
     load();
