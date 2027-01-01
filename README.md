@@ -5,31 +5,33 @@
 | Name                                                                                    |    Stmts |     Miss |   Cover |   Missing |
 |---------------------------------------------------------------------------------------- | -------: | -------: | ------: | --------: |
 | adapters/inbound/api/karaoke/authentication.py                                          |       52 |        2 |     96% |     25-26 |
-| adapters/inbound/api/karaoke/permissions.py                                             |       44 |        5 |     89% |39, 56-57, 75-76 |
-| adapters/inbound/api/karaoke/views/ban\_views.py                                        |       38 |        2 |     95% |     45-46 |
-| adapters/inbound/api/karaoke/views/event\_views.py                                      |       62 |        3 |     95% |53-54, 101 |
+| adapters/inbound/api/karaoke/parsers/guest\_csv\_parser.py                              |       44 |        4 |     91% |38-39, 69-70 |
+| adapters/inbound/api/karaoke/permissions.py                                             |       53 |        5 |     91% |40, 57-58, 76-77 |
+| adapters/inbound/api/karaoke/serializers/guest\_serializers.py                          |       33 |        2 |     94% |    21, 23 |
+| adapters/inbound/api/karaoke/views/event\_views.py                                      |       64 |        2 |     97% |     61-62 |
 | adapters/inbound/api/karaoke/views/participant\_views.py                                |       31 |        2 |     94% |     52-53 |
-| adapters/inbound/api/karaoke/views/participation\_views.py                              |       85 |        4 |     95% |155-156, 183-184 |
+| adapters/inbound/api/karaoke/views/participation\_views.py                              |       85 |        4 |     95% |163-164, 191-192 |
 | adapters/inbound/api/karaoke/views/password\_reset\_views.py                            |       82 |        4 |     95% |170-171, 195-196 |
-| adapters/inbound/api/karaoke/views/song\_views.py                                       |       79 |        2 |     97% |   142-143 |
+| adapters/inbound/api/karaoke/views/song\_views.py                                       |       79 |        2 |     97% |   145-146 |
 | adapters/inbound/api/karaoke/views/verification\_views.py                               |       81 |        3 |     96% |107, 132-133 |
 | adapters/inbound/cli/management/commands/demote\_admin.py                               |       14 |        2 |     86% |     17-18 |
 | adapters/outbound/db/karaoke/models/ban\_model.py                                       |       12 |        2 |     83% |     32-33 |
 | adapters/outbound/db/karaoke/models/duet\_request\_model.py                             |       15 |        1 |     93% |        28 |
 | adapters/outbound/db/karaoke/models/event\_model.py                                     |       15 |        1 |     93% |        25 |
-| adapters/outbound/db/karaoke/models/participant\_model.py                               |       19 |        1 |     95% |        36 |
-| adapters/outbound/db/karaoke/models/participation\_model.py                             |       19 |        1 |     95% |        32 |
+| adapters/outbound/db/karaoke/models/participant\_model.py                               |       19 |        1 |     95% |        48 |
+| adapters/outbound/db/karaoke/models/participation\_model.py                             |       21 |        1 |     95% |        40 |
 | adapters/outbound/db/karaoke/models/password\_reset\_request\_model.py                  |       15 |        1 |     93% |        27 |
 | adapters/outbound/db/karaoke/models/password\_reset\_token\_model.py                    |       11 |        1 |     91% |        20 |
 | adapters/outbound/db/karaoke/models/song\_model.py                                      |       21 |        1 |     95% |        34 |
 | adapters/outbound/db/karaoke/models/verification\_code\_model.py                        |       12 |        1 |     92% |        21 |
 | adapters/outbound/db/karaoke/repositories/duet\_request\_repository\_impl.py            |       30 |        1 |     97% |        29 |
-| adapters/outbound/db/karaoke/repositories/participant\_repository\_impl.py              |       99 |        3 |     97% |43, 68, 76 |
+| adapters/outbound/db/karaoke/repositories/participant\_repository\_impl.py              |      120 |        2 |     98% |    43, 64 |
 | adapters/outbound/db/karaoke/repositories/song\_repository\_impl.py                     |       41 |        1 |     98% |        35 |
 | adapters/outbound/external/song\_metadata\_gateway\_impl.py                             |       42 |        4 |     90% | 31, 37-39 |
 | application/karaoke/use\_cases/accounts/list\_pending\_reset\_requests\_use\_case.py    |       17 |        1 |     94% |        28 |
 | application/karaoke/use\_cases/accounts/request\_password\_reset\_use\_case.py          |       30 |        1 |     97% |        44 |
-| application/karaoke/use\_cases/events/ban\_participant\_use\_case.py                    |       54 |        1 |     98% |        77 |
+| application/karaoke/use\_cases/events/ban\_participant\_use\_case.py                    |       61 |        1 |     98% |        85 |
+| application/karaoke/use\_cases/events/list\_open\_events\_use\_case.py                  |       25 |        1 |     96% |        34 |
 | application/karaoke/use\_cases/events/override\_placement\_use\_case.py                 |       26 |        1 |     96% |        40 |
 | application/karaoke/use\_cases/events/update\_participation\_use\_case.py               |       50 |        1 |     98% |        79 |
 | application/karaoke/use\_cases/playlist/answer\_duet\_use\_case.py                      |       30 |        2 |     93% |    27, 33 |
@@ -37,9 +39,9 @@
 | application/karaoke/use\_cases/playlist/withdraw\_songs\_if\_not\_singing\_use\_case.py |       18 |        1 |     94% |        29 |
 | pykaraoke/composition/adapter\_factories.py                                             |       75 |        1 |     99% |       148 |
 | pykaraoke/settings/prod.py                                                              |       14 |        1 |     93% |        17 |
-| **TOTAL**                                                                               | **4548** |   **61** | **99%** |           |
+| **TOTAL**                                                                               | **5015** |   **64** | **99%** |           |
 
-305 files skipped due to complete coverage.
+324 files skipped due to complete coverage.
 
 
 ## Setup coverage badge
