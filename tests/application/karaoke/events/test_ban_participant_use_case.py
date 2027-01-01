@@ -12,7 +12,23 @@ from domain.karaoke.entities.participation_entity import Intent, Placement
 from domain.karaoke.exceptions.ban_exceptions import AlreadyBanned, GuestCannotBeBanned
 from tests.fakes.builders.event_builders import add_big_event, join_event
 from tests.fakes.builders.playlist_builders import AFTER_DEADLINE, BEFORE_DEADLINE, START
+from tests.fakes.repositories.fake_event_repository import FakeEventRepository
+from tests.fakes.repositories.fake_participant_repository import FakeParticipantRepository
+from tests.fakes.repositories.fake_participation_repository import FakeParticipationRepository
 from tests.fakes.security.fake_token_issuer import FakeTokenIssuer
+
+
+class WritesRecordingParticipations(FakeParticipationRepository):
+    """Records each write to a participation whose event was not locked at that moment."""
+
+    def __init__(self, events: FakeEventRepository):
+        super().__init__(events)
+        self.unlocked_writes = []
+
+    def update(self, participation):
+        if participation.event_id not in self.events.locked:
+            self.unlocked_writes.append(participation.event_id)
+        super().update(participation)
 
 
 def test_global_ban_revokes_the_refresh_tokens_of_the_banned_person(
@@ -141,3 +157,18 @@ def test_a_guest_cannot_be_banned_because_the_sheet_cancels_them(
 
     assert not bans.is_banned_from(ayu.id, event.id)
     assert participations.get(event.id, ayu.id).placement is placement_before
+
+
+def test_ban_participant_locks_the_event_before_writing(events, bans, songs, duets):
+    participations = WritesRecordingParticipations(events)
+    participants = FakeParticipantRepository(participations, bans)
+    event = add_big_event(events)
+    who, _ = join_event(events, participations, bans, event, now=BEFORE_DEADLINE)
+    events.locked.clear()
+
+    BanParticipantUseCase(
+        events, participations, bans, FakeTokenIssuer(), songs, duets, participants
+    ).execute(BanParticipantCommand(participant_id=who, event_id=event.id, now=BEFORE_DEADLINE))
+
+    assert event.id in events.locked
+    assert participations.unlocked_writes == []

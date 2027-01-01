@@ -27,6 +27,7 @@ class OverridePlacementUseCase:
         songs: SongRepository,
         duets: DuetRequestRepository,
     ):
+        self._events = events
         self._participations = participations
         self._withdraw_if_not_singing = WithdrawSongsIfNotSingingUseCase(
             events, participations, songs, duets
@@ -34,6 +35,8 @@ class OverridePlacementUseCase:
         self._get_event = GetEventUseCase(events)
 
     def execute(self, command: OverridePlacementCommand) -> Participation:
+        # Lock first, so a capacity change running at the same time cannot overwrite the placement.
+        self._events.lock(command.event_id)
         self._get_event.execute(GetEventQuery(event_id=command.event_id))
         current = self._participations.get(command.event_id, command.participant_id)
         if current is None:

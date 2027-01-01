@@ -80,6 +80,8 @@ class BanParticipantUseCase:
 
         affected = []
         for row in rows:
+            # Lock the event before its participation is written, as a capacity change does.
+            self._events.lock(row.event_id)
             event = self._events.get(row.event_id)
             if event is None or is_closed(event, command.now):
                 continue
