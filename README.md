@@ -7,7 +7,7 @@
 | adapters/inbound/api/karaoke/authentication.py                                          |       68 |        2 |     97% |     28-29 |
 | adapters/inbound/api/karaoke/parsers/guest\_csv\_parser.py                              |       44 |        4 |     91% |38-39, 69-70 |
 | adapters/inbound/api/karaoke/permissions.py                                             |       59 |        5 |     92% |41, 67-68, 86-87 |
-| adapters/inbound/api/karaoke/serializers/guest\_serializers.py                          |       33 |        2 |     94% |    21, 23 |
+| adapters/inbound/api/karaoke/serializers/guest\_serializers.py                          |       34 |        2 |     94% |    21, 23 |
 | adapters/inbound/api/karaoke/views/event\_views.py                                      |       78 |        2 |     97% |     68-69 |
 | adapters/inbound/api/karaoke/views/participant\_views.py                                |       31 |        2 |     94% |     52-53 |
 | adapters/inbound/api/karaoke/views/participation\_views.py                              |       85 |        4 |     95% |163-164, 191-192 |
@@ -39,7 +39,7 @@
 | application/karaoke/use\_cases/playlist/withdraw\_songs\_if\_not\_singing\_use\_case.py |       18 |        1 |     94% |        29 |
 | pykaraoke/composition/adapter\_factories.py                                             |       75 |        1 |     99% |       148 |
 | pykaraoke/settings/prod.py                                                              |       14 |        1 |     93% |        17 |
-| **TOTAL**                                                                               | **5109** |   **64** | **99%** |           |
+| **TOTAL**                                                                               | **5132** |   **64** | **99%** |           |
 
 326 files skipped due to complete coverage.
 
