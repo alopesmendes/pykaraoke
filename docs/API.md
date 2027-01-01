@@ -40,9 +40,10 @@ JSON, no session, no CSRF. Both answer with `Cache-Control: no-store`.
 - A wrong password and an unknown pseudo both return 401 with the same body.
 - Guest sign-in (#75) looks among guests only, and takes no password. A guest's account has no usable
   password, so the password sign-in refuses it. A user's pseudo does not sign a guest in.
-- A guest is refused every route that takes an event id (event detail, sign-up, own participation,
-  playlist, duets) with 404, the same answer as for an event they are not in. Only the list
-  `GET /api/events/` shows them their own events.
+- A guest reads only the events they are linked to: the list `GET /api/events/`, the event detail and their
+  own participation (`GET`). On the playlist a guest reads it, adds songs, and changes or removes their own.
+  Sign-up, changes to their place, and duet requests answer 404, as for an event they are not in. Their place
+  stays with the sheet.
 
 ### Refresh and the signed-in participant
 
@@ -349,9 +350,9 @@ Every sign-up in every event is counted in exactly one status:
 | Name                  | Pattern                                | Methods     | View                     | Body                          | Success                                         | Errors                                              |
 |-----------------------|----------------------------------------|-------------|--------------------------|-------------------------------|-------------------------------------------------|-----------------------------------------------------|
 | `karaoke-events`      | `/api/events/`                         | GET         | `ParticipantEventsView`  | none                          | 200 list of open events, each with `seats_taken` (a guest: only the events they are linked to) | 401 no token                                        |
-| `karaoke-event`       | `/api/events/<event_id>/`              | GET         | `ParticipantEventView`   | none                          | 200 the event, with `seats_taken` | 401, 404 unknown, closed, or a guest                |
+| `karaoke-event`       | `/api/events/<event_id>/`              | GET         | `ParticipantEventView`   | none                          | 200 the event, with `seats_taken` | 401, 404 unknown, closed, or a guest not linked to it |
 | `karaoke-participation` | `/api/events/<event_id>/participation/` | POST     | `OwnParticipationView`   | optional `invites` (default 0) | 201 the participation                           | 400 invites below 0 or above 3, 401, 404 unknown or closed, 409 already signed up or invites over capacity |
-| `karaoke-participation` | `/api/events/<event_id>/participation/` | GET      | `OwnParticipationView`   | none                          | 200 own participation, with `place` and `starts_at` of the event | 401, 404 unknown, closed, or not signed up |
+| `karaoke-participation` | `/api/events/<event_id>/participation/` | GET      | `OwnParticipationView`   | none                          | 200 own participation, with `place` and `starts_at` of the event | 401, 404 unknown, closed, or not signed up (a guest: only their own event) |
 | `karaoke-participation` | `/api/events/<event_id>/participation/` | PATCH    | `OwnParticipationView`   | optional `intent`, `invites`  | 200 the participation                           | 400 invites below 0 or above 3, or unknown intent, 401, 404, 409 over capacity |
 
 - An event's `id`, `title`, `place`, `starts_at`, `capacity`, `duration_minutes` and `signup_deadline` are returned.

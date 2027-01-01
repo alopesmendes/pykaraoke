@@ -19,7 +19,7 @@ from adapters.inbound.api.karaoke.mappers.participation_mapper import (
 )
 from adapters.inbound.api.karaoke.permissions import (
     IsAdminOr404,
-    IsEventParticipant,
+    IsLinkedParticipant,
     IsParticipant,
     participant_id_of,
 )
@@ -50,10 +50,13 @@ from pykaraoke.composition import events_composition
 
 
 class OwnParticipationView(APIView):
-    """Participant: sign up to an event, read own placement, change intent or invites."""
+    """Participant: sign up to an event, read own placement, change intent or invites.
+
+    A guest may only read their own placement.
+    """
 
     authentication_classes = [ParticipantJWTAuthentication]
-    permission_classes = [IsEventParticipant]
+    permission_classes = [IsLinkedParticipant]
 
     @extend_schema(
         operation_id="karaoke_participation_sign_up",

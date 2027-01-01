@@ -15,7 +15,7 @@ from adapters.inbound.api.karaoke.mappers.song_mapper import (
     to_song_summary_response,
 )
 from adapters.inbound.api.karaoke.permissions import (
-    IsEventParticipant,
+    IsPlaylistParticipant,
     participant_id_of,
 )
 from adapters.inbound.api.karaoke.serializers.common_serializers import ErrorSerializer
@@ -65,7 +65,7 @@ class PlaylistView(APIView):
     """Everyone going reads the playlist, page by page. Going participants add songs."""
 
     authentication_classes = [ParticipantJWTAuthentication]
-    permission_classes = [IsEventParticipant]
+    permission_classes = [IsPlaylistParticipant]
 
     @extend_schema(
         operation_id="karaoke_playlist_list",
@@ -127,7 +127,7 @@ class PlaylistBudgetView(APIView):
     """The share each singer has, and how much of it the caller has used."""
 
     authentication_classes = [ParticipantJWTAuthentication]
-    permission_classes = [IsEventParticipant]
+    permission_classes = [IsPlaylistParticipant]
 
     @extend_schema(
         operation_id="karaoke_playlist_budget",
@@ -151,7 +151,7 @@ class PlaylistSongView(APIView):
     """The owner of a song changes or removes it. Anyone else gets 403."""
 
     authentication_classes = [ParticipantJWTAuthentication]
-    permission_classes = [IsEventParticipant]
+    permission_classes = [IsPlaylistParticipant]
 
     @extend_schema(
         operation_id="karaoke_playlist_song_update",

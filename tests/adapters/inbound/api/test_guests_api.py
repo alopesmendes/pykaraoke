@@ -1,6 +1,7 @@
 """The guest routes: the admin's sheet import, and the guest sign-in by pseudo."""
 
 import json
+import uuid
 from datetime import timedelta
 
 import pytest
@@ -181,10 +182,27 @@ def test_guest_is_refused_every_event_route_except_the_list():
     assert guest.get(reverse("karaoke-playlist", kwargs={"event_id": other})).status_code == 404
 
 
-def test_guest_is_refused_the_event_they_are_linked_to_when_the_route_is_by_id():
+def test_guest_reads_the_event_they_are_linked_to_but_cannot_change_it():
     guest, linked, _other = guest_linked_to_one_evening()
 
-    assert guest.get(reverse("karaoke-event", kwargs={"event_id": linked})).status_code == 404
+    detail = guest.get(reverse("karaoke-event", kwargs={"event_id": linked}))
+    own = guest.get(reverse("karaoke-participation", kwargs={"event_id": linked}))
+    change = guest.post(
+        reverse("karaoke-participation", kwargs={"event_id": linked}),
+        {"intent": "going", "invites": 0},
+        format="json",
+    )
+
+    assert (detail.status_code, own.status_code) == (200, 200)
+    assert detail.json()["title"] == "Karaoke"
+    assert own.json()["placement"] == "accepted"
+    assert change.status_code == 404
+
+
+def test_guest_profile_carries_the_guest_role():
+    guest, _linked, _other = guest_linked_to_one_evening()
+
+    assert guest.get(reverse("karaoke-me")).json()["role"] == "guest"
 
 
 def test_json_row_list_imports_like_the_file():
@@ -275,3 +293,34 @@ def test_a_guest_is_listed_with_the_guest_role_and_cannot_be_banned():
 
     assert row["role"] == "guest"
     assert response.status_code == 409
+
+
+def test_guest_reads_the_playlist_and_adds_a_song_but_takes_no_duet():
+    guest, linked, _other = guest_linked_to_one_evening()
+    playlist = reverse("karaoke-playlist", kwargs={"event_id": linked})
+
+    assert guest.get(playlist).status_code == 200
+    assert (
+        guest.get(reverse("karaoke-playlist-budget", kwargs={"event_id": linked})).status_code
+        == 200
+    )
+    add = guest.post(
+        playlist,
+        {
+            "url": "https://www.youtube.com/watch?v=abcdefghijk",
+            "title": "Song",
+            "duration_seconds": 200,
+        },
+        format="json",
+    )
+    duet = guest.post(
+        reverse(
+            "karaoke-duet-requests",
+            kwargs={"event_id": linked, "song_id": uuid.uuid4()},
+        ),
+        {},
+        format="json",
+    )
+
+    assert add.status_code == 201
+    assert duet.status_code == 404

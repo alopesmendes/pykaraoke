@@ -18,7 +18,11 @@ from adapters.inbound.api.karaoke.mappers.event_mapper import (
     to_event_response,
     to_open_event_response,
 )
-from adapters.inbound.api.karaoke.permissions import IsAdminOr404, IsEventParticipant, IsParticipant
+from adapters.inbound.api.karaoke.permissions import (
+    IsAdminOr404,
+    IsLinkedParticipant,
+    IsParticipant,
+)
 from adapters.inbound.api.karaoke.serializers.common_serializers import ErrorSerializer
 from adapters.inbound.api.karaoke.serializers.event_serializers import (
     AdminEventSerializer,
@@ -97,16 +101,21 @@ class ParticipantEventView(APIView):
     """Participant: one open event. A closed one answers 404."""
 
     authentication_classes = [ParticipantJWTAuthentication]
-    permission_classes = [IsEventParticipant]
+    permission_classes = [IsLinkedParticipant]
 
     @extend_schema(
         operation_id="karaoke_event_retrieve",
         responses={200: OpenEventSerializer, 404: ErrorSerializer},
     )
-    def get(self, _request: Request, event_id) -> Response:
+    def get(self, request: Request, event_id) -> Response:
         try:
             row = events_composition.get_open_event_row(
-                GetOpenEventQuery(event_id=event_id, now=timezone.now())
+                GetOpenEventQuery(
+                    event_id=event_id,
+                    now=timezone.now(),
+                    viewer_id=uuid.UUID(request.user.username),
+                    viewer_role=ParticipantRole(request.auth.get("role")),
+                )
             )
         except KaraokeError as exc:
             return refusal(exc)

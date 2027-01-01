@@ -3,7 +3,7 @@ import uuid
 from django.http import Http404
 from django.utils.translation import gettext_lazy as _
 from rest_framework.exceptions import NotAuthenticated, PermissionDenied
-from rest_framework.permissions import BasePermission
+from rest_framework.permissions import SAFE_METHODS, BasePermission
 from rest_framework.request import Request
 from rest_framework.views import APIView
 
@@ -96,3 +96,25 @@ class IsEventParticipant(IsParticipant):
         if request.auth.get("role") == ParticipantRole.GUEST:
             raise Http404
         return True
+
+
+class IsLinkedParticipant(IsParticipant):
+    """Participants who may open one event by its id. A guest may read it, and nothing else there.
+
+    A guest reads the event they are linked to and their own participation. Sign-up, changes and
+    the playlist stay with the sheet, so a guest's write answers 404, as for another event.
+    """
+
+    def has_permission(self, request: Request, view: APIView) -> bool:
+        if not super().has_permission(request, view):
+            return False
+        if request.auth.get("role") == ParticipantRole.GUEST and request.method not in SAFE_METHODS:
+            raise Http404
+        return True
+
+
+class IsPlaylistParticipant(IsParticipant):
+    """Participants who use the playlist: read it, and add or change songs. Guests included.
+
+    Duet requests are not here: a guest takes no part in duets, so they keep IsEventParticipant.
+    """

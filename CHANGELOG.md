@@ -136,6 +136,9 @@ Entries are written for someone **using** the site, not for someone reading the 
   (app skeleton, settings split, Postgres, base template, i18n).
 - Claude Code workflow: 7 skills, 5 agents, committed permissions, auto-format hook.
 
+### Fixed
+- A guest can open the event they are linked to from the list (it answered "Introuvable"). The event page is read-only for a guest, the playlist is open to them for songs (no duets), and the profile carries the role.
+
 ### Changed
 - Signed in as a participant, you now get `401` on an admin page. Before, you got a `404`. Visitors who are not signed in still get a `404`.
 - Promoting someone to admin ends the sessions they already have, on every device. They sign in again to

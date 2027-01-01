@@ -123,6 +123,7 @@ def test_me_gives_the_name_the_staff_flag_and_the_verification_of_a_participant(
         "fullname": "Marie Curie",
         "is_staff": False,
         "is_verified": True,
+        "role": "participant",
     }
 
 

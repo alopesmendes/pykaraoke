@@ -10,6 +10,7 @@ from rest_framework.test import APIClient
 
 from adapters.outbound.db.karaoke.repositories.event_repository_impl import EventRepositoryImpl
 from domain.karaoke.entities.event_entity import Event
+from domain.karaoke.rules.event_rules import next_event_start
 from tests.fakes.builders.api_builders import promote_to_admin, verify
 
 pytestmark = pytest.mark.django_db
@@ -180,7 +181,8 @@ def test_admin_creates_an_event_with_an_empty_body_and_gets_every_default(admin)
 
 def test_admin_creates_an_event_with_only_a_deadline(admin):
     client, _ = admin
-    deadline = timezone.now() + timedelta(days=1)
+    # The deadline must fall before the default start, which is the next Saturday at 18h00 in Paris.
+    deadline = next_event_start(timezone.now()) - timedelta(hours=1)
 
     response = client.post(
         reverse("karaoke-admin-events"), {"signup_deadline": deadline.isoformat()}, format="json"

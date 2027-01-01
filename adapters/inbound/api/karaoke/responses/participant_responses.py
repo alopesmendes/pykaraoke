@@ -11,6 +11,7 @@ class ProfileResponse(ResponseBody):
     fullname: str
     is_staff: bool
     is_verified: bool
+    role: str
 
 
 @dataclass(frozen=True)

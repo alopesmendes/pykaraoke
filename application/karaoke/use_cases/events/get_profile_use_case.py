@@ -19,4 +19,5 @@ class GetProfileUseCase:
             fullname=person.fullname,
             is_staff=query.is_staff,
             is_verified=person.verified_at is not None,
+            role=person.role,
         )

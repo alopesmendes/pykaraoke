@@ -33,8 +33,8 @@ Run it: [frontend/README.md](../frontend/README.md). Design references: [fronten
 | `reset-password.html` | visitor, with `#token=` in the link | `POST /password-reset/confirm/` |
 | `verify.html` | signed in, not verified | `GET /api/me/`, `GET` / `POST /api/me/verification/`, `POST /api/me/verification/confirm/` |
 | `events.html` | signed in | `GET /api/events/` (each card shows `seats_taken` of the capacity and a bar), `GET /api/me/participations/` |
-| `event.html?id=` | signed in | `GET /api/events/<id>/` (the seat count and bar under the facts), `GET` / `POST` / `PATCH /api/events/<id>/participation/` |
-| `playlist.html?id=` | signed in | the playlist and budget routes, duet requests and the inbox |
+| `event.html?id=` | signed in | `GET /api/events/<id>/` (the seat count and bar under the facts), `GET` / `POST` / `PATCH /api/events/<id>/participation/`. A guest gets the page read-only: their placement, no sign-up card, no save, cancel or playlist |
+| `playlist.html?id=` | signed in | the playlist and budget routes, duet requests and the inbox. A guest may read the playlist and add songs, with no duet button and no inbox |
 | `history.html` | signed in | `GET /api/me/participations/` |
 | `admin/events.html` | staff | `GET` / `POST /api/admin/events/`, `DELETE /api/admin/events/<id>/` |
 | `admin/roster.html?id=` | staff | the roster and placement routes. Each row shows the role; a guest row has no ban button |

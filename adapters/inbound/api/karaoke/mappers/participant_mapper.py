@@ -11,6 +11,7 @@ def to_profile_response(profile) -> ProfileResponse:
         fullname=profile.fullname,
         is_staff=profile.is_staff,
         is_verified=profile.is_verified,
+        role=profile.role.value,
     )
 
 
