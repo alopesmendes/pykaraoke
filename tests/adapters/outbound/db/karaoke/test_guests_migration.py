@@ -1,3 +1,4 @@
+import importlib
 import uuid
 from datetime import UTC, datetime
 
@@ -37,3 +38,24 @@ def test_migration_replaces_unique_pseudo_ci_with_per_role_constraint():
             id=uuid.uuid4(), fullname="Other", pseudo="marie", created_at=NOW, role="guest"
         )
     migrate(MigrationExecutor(connection).loader.graph.leaf_nodes())
+
+
+def test_migration_stops_when_duplicates_exist():
+    # The old constraint forbids duplicates, so it is dropped inside a rolled-back transaction,
+    # to plant two users with one pseudo and check that the guard refuses them.
+    old = migrate(BEFORE)
+    model = old.get_model("karaoke", "ParticipantModel")
+    guard = importlib.import_module(
+        "adapters.outbound.db.karaoke.migrations.0011_guests"
+    ).refuse_duplicate_pseudos
+
+    with transaction.atomic():
+        # The constraint is a unique index with this name on both SQLite and PostgreSQL.
+        with connection.cursor() as cursor:
+            cursor.execute("DROP INDEX unique_pseudo_ci")
+        model.objects.create(id=uuid.uuid4(), fullname="Marie", pseudo="marie", created_at=NOW)
+        model.objects.create(id=uuid.uuid4(), fullname="Marie 2", pseudo="MARIE", created_at=NOW)
+
+        with pytest.raises(RuntimeError, match="Duplicate pseudos"):
+            guard(old, None)
+        transaction.set_rollback(True)

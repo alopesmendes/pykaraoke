@@ -230,7 +230,8 @@ Rules behind the diagram:
 | Delete event                         | Admin only, before the event starts. Removes the event, its participations and its bans. After the start, 409 |
 
 The deadline run is `python manage.py place_due_events`. It runs placement for every open event
-whose deadline has passed. Schedule it with the platform's cron (not yet set up).
+whose deadline has passed, then deletes the guests whose latest event is over (#75). Schedule it with
+the platform's cron (not yet set up).
 
 ### Admin routes
 

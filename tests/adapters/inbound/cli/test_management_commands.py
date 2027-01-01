@@ -98,3 +98,45 @@ def test_place_due_events_accepts_waiting_people_whose_deadline_has_passed():
 
     placed = ParticipationRepositoryImpl().get(event.id, who)
     assert placed.placement is Placement.ACCEPTED
+
+
+def test_place_due_events_also_deletes_the_guests_of_finished_events():
+    from adapters.outbound.db.karaoke.repositories.participant_repository_impl import (
+        ParticipantRepositoryImpl,
+    )
+    from domain.karaoke.entities.participant_entity import Participant, ParticipantRole
+
+    now = timezone.now()
+    finished = Event(
+        id=uuid.uuid4(),
+        title="Karaoke",
+        place="Chez Marie",
+        starts_at=now - timedelta(days=3),
+        capacity=5,
+        signup_deadline=now - timedelta(days=4),
+        duration_minutes=180,
+    )
+    EventRepositoryImpl().add(finished)
+    guest = Participant(
+        id=uuid.uuid4(),
+        fullname="Sakura Tanaka",
+        pseudo="sakura",
+        created_at=now,
+        role=ParticipantRole.GUEST,
+    )
+    ParticipantRepositoryImpl().add_guest(guest)
+    ParticipationRepositoryImpl().add(
+        Participation(
+            id=uuid.uuid4(),
+            event_id=finished.id,
+            participant_id=guest.id,
+            intent=Intent.GOING,
+            placement=Placement.ACCEPTED,
+            invites=0,
+            signed_up_at=now - timedelta(days=5),
+        )
+    )
+
+    call_command("place_due_events")
+
+    assert not ParticipantModel.objects.filter(id=guest.id).exists()

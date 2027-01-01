@@ -3,8 +3,8 @@
 *What to learn from guests and the sign-up sheet import. Milestone 3.*
 
 **Shipped:** an admin imports the sign-up sheet of one evening (CSV, or a JSON row list). Guests are created, linked to
-their evenings, and signed in by pseudo alone. Finished guests are deleted by a use case; no
-scheduler runs it yet.
+their evenings, and signed in by pseudo alone. Finished guests are deleted by the deadline run
+`place_due_events`, once an evening is over; no scheduler runs that yet.
 **Files:** `domain/karaoke/rules/guest_rules.py`, `application/karaoke/use_cases/guests/import_guests_from_csv_use_case.py`,
 `application/karaoke/use_cases/guests/delete_finished_guests_use_case.py`,
 `adapters/inbound/api/karaoke/parsers/guest_csv_parser.py`, `adapters/outbound/db/karaoke/migrations/0011_guests.py`,
@@ -55,13 +55,12 @@ scheduler runs it yet.
 - **Two guests and users shared one dict in the fake** → a guest with a user's pseudo overwrote the
   user → guests are kept in their own dict in `FakeParticipantRepository`.
 - **The migration pre-check could never fail** → the old `unique_pseudo_ci` already forbade every
-  duplicate, so the per-role rule is looser and needs no check before it. The migration test covers the
-  new rule instead.
+  duplicate, so the per-role rule is looser. The guard is still there, as the requirement asks, and its test
+  drops the old index inside a rolled-back transaction to plant duplicates.
 - **Locale files were not sorted** → rewriting them with `json.dumps(sorted(...))` changed 119 lines →
   insert the key as one line, and check the diff.
 
 ## Still unclear
 
-- The scheduler that runs the guest cleanup, and how often (open in #75).
-- The scheduler that runs `delete_finished_guests`: the command exists, nothing calls it yet.
+- The scheduler that runs `place_due_events`, and with it the guest cleanup: the command exists, nothing calls it yet.
 - Why the route permission must check the role claim and not the guest's data: a guest's token names a real user, so every event route had to be closed by name (`IsEventParticipant`).

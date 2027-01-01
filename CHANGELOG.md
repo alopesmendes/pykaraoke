@@ -14,7 +14,8 @@ Entries are written for someone **using** the site, not for someone reading the 
   evening if it does not exist yet, then a guest for each pseudo who answered, and their place for that
   evening. A guest signs in with the pseudo only, through `POST /sign-in/guest/`, and sees only the
   evenings they are linked to, and are refused every other event route (404). A guest is deleted once their
-  latest evening is over, by the command `delete_finished_guests` (no scheduler yet). Guests sign in from
+  latest evening is over, by the deadline run `place_due_events` (no scheduler yet). The migration stops if
+  a role already repeats a pseudo, ignoring case. Guests sign in from
   `sign-in.html` with the pseudo only. The import takes the CSV or a JSON row list. Re-importing the
   same sheet changes nothing twice. The import answers with a count per outcome and the rows it refused.
 - Forgot password: ask for a reset with your pseudo and email. An admin reviews the request, then a link is

@@ -2,6 +2,29 @@
 
 import django.db.models.functions.text
 from django.db import migrations, models
+from django.db.models import Case, Count, Value, When
+from django.db.models.functions import Lower
+
+
+def refuse_duplicate_pseudos(apps, _schema_editor):
+    """Stop before the per-role rule if one role already repeats a pseudo, ignoring case.
+
+    A guest and a user may share a pseudo, so the groups are (pseudo, is guest).
+    """
+    participants = apps.get_model("karaoke", "ParticipantModel")
+    repeated = (
+        participants.objects.annotate(
+            name=Lower("pseudo"),
+            is_guest=Case(When(role="guest", then=Value(True)), default=Value(False)),
+        )
+        .values("name", "is_guest")
+        .annotate(total=Count("id"))
+        .filter(total__gt=1)
+    )
+    if repeated.exists():
+        raise RuntimeError(
+            "Duplicate pseudos within one role: fix them before migrating to 0011_guests."
+        )
 
 
 class Migration(migrations.Migration):
@@ -10,6 +33,7 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
+        migrations.RunPython(refuse_duplicate_pseudos, migrations.RunPython.noop),
         migrations.RemoveConstraint(
             model_name="participantmodel",
             name="unique_pseudo_ci",

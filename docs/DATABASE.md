@@ -297,7 +297,7 @@ on the request, so that deleting a request does not reset the limits.
 | `EventModel`                    | indefinitely                                | manual deletion (not built) | rows kept         |
 | `ParticipantModel.fullname`     | 7 days after the event's `starts_at`        | purge job                   | **planned**; the name is not per event yet |
 | `ParticipantModel.pseudo`       | kept, no longer personal once names are gone | n/a                        | kept              |
-| Guests (`ParticipantModel` with `role = guest`) and their `ParticipationModel` rows | until the latest event they are linked to is over | `manage.py delete_finished_guests` (`DeleteFinishedGuestsUseCase`) | built as a command; **no scheduler yet** (#75 open question) |
+| Guests (`ParticipantModel` with `role = guest`) and their `ParticipationModel` rows | until the latest event they are linked to is over | `manage.py place_due_events`, after placement (`DeleteFinishedGuestsUseCase`) | each run after the event is over; the run's scheduler is not set up yet |
 | `ParticipationModel` rows       | kept                                        | none yet                    | purge planned     |
 | `BanModel` rows                 | until unbanned, or the event is deleted     | admin unban, event delete   | kept              |
 | `SongModel` rows                | until the owner stops going, or the event is deleted | withdrawal, event delete | kept |
