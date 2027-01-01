@@ -30,16 +30,16 @@
 | adapters/outbound/external/song\_metadata\_gateway\_impl.py                             |       42 |        4 |     90% | 31, 37-39 |
 | application/karaoke/use\_cases/accounts/list\_pending\_reset\_requests\_use\_case.py    |       17 |        1 |     94% |        28 |
 | application/karaoke/use\_cases/accounts/request\_password\_reset\_use\_case.py          |       30 |        1 |     97% |        44 |
-| application/karaoke/use\_cases/events/ban\_participant\_use\_case.py                    |       61 |        1 |     98% |        85 |
+| application/karaoke/use\_cases/events/ban\_participant\_use\_case.py                    |       62 |        1 |     98% |        87 |
 | application/karaoke/use\_cases/events/list\_open\_events\_use\_case.py                  |       25 |        1 |     96% |        34 |
-| application/karaoke/use\_cases/events/override\_placement\_use\_case.py                 |       26 |        1 |     96% |        40 |
+| application/karaoke/use\_cases/events/override\_placement\_use\_case.py                 |       28 |        1 |     96% |        43 |
 | application/karaoke/use\_cases/events/update\_participation\_use\_case.py               |       50 |        1 |     98% |        79 |
 | application/karaoke/use\_cases/playlist/answer\_duet\_use\_case.py                      |       30 |        2 |     93% |    27, 33 |
 | application/karaoke/use\_cases/playlist/update\_song\_use\_case.py                      |       55 |        3 |     95% | 58-61, 96 |
 | application/karaoke/use\_cases/playlist/withdraw\_songs\_if\_not\_singing\_use\_case.py |       18 |        1 |     94% |        29 |
 | pykaraoke/composition/adapter\_factories.py                                             |       75 |        1 |     99% |       148 |
 | pykaraoke/settings/prod.py                                                              |       14 |        1 |     93% |        17 |
-| **TOTAL**                                                                               | **5079** |   **64** | **99%** |           |
+| **TOTAL**                                                                               | **5086** |   **64** | **99%** |           |
 
 326 files skipped due to complete coverage.
 
