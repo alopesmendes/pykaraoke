@@ -37,6 +37,8 @@ class GuestImportRowSerializer(serializers.Serializer):
 class GuestImportRowsRequestSerializer(serializers.Serializer):
     event_date = serializers.DateField(required=True)
     rows = GuestImportRowSerializer(many=True, allow_empty=True)
+    # True when the sheet was reset: guests of the evening that are not in `rows` are removed (#89).
+    replace = serializers.BooleanField(required=False, default=False)
 
 
 class GuestImportRowErrorSerializer(serializers.Serializer):

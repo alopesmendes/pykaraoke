@@ -12,6 +12,10 @@ class ParticipationRepository(ABC):
         """Save a new participation. Raise AlreadySignedUp if the pair already exists."""
 
     @abstractmethod
+    def delete(self, participation_id: uuid.UUID) -> None:
+        """Remove this one participation."""
+
+    @abstractmethod
     def delete_for_event(self, event_id: uuid.UUID) -> None:
         """Remove every participation in this event."""
 

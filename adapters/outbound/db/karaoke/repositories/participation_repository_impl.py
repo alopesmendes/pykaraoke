@@ -27,6 +27,9 @@ class ParticipationRepositoryImpl(ParticipationRepository):
         except IntegrityError as exc:
             raise AlreadySignedUp(str(participation.event_id)) from exc
 
+    def delete(self, participation_id: uuid.UUID) -> None:
+        ParticipationModel.objects.filter(id=participation_id).delete()
+
     def delete_for_event(self, event_id: uuid.UUID) -> None:
         ParticipationModel.objects.filter(event_id=event_id).delete()
 

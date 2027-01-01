@@ -19,6 +19,9 @@ class FakeParticipationRepository(ParticipationRepository):
     def update(self, participation: Participation) -> None:
         self.rows[(participation.event_id, participation.participant_id)] = participation
 
+    def delete(self, participation_id: uuid.UUID) -> None:
+        self.rows = {k: v for k, v in self.rows.items() if v.id != participation_id}
+
     def delete_for_event(self, event_id: uuid.UUID) -> None:
         self.rows = {k: v for k, v in self.rows.items() if k[0] != event_id}
 

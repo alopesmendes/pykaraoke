@@ -9,7 +9,7 @@ from domain.karaoke.entities.participant_entity import ParticipantRole
 from domain.karaoke.entities.participation_entity import Intent, Placement
 from domain.karaoke.rules.event_rules import starts_at_on
 from tests.fakes.builders.event_builders import add_big_event
-from tests.fakes.builders.playlist_builders import BEFORE_DEADLINE, START, add_person
+from tests.fakes.builders.playlist_builders import BEFORE_DEADLINE, START, add_person, seat
 
 SATURDAY = date(2027, 1, 10)
 NEXT_SATURDAY = date(2027, 1, 17)
@@ -26,9 +26,9 @@ def row(line=2, pseudo="sakura", status="Confirmé", invites="0", response_id=No
     )
 
 
-def run(events, participants, participations, day, *rows):
+def run(events, participants, participations, day, *rows, replace=False):
     return ImportGuestsFromCsvUseCase(events, participants, participations).execute(
-        ImportGuestsCommand(event_date=day, rows=tuple(rows), now=BEFORE_DEADLINE)
+        ImportGuestsCommand(event_date=day, rows=tuple(rows), now=BEFORE_DEADLINE, replace=replace)
     )
 
 
@@ -239,3 +239,102 @@ def test_reimporting_keeps_the_seat_a_confirmed_guest_already_holds(
 
     guest = participants.find_guest_by_pseudo("a")
     assert participations.get(event.id, guest.id).placement is Placement.ACCEPTED
+
+
+def test_replace_removes_guest_participations_not_in_the_rows(events, participants, participations):
+    event = add_big_event(events, starts_at=START)
+    run(
+        events,
+        participants,
+        participations,
+        SATURDAY,
+        row(pseudo="sakura", response_id="R1"),
+        row(pseudo="nana", response_id="R2"),
+    )
+
+    run(
+        events,
+        participants,
+        participations,
+        SATURDAY,
+        row(pseudo="sakura", response_id="R1"),
+        replace=True,
+    )
+
+    assert [p.response_id for p in participations.list_for_event(event.id)] == ["R1"]
+
+
+def test_replace_keeps_participants_who_are_not_guests(events, participants, participations):
+    event = add_big_event(events, starts_at=START)
+    ayu = add_person(participants, "ayu")
+    seat(participations, event, ayu)
+    run(events, participants, participations, SATURDAY, row(pseudo="sakura", response_id="R1"))
+
+    run(events, participants, participations, SATURDAY, replace=True)
+
+    assert participations.get(event.id, ayu) is not None
+
+
+def test_replace_deletes_guest_left_with_no_evening(events, participants, participations):
+    add_big_event(events, starts_at=START)
+    run(events, participants, participations, SATURDAY, row(pseudo="sakura", response_id="R1"))
+
+    run(events, participants, participations, SATURDAY, replace=True)
+
+    assert participants.list_guests() == []
+
+
+def test_replace_keeps_the_event_and_its_capacity(events, participants, participations):
+    event = add_big_event(events, capacity=5, starts_at=START)
+    run(events, participants, participations, SATURDAY, row(pseudo="sakura", response_id="R1"))
+
+    run(events, participants, participations, SATURDAY, replace=True)
+
+    [kept] = events.list_all()
+    assert (kept.id, kept.capacity) == (event.id, 5)
+
+
+def test_replace_with_empty_rows_removes_every_sheet_guest_of_the_event(
+    events, participants, participations
+):
+    event = add_big_event(events, starts_at=START)
+    run(
+        events,
+        participants,
+        participations,
+        SATURDAY,
+        row(pseudo="sakura", response_id="R1"),
+        row(pseudo="nana", response_id="R2"),
+    )
+
+    run(events, participants, participations, SATURDAY, replace=True)
+
+    assert participations.list_for_event(event.id) == []
+
+
+def test_import_without_replace_ignores_missing_rows(events, participants, participations):
+    event = add_big_event(events, starts_at=START)
+    run(
+        events,
+        participants,
+        participations,
+        SATURDAY,
+        row(pseudo="sakura", response_id="R1"),
+        row(pseudo="nana", response_id="R2"),
+    )
+
+    run(events, participants, participations, SATURDAY, row(pseudo="sakura", response_id="R1"))
+
+    assert len(participations.list_for_event(event.id)) == 2
+
+
+def test_replace_sent_twice_changes_nothing_more(events, participants, participations):
+    event = add_big_event(events, starts_at=START)
+    rows = (row(pseudo="sakura", response_id="R1"),)
+    run(events, participants, participations, SATURDAY, *rows, replace=True)
+    before = participations.list_for_event(event.id)
+
+    report = run(events, participants, participations, SATURDAY, *rows, replace=True)
+
+    assert (report.created, report.updated, report.errors) == (0, 0, ())
+    assert participations.list_for_event(event.id) == before
