@@ -56,7 +56,7 @@ Do these without Claude.
 3. Why is the seat check done after `lock()` and not before?
    <details><summary>Answer</summary>Without the lock, another sign-up could add a seat between the count and the write, so the check would use a stale count.</details>
 4. A signed-in non-admin calls the admin PATCH. Which status, and which class decides it?
-   <details><summary>Answer</summary>401, from `IsAdminOr404`: a signed-in user gets 401, an anonymous visitor gets 404.</details>
+   <details><summary>Answer</summary>401, from `AdminJWTAuthentication`, which refuses a valid token that is not an admin token ("Admin role required."). An anonymous visitor gets 404 from `IsAdminOr404`.</details>
 5. Why does raising capacity before the deadline not promote anyone?
    <details><summary>Answer</summary>Before the deadline everyone is `WAITING`, and `PlaceDueEventsUseCase` places them by priority at the deadline, using the new capacity.</details>
 

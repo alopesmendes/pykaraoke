@@ -11,6 +11,7 @@
   "admin.bannedFromThisEvent": "禁止中",
   "admin.bannedGlobally": "サイト全体で禁止",
   "admin.capacityBelowSeats": "変更できません：すでに {taken} 席が埋まっています。",
+  "admin.capacityEventStarted": "この夜はすでに始まっているため、定員は変更できません。",
   "admin.capacityLabel": "新しい定員",
   "admin.capacitySave": "保存",
   "admin.capacitySaved": "定員を更新しました。",

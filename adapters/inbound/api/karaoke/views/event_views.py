@@ -3,6 +3,7 @@
 import uuid
 
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.request import Request
@@ -42,6 +43,7 @@ from application.karaoke.queries.events.list_all_events_query import ListAllEven
 from application.karaoke.queries.events.list_open_events_query import ListOpenEventsQuery
 from domain.karaoke.entities.participant_entity import ParticipantRole
 from domain.karaoke.exceptions.base_exceptions import KaraokeError
+from domain.karaoke.exceptions.event_exceptions import EventStarted
 from pykaraoke.composition import events_composition
 
 
@@ -153,6 +155,13 @@ class AdminEventView(APIView):
                     capacity=serializer.validated_data["capacity"],
                     now=timezone.now(),
                 )
+            )
+        except EventStarted:
+            # Its own code, so the roster page says the night has started, not that seats are taken.
+            return Response(
+                {"detail": _("The event has already started"), "code": "event_started"},
+                status=status.HTTP_409_CONFLICT,
+                headers=NO_STORE,
             )
         except KaraokeError as exc:
             return refusal(exc)

@@ -1,8 +1,9 @@
 """Admin changes how many seats an event has.
 
-Lowering keeps every placement, and is refused if it would drop below the seats taken. Raising
-gives the new seats to the waiting list once the sign-up deadline has passed; before it, the
-deadline run places everyone with the new capacity.
+A started event cannot change: its placements are history. Lowering keeps every placement, and is
+refused if it would drop below the seats taken. Raising gives the new seats to the waiting list
+once the sign-up deadline has passed; before it, the deadline run places everyone with the new
+capacity.
 """
 
 from dataclasses import replace
@@ -17,9 +18,11 @@ from application.karaoke.queries.events.get_event_query import GetEventQuery
 from application.karaoke.use_cases.events.get_event_use_case import GetEventUseCase
 from application.karaoke.use_cases.events.place_waiting_use_case import PlaceWaitingUseCase
 from domain.karaoke.entities.event_entity import Event
+from domain.karaoke.exceptions.event_exceptions import EventStarted
 from domain.karaoke.rules.event_rules import (
     check_capacity_covers_seats,
     check_new_event_capacity,
+    is_closed,
     seats_taken,
 )
 
@@ -34,6 +37,8 @@ class UpdateEventCapacityUseCase:
     def execute(self, command: UpdateEventCapacityCommand) -> Event:
         self._events.lock(command.event_id)
         event = self._get_event.execute(GetEventQuery(event_id=command.event_id))
+        if is_closed(event, command.now):
+            raise EventStarted(str(command.event_id))
         check_new_event_capacity(command.capacity)
         # replace() runs Event.__post_init__, which refuses a capacity below 1.
         updated = replace(event, capacity=command.capacity)

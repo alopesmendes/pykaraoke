@@ -264,6 +264,31 @@ def test_patch_event_capacity_returns_404_when_event_is_unknown(admin):
     assert response.status_code == 404
 
 
+def test_patch_event_capacity_returns_404_for_an_anonymous_visitor():
+    response = SecureAPIClient().patch(capacity_url(uuid.uuid4()), {"capacity": 8}, format="json")
+
+    assert response.status_code == 404
+
+
+def test_patch_event_capacity_returns_409_with_its_own_code_when_the_event_has_started(admin):
+    client, _ = admin
+    started = Event(
+        id=uuid.uuid4(),
+        title="Passé",
+        place="Chez Paul",
+        starts_at=timezone.now() - timedelta(days=3),
+        capacity=5,
+        signup_deadline=timezone.now() - timedelta(days=4),
+    )
+    EventRepositoryImpl().add(started)
+
+    response = client.patch(capacity_url(started.id), {"capacity": 8}, format="json")
+
+    assert response.status_code == 409
+    assert response.json()["code"] == "event_started"
+    assert EventRepositoryImpl().get(started.id).capacity == 5
+
+
 def test_patch_event_capacity_returns_409_when_below_seats_taken(admin, marie):
     admin_client, _ = admin
     client, _ = marie

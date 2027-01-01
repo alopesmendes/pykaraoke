@@ -140,7 +140,9 @@ async function saveCapacity(event) {
     await api(`/api/admin/events/${encodeURIComponent(eventId)}/`, { method: 'PATCH', body: { capacity } });
     toast(t('admin.capacitySaved'));
   } catch (err) {
-    if (err instanceof ApiError && err.status === 409) {
+    if (err instanceof ApiError && err.code === 'event_started') {
+      showMessage(error, t('admin.capacityEventStarted'));
+    } else if (err instanceof ApiError && err.status === 409) {
       showMessage(error, t('admin.capacityBelowSeats', { taken: roster.seats_taken }));
     } else {
       showMessage(error, adminErrorMessage(err));

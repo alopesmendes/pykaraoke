@@ -11,6 +11,7 @@
   "admin.bannedFromThisEvent": "Banni",
   "admin.bannedGlobally": "Banni du site",
   "admin.capacityBelowSeats": "Impossible : {taken} places sont déjà prises.",
+  "admin.capacityEventStarted": "La soirée a déjà commencé : ses places ne peuvent plus changer.",
   "admin.capacityLabel": "Nouveau nombre de places",
   "admin.capacitySave": "Enregistrer",
   "admin.capacitySaved": "Places mises à jour.",
