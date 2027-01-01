@@ -24,6 +24,8 @@ export const HEALTH_GIVE_UP_MS = 180_000; // ...and no more checks after 3 minut
 export const AWAKE_FOR_MS = 600_000;
 export const SAVED_NOTICE_MS = 1_000; // saved data on screen for longer than this shows its date
 export const WAKE_GIVE_UP_MS = 90_000; // the longest wait for it to wake, then the outage screens
+export const QUEUE_WAIT_MS = 4_000; // a change with no answer by then shows as waiting to be sent
+export const QUEUE_RETRY_MS = 60_000; // how often waiting changes are tried again
 
 // Preview mode: open a page with ?preview=1 and it skips sign-in and shows sample data (js/dev/preview.js),
 // for an IDE preview with no backend. ?preview=0 turns it off. It is remembered for the tab, and it can never

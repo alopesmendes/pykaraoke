@@ -255,14 +255,50 @@ flowchart LR
 - A successful change erases the saved reads it made wrong, and the page reads them again.
 - A page opened with no internet at all still fails: there is no service worker, because the static site never sleeps.
 
+## Changes sent later
+
+A participant's changes go through a queue, the outbox (#93): saved in the browser first, then sent in order.
+
+```mermaid
+flowchart LR
+  Page -->|submit| Box[outbox.js<br/>saved first]
+  Box -->|server awake, in order| Api[api.js]
+  Api -->|answer within 4 s| Page
+  Api -->|answer later| Gone[leaves the queue, page reads again]
+  Api -->|refused later| Strip[kept in the strip with its reason]
+  Api -->|no answer| Box
+```
+
+| Part | Job |
+|---|---|
+| `js/outbox.js` | The queue. `KINDS` lists the seven changes it takes: sign up, intent and guests, add, edit and delete a song, ask for and answer a duet. Everything else calls `api()` directly |
+| `js/ui/outbox-strip.js` | The strip under the header (how many wait, what was refused), the "En attente d'envoi" chip, the question before signing out |
+
+- **`submit()`** resolves `{ sent: true, data }`, or `{ sent: false }` after 4 seconds or an outage. A refusal within
+  that time is thrown as `api()` throws it, so an awake server changes nothing for the page.
+- **When it is sent:** when a page opens, when the connection returns, when the tab becomes visible, and every 60
+  seconds while something waits. Never with no page open: iPhone and Firefox cannot, so the texts do not promise it.
+- **Sent once:** one tab sends at a time (`navigator.locks`). When an answer was lost and the resend gets a 404 or
+  409, the queue reads the current state to tell "it worked the first time" from a refusal.
+- **A newer sign-up change replaces the older one** for the same event, unless the older one may have arrived.
+- **A change belongs to one account**, known by the id in its token, read as the page loads. When someone else signs in
+  or the person signs out in another tab, the page queues and sends nothing more, and reloads at its next change.
+- **Full storage:** the change is sent directly, or refused when an older one still waits, so the order holds.
+- **No answer keeps a change first in line.** Any other error, a 500 included, is a refusal: it goes to the strip and
+  the next change is sent.
+- **Nothing waiting is shown as decided.** The server places people with the time the request arrives, so a waiting
+  sign-up has no placement.
+- `watchOutbox({ redraw, reload })` tells a page when to draw the waiting changes, and when to read the server again.
+
 ## Testing
 
 | Check | Command | What it covers |
 |---|---|---|
 | Unit tests | `npm test` (in `frontend/`) | `api.js`: Bearer, renewal, sign-out, error mapping, outage kinds, retries, timeout, the no-sign-out rule, no `fetch` in pages. `unavailable.test.mjs`: the `next` check and the screen for each error. `i18n.js`, `ui/format.js` (dates, countdown), `session.js`, `password.js` (the five password rules), and that every page's stylesheets and scripts exist |
 | Saved data | `npm test` (`data-cache.test.mjs`, `saved-view.test.mjs`) | What is kept and never kept, expiry, every case that erases it, saved then live |
+| Outbox | `npm test` (`outbox.test.mjs`) | What can be queued, when it is sent, order, two tabs, lost answers, replacement, accounts |
 | Keys | `npm run i18n` (in `frontend/`) | Keys used in code and pages exist in both locales |
-| Browser | `npm run e2e` (in `frontend/`) | `verify.html` and the admin validation UI, and `unavailable.html` (the four screens, focus, 320px layout, the return to `next`, the redirects from a real page), and the saved data while the server sleeps (`offline.e2e.mjs`, #92), in headless Chrome, against a mock API. See below |
+| Browser | `npm run e2e` (in `frontend/`) | `verify.html` and the admin validation UI, and `unavailable.html` (the four screens, focus, 320px layout, the return to `next`, the redirects from a real page), and the saved data and waiting changes while the server sleeps (`offline.e2e.mjs`, #92 and #93), in headless Chrome, against a mock API. See below |
 | Tokens | `npm test` (`scripts/tokens.test.mjs`) | The v2 colour table, contrast of every pair, spacing, radius, elevation, motion, no hex in components |
 | Gate | `make check` | Repository lint and tests (the frontend is not part of the Python tests) |
 

@@ -3,10 +3,12 @@
 import { t, currentLang, initLang, setLang } from '../i18n.js';
 import { api, isRefreshing, refreshSettled, wakeServer } from '../api.js';
 import { eraseExpired, readSaved } from '../data-cache.js';
-import { isSignedIn, signOut } from '../session.js';
+import { eraseOldChanges, ownerIsHere, startOutbox } from '../outbox.js';
+import { isSignedIn } from '../session.js';
 import { icon, applyIcons } from '../icons.js';
 import { pageUrl, el, span, toolButton } from './dom.js';
 import { initTheme, themeButton } from './theme.js';
+import { leaveAccount, mountStrip } from './outbox-strip.js';
 import { currentPage, isOutage, unavailableReason, unavailableUrl, watchSlowRequests } from './feedback.js';
 
 // The profile call. Returns null after a redirect: to the unavailable page when the API cannot answer,
@@ -64,6 +66,7 @@ async function followLink(event) {
 export async function boot() {
   initTheme();
   eraseExpired();
+  eraseOldChanges();
   watchSlowRequests();
   await initLang();
   if (!isSignedIn()) {
@@ -72,11 +75,13 @@ export async function boot() {
   }
   const saved = savedProfile();
   const me = saved ?? (await loadMe());
-  if (!me || sentToVerify(me)) return null;
+  if (!me || !ownerIsHere() || sentToVerify(me)) return null;
   const site = document.querySelector('.site');
   site.prepend(buildHeader(me));
   site.append(buildFooter());
   applyIcons();
+  mountStrip();
+  startOutbox();
   document.addEventListener('click', followLink);
   if (saved) checkLiveProfile(saved);
   return me;
@@ -87,6 +92,7 @@ export async function boot() {
 export async function bootVerify() {
   initTheme();
   eraseExpired();
+  eraseOldChanges();
   watchSlowRequests();
   await initLang();
   if (!isSignedIn()) {
@@ -109,6 +115,7 @@ export async function bootVerify() {
 export async function bootPublic({ wake = true } = {}) {
   initTheme();
   eraseExpired();
+  eraseOldChanges();
   watchSlowRequests();
   if (wake) wakeServer().catch(() => {}); // the form reports the outage when it is sent
   await initLang();
@@ -172,7 +179,7 @@ function accountMenu(me) {
   const signOutItem = el('button', 'account__item', icon('logout'), span(t('account.signOut')));
   signOutItem.type = 'button';
   signOutItem.setAttribute('role', 'menuitem');
-  signOutItem.addEventListener('click', signOut);
+  signOutItem.addEventListener('click', leaveAccount);
   const menu = el(
     'div',
     'account__menu',
@@ -204,7 +211,7 @@ function buildHeader(me) {
 
   const signOutRow = el('button', 'pill pill--danger', icon('logout'), span(t('account.signOut')));
   signOutRow.type = 'button';
-  signOutRow.addEventListener('click', signOut);
+  signOutRow.addEventListener('click', leaveAccount);
   const drawer = el(
     'nav',
     'drawer',

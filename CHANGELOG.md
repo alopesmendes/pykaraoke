@@ -10,6 +10,7 @@ Entries are written for someone **using** the site, not for someone reading the 
 ## [Unreleased]
 
 ### Added
+- You can sign up, change your guests, and add or change songs while the server is asleep (#93). The change shows "En attente d'envoi" and is sent when the server answers, as long as a page of the site is open. If it is refused, a strip under the header says why. Signing out with unsent changes asks first.
 - Events, event, history and playlist pages show what you last saw at once, with its date, when the server is asleep (#92). They update by themselves when it answers. This copy is used for up to 7 days, and signing out erases it.
 - The site answers quickly from 08:00 to 01:00 (Paris time) (#91): an outside job keeps it awake, so the first visitor no longer waits up to a minute. At night it still sleeps. The same job sends the admin an email when the site stops answering.
 - Admin (#82): change how many seats an event has, from its participants page, without deleting it and losing its sign-ups. Lowering never moves anyone, and is refused if it would drop below the seats already taken. Raising gives the new seats to the waiting list by sign-up priority, once the sign-up deadline has passed. Before the deadline, a change to the capacity also changes each singer's playlist time share, since the share is the event length divided by the capacity.

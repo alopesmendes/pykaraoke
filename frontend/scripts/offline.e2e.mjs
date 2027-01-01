@@ -1,4 +1,5 @@
-// Browser run of the saved data and the wake-up check (#92), in headless Chrome, against a mock API that sleeps.
+// Browser run of the saved data and the wake-up check (#92), and of the changes made meanwhile (#93), in headless
+// Chrome, against a mock API that sleeps.
 //
 //   npm run e2e                    (from frontend/)
 //   CHROME_PATH=/path/to/chrome npm run e2e
@@ -57,10 +58,14 @@ const server = createServer(async (req, res) => {
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const ORIGIN = `http://localhost:${server.address().port}`;
 
+// Access tokens as the API makes them: the account's permanent id is their `sub`.
+const accessToken = (n) => `h.${Buffer.from(JSON.stringify({ sub: 'marie-id', n })).toString('base64url')}.s`;
+const FIRST_TOKEN = accessToken(1);
+
 // ---------- the mock: a server that is awake, asleep or down ----------
 const EVENT = 'e1';
 const iso = (days) => new Date(Date.now() + days * 86_400_000).toISOString();
-const state = { server: 'awake', held: [], log: [], early: [], refuse: null, renew: null, data: null };
+const state = { server: 'awake', held: [], log: [], early: [], refuse: null, renew: null, data: null, answers: {} };
 const freshData = () => ({
   me: { pseudo: 'marie', fullname: 'Marie Curie', is_staff: false, is_verified: true, role: 'participant' },
   event: { id: EVENT, title: 'Soirée Jazz', place: 'Chez Marie', starts_at: iso(9), signup_deadline: iso(5), duration_minutes: 180, capacity: 12, seats_taken: 4 },
@@ -76,9 +81,9 @@ function route(path) {
     '/health/': { status: 'ok' },
     '/api/me/': me,
     '/api/events/': [event],
-    '/api/me/participations/': [{ ...event, ...participation }],
+    '/api/me/participations/': participation ? [{ ...event, ...participation }] : [],
     [`/api/events/${EVENT}/`]: event,
-    [`/api/events/${EVENT}/participation/`]: participation,
+    ...(participation && { [`/api/events/${EVENT}/participation/`]: participation }),
     [`/api/events/${EVENT}/playlist/`]: { count: songs.length, page: 1, page_size: 20, results: songs },
     [`/api/events/${EVENT}/playlist/budget/`]: budget,
     [`/api/events/${EVENT}/playlist/duet-requests/`]: [],
@@ -137,6 +142,18 @@ try {
     return r.result.value;
   };
 
+  // A change: applied to the data, unless the test set another answer for it in state.answers.
+  const write = (method, path, body) => {
+    const line = `${method} ${path}`;
+    state.log[state.log.length - 1] = `${line} ${JSON.stringify(body)}`;
+    if (state.answers[line]) return state.answers[line];
+    if (path.endsWith('/participation/')) {
+      state.data.participation = { intent: 'going', placement: 'waiting', invites: 0, ...state.data.participation, ...body };
+      return [method === 'POST' ? 201 : 200, state.data.participation];
+    }
+    if (method === 'DELETE') state.data.songs = state.data.songs.filter((song) => !path.includes(`/${song.id}/`));
+    return [method === 'DELETE' ? 200 : 201, {}];
+  };
   const fulfil = (requestId, code, body) => cdp('Fetch.fulfillRequest', {
     requestId,
     responseCode: code,
@@ -158,7 +175,7 @@ try {
     if (request.method !== 'OPTIONS') state.log.push(`${request.method} ${path}`);
     if (state.renew && path === '/api/token/refresh/' && request.method === 'POST') {
       state.renew.push(requestId); // the renewal stays on its way until the test answers it
-    } else if (state.renew && path.startsWith('/api/') && request.headers.Authorization === 'Bearer a') {
+    } else if (state.renew && path.startsWith('/api/') && request.headers.Authorization === `Bearer ${FIRST_TOKEN}`) {
       fulfil(requestId, 401, {});
     } else if (state.server === 'down') {
       cdp('Fetch.failRequest', { requestId, errorReason: 'ConnectionRefused' }).catch(() => {});
@@ -167,6 +184,9 @@ try {
     } else if (state.server === 'asleep') {
       state.early.push(path);
       fulfil(requestId, 429, null);
+    } else if (!['GET', 'OPTIONS'].includes(request.method)) {
+      const [code, body] = write(request.method, path, request.postData ? JSON.parse(request.postData) : null);
+      fulfil(requestId, code, body);
     } else {
       fulfil(requestId, request.method === 'OPTIONS' ? 200 : route(path)[0], route(path)[1]);
     }
@@ -207,7 +227,7 @@ try {
     state.server = 'awake';
     for (const id of state.held.splice(0)) fulfil(id, 200, { status: 'ok' });
   };
-  const signIn = () => evaluate(`localStorage.setItem('pykaraoke.tokens', JSON.stringify({ access: 'a', refresh: 'r' }))`);
+  const signIn = () => evaluate(`localStorage.setItem('pykaraoke.tokens', JSON.stringify({ access: '${FIRST_TOKEN}', refresh: 'r' }))`);
 
   // 1. A visitor: the entry page and the sign-in page wake the server at once.
   await go('404.html');
@@ -333,12 +353,145 @@ try {
   await click('.event-card');
   await sleep(400);
   check('click during a renewal: the page waits', (await evaluate('location.pathname')) === '/events.html');
-  fulfil(state.renew[0], 200, { access: 'b', refresh: 'r2' });
+  fulfil(state.renew[0], 200, { access: accessToken(2), refresh: 'r2' });
   check('click during a renewal: then opens the event', await until(async () => (await evaluate('location.pathname')) === '/event.html'));
   check('click during a renewal: the new tokens are kept', (await evaluate(`localStorage.getItem('pykaraoke.tokens')`)).includes('r2'));
   state.renew = null;
 
-  // 9. Admin pages wait for the live profile, whatever is saved.
+  // 9. An awake server: a sign-up looks as it always did.
+  const changes = () => state.log.filter((line) => !/^(GET|POST \/api\/token)/.test(line));
+  const SIGN_UP = `/api/events/${EVENT}/participation/`;
+  const WAITING = "En attente d'envoi";
+  const visible = (selector) => evaluate(`(() => { const n = document.querySelector('${selector}'); return !!n && n.getClientRects().length > 0; })()`);
+  state.data = freshData();
+  state.data.participation = null;
+  await go(`event.html?id=${EVENT}`);
+  await until(() => visible('#signup'));
+  state.log = [];
+  await click('#signup');
+  check('awake server: the sign-up shows its placement', await shows('#placement', 'En attente') && (await text('#placement')) !== WAITING, await text('#placement'));
+  await sleep(300);
+  check('awake server: no strip, one request', !(await visible('.outbox-strip')) && changes().length === 1, changes().join(' | '));
+
+  // 10. A sign-up while the server sleeps: kept, changed, reloaded, then sent once.
+  state.data = freshData();
+  state.data.participation = null;
+  await go('events.html');
+  await shows('#list', 'Soirée Jazz');
+  await go(`event.html?id=${EVENT}`);
+  await until(() => visible('#signup'));
+  await sleep(300);
+  await fallAsleep();
+  await go(`event.html?id=${EVENT}`);
+  check('asleep: a person who is not signed up gets the sign-up button', await until(() => visible('#signup'), 3000));
+  await click('#signup');
+  await sleep(1500);
+  check('asleep: nothing is shown as waiting before 4 seconds', !(await visible('.outbox-strip')));
+  check('asleep: then the sign-up waits to be sent', await shows('#placement', WAITING, 5000), await text('#placement'));
+  check('asleep: the strip counts it', await shows('.outbox-strip', '1 changement en attente'), await text('.outbox-strip'));
+  check('asleep: it is never shown as accepted or placed', (await text('#participation-section .panel__head')).endsWith(WAITING) && !(await visible('#playlist-link')));
+  await click('#guest-plus');
+  await click('#save');
+  await sleep(4300);
+  check('asleep: the page stays usable, and it is still one change', await shows('.outbox-strip', '1 changement') && (await text('#guest-count')) === '1', await text('.outbox-strip'));
+  check('asleep: the list does not show a placement either', await (async () => {
+    await go('events.html');
+    return (await shows('#list', 'Non inscrit', 3000)) && (await shows('.outbox-strip', '1 changement', 3000));
+  })(), await text('#list'));
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 320, height: 844, deviceScaleFactor: 1, mobile: true });
+  check('strip: no sideways scroll at 320px', await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'));
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  await go(`event.html?id=${EVENT}`);
+  check('reload: the change is still there', await shows('#placement', WAITING, 3000) && (await text('#guest-count')) === '1');
+  check('asleep: no change was sent to a sleeping server', state.early.length === 0 && changes().length === 0, changes().join(' | '));
+  wakeUp();
+  check('server back: the strip goes', await until(async () => !(await visible('.outbox-strip'))));
+  check('server back: the placement is the one of the server', await until(async () => (await text('#placement')) === 'En attente'), await text('#placement'));
+  await sleep(500);
+  check('server back: exactly one sign-up arrived', changes().length === 1 && changes()[0] === `POST ${SIGN_UP} {"invites":1}`, changes().join(' | '));
+
+  // 11. Songs: what waits is on the list, and a late refusal stays with its reason.
+  state.data = freshData();
+  await cdp('Network.setBlockedURLs', { urls: ['*://www.youtube.com/*'] });
+  await go(`playlist.html?id=${EVENT}`);
+  await shows('#songs', 'Take Five');
+  await sleep(300);
+  await fallAsleep();
+  await go(`playlist.html?id=${EVENT}`);
+  await shows('#songs', 'Take Five', 3000);
+  await evaluate(`document.getElementById('add-open').click();
+    document.getElementById('url').value = 'https://youtu.be/abc';
+    document.getElementById('title').value = 'Blue in Green';
+    document.getElementById('add-form').requestSubmit()`);
+  await evaluate(`document.querySelector('.song-row__actions .button--danger-text').click(); document.querySelector('#delete-dialog [value=confirm]').click()`);
+  check('song added: on the list, waiting', await until(async () => (await text('#songs .song-row:last-child')) === `Blue in Green${WAITING}`, 6000), await text('#songs'));
+  check('song deleted: marked as waiting, with no more actions', await until(async () => (await text('#songs .song-row')).includes(WAITING) && !(await has('.song-row__actions button')), 6000), await text('#songs'));
+  check('two changes: the strip counts them', await shows('.outbox-strip', '2 changements'), await text('.outbox-strip'));
+  state.answers[`POST /api/events/${EVENT}/playlist/`] = [403, { detail: 'no' }];
+  wakeUp();
+  check('late refusal: kept in the strip with its reason', await shows('.outbox-strip', 'Ajout de « Blue in Green » : refusé. Seuls les participants acceptés'), await text('.outbox-strip'));
+  check('the change after it is still sent, in order', await until(async () => changes().length === 2) && changes()[0].startsWith('POST') && changes()[1].startsWith('DELETE'), changes().join(' | '));
+  check('the list is the one of the server', await until(async () => !(await has('#songs .song-row'))), await text('#songs'));
+  await go('events.html');
+  check('another page still shows the refusal', await shows('.outbox-strip', 'Blue in Green'));
+  await click('.outbox-strip li button');
+  check('dismissed: the strip goes', !(await visible('.outbox-strip')) && (await evaluate(`localStorage.getItem('pykaraoke.outbox')`)) === null);
+  state.answers = {};
+  await cdp('Network.setBlockedURLs', { urls: [] });
+
+  // 12. Signing out with a change that is not sent.
+  state.data = freshData();
+  await go(`event.html?id=${EVENT}`);
+  await shows('#event-title', 'Soirée Jazz');
+  await sleep(300);
+  await fallAsleep();
+  await go(`event.html?id=${EVENT}`);
+  await until(() => visible('#save'), 3000);
+  await click('#guest-plus');
+  await click('#save');
+  await shows('.outbox-strip', '1 changement', 6000);
+  await click('.account__item');
+  const LAST_DIALOG = 'body > dialog[open]';
+  check('sign-out: asks first', await shows(LAST_DIALOG, 'il sera perdu'), await text(LAST_DIALOG));
+  await click(`${LAST_DIALOG} [value=stay]`);
+  await sleep(200);
+  check('sign-out: staying keeps the session and the change', (await evaluate('location.pathname')) === '/event.html' && (await visible('.outbox-strip')) && !(await has(LAST_DIALOG)));
+  await click('.account__item');
+  await shows(LAST_DIALOG, 'il sera perdu');
+  await click(`${LAST_DIALOG} [value=confirm]`);
+  check('sign-out: confirming signs out', await until(async () => (await evaluate('location.pathname')) === '/sign-in.html'));
+  check('sign-out: the change is erased', (await evaluate(`localStorage.getItem('pykaraoke.outbox')`)) === null);
+  wakeUp();
+  await sleep(500);
+  check('sign-out: nothing was sent', changes().length === 0, changes().join(' | '));
+  await signIn();
+
+  // 13. Another account signs in while a page of the first one is open with a change that waits.
+  state.data = freshData();
+  await go(`event.html?id=${EVENT}`);
+  await shows('#event-title', 'Soirée Jazz');
+  await sleep(300);
+  await fallAsleep();
+  await go(`event.html?id=${EVENT}`);
+  await until(() => visible('#save'), 3000);
+  await click('#guest-plus');
+  await click('#save');
+  await shows('.outbox-strip', '1 changement', 6000);
+  const bob = `h.${Buffer.from(JSON.stringify({ sub: 'bob-id' })).toString('base64url')}.s`;
+  await evaluate(`localStorage.setItem('pykaraoke.session', 'bob'); localStorage.setItem('pykaraoke.tokens', JSON.stringify({ access: '${bob}', refresh: 'rb' }));
+    Object.keys(localStorage).filter((k) => k.startsWith('pykaraoke.saved:')).forEach((k) => localStorage.removeItem(k)); window.previousPage = true`);
+  state.data.me.pseudo = 'bob';
+  wakeUp();
+  check('other account: the page opens again for that account', await until(() => evaluate('!window.previousPage')) && (await shows('.site-header', '@bob')));
+  await sleep(500);
+  check('other account: it does not see or send the change', changes().length === 0 && !(await visible('.outbox-strip')), changes().join(' | '));
+  state.data = freshData();
+  await evaluate(`localStorage.setItem('pykaraoke.session', 'marie'); localStorage.removeItem('pykaraoke.saved:/api/me/')`);
+  await signIn();
+  await go('events.html');
+  check('first account back: its change is sent, once', await until(async () => changes().length === 1), changes().join(' | '));
+
+  // 14. Admin pages wait for the live profile, whatever is saved.
   state.data = freshData();
   state.data.me = { ...state.data.me, is_staff: true, role: 'admin' };
   await go('events.html');
@@ -350,7 +503,7 @@ try {
   wakeUp();
   check('admin page: opens with the live profile', await shows('.site-header', '@marie'));
 
-  // 10. What is kept in the browser, and when it goes.
+  // 15. What is kept in the browser, and when it goes.
   const savedKeys = () => evaluate(`Object.keys(localStorage).filter((k) => k.startsWith('pykaraoke.saved:')).join(' ')`);
   check('no admin route is saved', !(await savedKeys()).includes('admin'), await savedKeys());
   check('no full name is saved', !(await evaluate(`JSON.stringify(localStorage).includes('Curie')`)));
@@ -367,7 +520,7 @@ try {
   await until(async () => (await evaluate('location.pathname')) === '/sign-in.html');
   check('signing out erases the saved data', (await savedKeys()) === '', await savedKeys());
 
-  // 11. Japanese.
+  // 16. Japanese.
   await evaluate(`localStorage.setItem('pykaraoke.lang', 'ja')`);
   await signIn();
   await go('events.html');

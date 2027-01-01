@@ -80,7 +80,10 @@
           </section>
 
           <section id="signup-section" class="panel panel--raised" aria-labelledby="signup-title" hidden>
-            <h2 id="signup-title" class="panel__title" data-i18n="event.signupTitle">S'inscrire à la soirée</h2>
+            <div class="panel__head">
+              <h2 id="signup-title" class="panel__title" data-i18n="event.signupTitle">S'inscrire à la soirée</h2>
+              <span id="signup-state"></span>
+            </div>
             <p class="muted" data-i18n="event.deadlineExplain">Avant la date limite, votre inscription est mise en attente. Après la clôture, elle est acceptée automatiquement s'il reste des places.</p>
             <div class="panel__foot">
               <button type="button" id="signup" class="button button--filled" data-i18n="event.signup">S'inscrire</button>
