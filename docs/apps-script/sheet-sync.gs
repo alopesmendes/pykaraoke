@@ -67,8 +67,14 @@ function envoyerDate_(nomOnglet) {
   const props = PropertiesService.getScriptProperties();
   const iso = dateIsoDepuisNom_(nomOnglet);
 
-  // Date illisible ou déjà passée : on ne l'envoie jamais, on la retire de l'attente.
-  if (!iso || iso < aujourdhuiIso_()) {
+  // Date illisible : on le signale (sans cela, rien ne part et personne ne le voit).
+  if (!iso) {
+    console.error("⚠️ Date non reconnue, rien envoyé (attendu AAAA-MM-JJ ou JJ/MM/AAAA) : " + nomOnglet);
+    retirerEnAttente_(props, nomOnglet);
+    return;
+  }
+  // Date déjà passée : on ne l'envoie jamais, on la retire de l'attente.
+  if (iso < aujourdhuiIso_()) {
     retirerEnAttente_(props, nomOnglet);
     return;
   }
@@ -175,11 +181,10 @@ function retirerEnAttente_(props, nomOnglet) {
 //     Et à la fin de la fonction, après reconstruireVueEnsemble_(...) :
 //        synchroniserVersSite_(nomOnglet);
 //
-//  2) trierReponsesParDate : dans la boucle allDates.forEach, après chaque
-//     écriture (appendRow, setValues, ou passage à "Annulé"), et après
-//     redessinerOngletSession_(...) :
-//        synchroniserVersSite_(dateTabName);
-//     Un onglet dont la ligne n'a pas bougé n'a pas besoin d'envoi.
+//  2) trierReponsesParDate : dans la boucle allDates.forEach, après
+//     redessinerOngletSession_(...), seulement si la réponse a touché cet
+//     onglet (écriture, ou passage à "Annulé") :
+//        if (aChoisiCetteDate || rowIndex0 !== -1) synchroniserVersSite_(dateTabName);
 //
 //  3) revaliderEtRecalculerManuellement : après redessinerOngletSession_,
 //     si des personnes ont été promues :
