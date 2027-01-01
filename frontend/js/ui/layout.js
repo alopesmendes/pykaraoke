@@ -1,15 +1,13 @@
 // What every page starts with: boot, the site header, its tools and the footer.
 
 import { t, currentLang, initLang, setLang } from '../i18n.js';
-import { api, ApiError } from '../api.js';
+import { api, isRefreshing, refreshSettled, wakeServer } from '../api.js';
+import { eraseExpired, readSaved } from '../data-cache.js';
 import { isSignedIn, signOut } from '../session.js';
 import { icon, applyIcons } from '../icons.js';
 import { pageUrl, el, span, toolButton } from './dom.js';
 import { initTheme, themeButton } from './theme.js';
-import { currentPage, unavailableReason, unavailableUrl, watchSlowRequests } from './feedback.js';
-
-// Kinds that mean the API could not answer: the person goes to the unavailable page, not to a blank screen.
-const OUTAGE_KINDS = ['network', 'unavailable', 'server'];
+import { currentPage, isOutage, unavailableReason, unavailableUrl, watchSlowRequests } from './feedback.js';
 
 // The profile call. Returns null after a redirect: to the unavailable page when the API cannot answer,
 // and to sign-in when the session has ended (api() does that itself).
@@ -17,33 +15,70 @@ async function loadMe() {
   try {
     return await api('/api/me/');
   } catch (err) {
-    if (!(err instanceof ApiError) || !OUTAGE_KINDS.includes(err.kind)) throw err;
+    if (!isOutage(err)) throw err;
     location.replace(unavailableUrl(unavailableReason(err), currentPage()));
     return null;
   }
+}
+
+// The profile saved at the last visit, or null. Admin pages always ask the server who is there.
+function savedProfile() {
+  if (location.pathname.includes('/admin/')) return null;
+  const me = readSaved('/api/me/')?.data;
+  return me?.is_verified ? me : null;
+}
+
+// True when the API refuses every other route until the account is verified: the person goes and verifies it.
+function sentToVerify(me) {
+  if (me.is_verified !== false) return false;
+  location.replace(pageUrl('verify.html'));
+  return true;
+}
+
+// The page opened with the saved profile. A failure changes nothing here: the page's own load reports it, and
+// api() itself handles a session that ended.
+async function checkLiveProfile(saved) {
+  try {
+    const me = await api('/api/me/');
+    if (sentToVerify(me)) return;
+    if (me.pseudo === saved.pseudo && me.is_staff === saved.is_staff) return;
+    document.querySelector('.site-header').replaceWith(buildHeader(me));
+  } catch {
+    // Nothing to do, see above.
+  }
+}
+
+// Saved data can be clicked while the session is being renewed. Leaving then would lose the new tokens, so a link
+// waits for them. A new tab leaves this page open, and needs no wait.
+async function followLink(event) {
+  const link = event.target.closest?.('a[href]');
+  const sameTab = event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
+  if (!link || link.target === '_blank' || !sameTab || event.defaultPrevented || !isRefreshing()) return;
+  event.preventDefault();
+  await refreshSettled();
+  if (isSignedIn()) location.assign(link.href); // otherwise api() is already on its way to sign-in
 }
 
 // Signed-in pages: language, sign-in check, profile, then the site header and footer.
 // Returns the profile, or null after a redirect.
 export async function boot() {
   initTheme();
+  eraseExpired();
   watchSlowRequests();
   await initLang();
   if (!isSignedIn()) {
     location.replace(pageUrl('sign-in.html'));
     return null;
   }
-  const me = await loadMe();
-  if (!me) return null;
-  // The API refuses every other route until the account is verified, so go and verify it.
-  if (me.is_verified === false) {
-    location.replace(pageUrl('verify.html'));
-    return null;
-  }
+  const saved = savedProfile();
+  const me = saved ?? (await loadMe());
+  if (!me || sentToVerify(me)) return null;
   const site = document.querySelector('.site');
   site.prepend(buildHeader(me));
   site.append(buildFooter());
   applyIcons();
+  document.addEventListener('click', followLink);
+  if (saved) checkLiveProfile(saved);
   return me;
 }
 
@@ -51,6 +86,7 @@ export async function boot() {
 // The header is static markup, as on the public pages. Returns the profile, or null after a redirect.
 export async function bootVerify() {
   initTheme();
+  eraseExpired();
   watchSlowRequests();
   await initLang();
   if (!isSignedIn()) {
@@ -69,9 +105,12 @@ export async function bootVerify() {
 }
 
 // Public pages (sign-in, sign-up): the header is static markup; only the tools are added.
-export async function bootPublic() {
+// The server starts waking now, while the person types. The unavailable page runs its own checks instead.
+export async function bootPublic({ wake = true } = {}) {
   initTheme();
+  eraseExpired();
   watchSlowRequests();
+  if (wake) wakeServer().catch(() => {}); // the form reports the outage when it is sent
   await initLang();
   document.querySelector('.page-tools')?.append(...headerTools());
   applyIcons();
@@ -84,6 +123,7 @@ function langButton() {
   button.classList.add('tool--label');
   button.addEventListener('click', async () => {
     await setLang(next);
+    await refreshSettled();
     location.reload();
   });
   return button;

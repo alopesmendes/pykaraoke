@@ -12,7 +12,7 @@ const asked = queryParam('reason');
 const reason = REASONS.includes(asked) ? asked : 'error';
 const next = safeNext(queryParam('next')) ?? 'events.html';
 
-await bootPublic();
+await bootPublic({ wake: false });
 
 for (const section of document.querySelectorAll('[data-reason]')) {
   section.hidden = section.dataset.reason !== reason;

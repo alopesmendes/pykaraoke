@@ -1,6 +1,6 @@
 // Sign-up. The checklist uses the same rules as the API (js/password.js); the server has the final say.
 import { api } from '../api.js';
-import { setTokens } from '../session.js';
+import { startSession } from '../session.js';
 import { bootPublic } from '../ui/layout.js';
 import { showMessage, errorMessage } from '../ui/feedback.js';
 import { pageUrl } from '../ui/dom.js';
@@ -42,7 +42,7 @@ form.addEventListener('submit', async (event) => {
       body: { fullname: data.get('fullname'), pseudo: data.get('pseudo'), password: data.get('password') },
       auth: false,
     });
-    setTokens({ access: res.access_token, refresh: res.refresh_token });
+    startSession({ access: res.access_token, refresh: res.refresh_token });
     // A new account is not verified: the code comes first.
     location.replace(pageUrl('verify.html'));
   } catch (err) {

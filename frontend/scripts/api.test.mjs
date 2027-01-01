@@ -8,8 +8,13 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
-const { api, ApiError, setSignInRedirect, setTimings, setSlowRequestListener } = await import('../js/api.js');
-const { setTokens, getTokens } = await import('../js/session.js');
+const { api, ApiError, setSignInRedirect, setTimings, setSlowRequestListener, wakeServer, refreshSettled, setSessionChangeListener } = await import('../js/api.js');
+const { setTokens, getTokens, startSession, clearSession } = await import('../js/session.js');
+
+// The API answered `ago` milliseconds ago, so a recent one means no wake-up check.
+const serverAnswered = (ago = 0) => localStorage.setItem('pykaraoke.lastAnswer', String(Date.now() - ago));
+const TEN_MINUTES = 600_000;
+const paths = () => calls.map((c) => new URL(c.url).pathname);
 
 let calls;
 let responses;
@@ -25,13 +30,16 @@ beforeEach(() => {
     getItem: (k) => (store.has(k) ? store.get(k) : null),
     setItem: (k, v) => store.set(k, String(v)),
     removeItem: (k) => store.delete(k),
+    key: (i) => [...store.keys()][i] ?? null,
+    get length() { return store.size; },
   };
   calls = [];
   responses = [];
   redirects = [];
   setSignInRedirect((reason) => redirects.push(reason));
   // Fast timings: no waiting between retries, the slow notice and the timeout never fire by accident.
-  setTimings({ timeoutMs: 60_000, slowMs: 60_000, retryDelaysMs: [0, 0] });
+  setTimings({ timeoutMs: 60_000, slowMs: 60_000, retryDelaysMs: [0, 0], wakePollMs: [0], wakePollEveryMs: 0, wakeGiveUpMs: 60_000 });
+  serverAnswered();
   setSlowRequestListener(() => {});
   globalThis.fetch = async (url, init = {}) => {
     calls.push({ url: String(url), init });
@@ -150,9 +158,11 @@ test('a 400 with field errors keeps the body', async () => {
 
 test('502, 503 and 504 become kind "unavailable"; 500 stays "server"', async () => {
   for (const status of [502, 503, 504]) {
+    serverAnswered();
     responses.push(reply(status, {}));
     await assert.rejects(api('/sign-in/', { method: 'POST', body: {}, auth: false }), (err) => err.kind === 'unavailable');
   }
+  serverAnswered();
   responses.push(reply(500, {}));
   await assert.rejects(api('/sign-in/', { method: 'POST', body: {}, auth: false }), (err) => err.kind === 'server');
 });
@@ -225,6 +235,278 @@ test('a slow request tells the listener to show the waking notice, and hides it 
 test('204 returns null', async () => {
   responses.push(reply(204, null));
   assert.equal(await api('/api/admin/events/1/', { method: 'DELETE' }), null);
+});
+
+// ---- A session that changes while the refresh is on its way ----
+
+// The refresh answers only when the test says so. A request with the old access token gets a 401.
+function holdRefresh() {
+  let answer;
+  const held = new Promise((resolve) => { answer = resolve; });
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url: String(url), init });
+    if (String(url).endsWith('/api/token/refresh/')) return held;
+    return init.headers.Authorization === 'Bearer old-access' ? reply(401, {}) : reply(200, { pseudo: 'ana' });
+  };
+  return answer;
+}
+const tick = () => new Promise((r) => setTimeout(r, 5));
+const NEW_PAIR = { access: 'new-access', refresh: 'new-refresh' };
+
+test('a sign-out during the refresh stays signed out', async () => {
+  const answer = holdRefresh();
+  const call = api('/api/me/');
+  await tick();
+  clearSession();
+  answer(reply(200, NEW_PAIR));
+  await assert.rejects(call, (err) => err.kind === 'unauthorized');
+  assert.equal(getTokens(), null);
+});
+
+for (const [name, result] of [['accepted', reply(200, NEW_PAIR)], ['refused', reply(401, {})]]) {
+  test(`another account that signs in during a refresh keeps its session (${name})`, async () => {
+    const answer = holdRefresh();
+    const call = api('/api/me/');
+    await tick();
+    startSession({ access: 'bob-access', refresh: 'bob-refresh' });
+    answer(result);
+    await assert.rejects(call, (err) => err.kind === 'unauthorized');
+    assert.deepEqual(getTokens(), { access: 'bob-access', refresh: 'bob-refresh' });
+    assert.equal(calls.length, 2); // nothing is sent again as the other account
+  });
+}
+
+test('a refresh refused because another tab already renewed uses the new tokens', async () => {
+  const answer = holdRefresh();
+  const call = api('/api/me/');
+  await tick();
+  setTokens(NEW_PAIR);
+  answer(reply(401, {}));
+  assert.deepEqual(await call, { pseudo: 'ana' });
+  assert.deepEqual(getTokens(), NEW_PAIR);
+  assert.deepEqual(redirects, []);
+});
+
+test('refreshSettled waits for a refresh on its way, and never rejects', async () => {
+  await refreshSettled();
+  const answer = holdRefresh();
+  const call = api('/api/me/').catch(() => {});
+  await tick();
+  let settled = false;
+  const wait = refreshSettled().then(() => { settled = true; });
+  await tick();
+  assert.equal(settled, false);
+  answer(reply(401, {}));
+  await wait;
+  await call;
+});
+
+test('an answer that stops halfway is a network error, not an endless wait', async () => {
+  setTimings({ timeoutMs: 20, retryDelaysMs: [] });
+  globalThis.fetch = async (url, { signal }) => ({
+    ok: true,
+    status: 200,
+    json: () => new Promise((_, reject) => signal.addEventListener('abort', () => reject(new DOMException('', 'AbortError')))),
+  });
+  await assert.rejects(api('/api/me/'), (err) => err.kind === 'network');
+});
+
+test('a change asked by one account is never sent again as another', async () => {
+  let changed = 0;
+  setSessionChangeListener(() => { changed += 1; });
+  let answer;
+  globalThis.fetch = (url, init) => {
+    calls.push({ url: String(url), init });
+    return new Promise((resolve) => { answer = resolve; });
+  };
+  const call = api('/api/events/e1/participation/', { method: 'POST', body: {} });
+  await tick();
+  startSession({ access: 'bob-access', refresh: 'bob-refresh' });
+  answer(reply(401, {}));
+  await assert.rejects(call, (err) => err.kind === 'unauthorized');
+  assert.equal(calls.length, 1);
+  assert.equal(getTokens().access, 'bob-access');
+  assert.equal(changed, 1); // the page is told, so it does not stay open on the first account's data
+});
+
+test('a change that waits for the server is not sent when another account signs in meanwhile', async () => {
+  setSessionChangeListener(() => {});
+  localStorage.removeItem('pykaraoke.lastAnswer');
+  let wake;
+  globalThis.fetch = (url, init) => {
+    calls.push({ url: String(url), init });
+    return new Promise((resolve) => { wake = resolve; });
+  };
+  const call = api('/api/events/e1/participation/', { method: 'POST', body: {} });
+  await tick();
+  startSession({ access: 'bob-access', refresh: 'bob-refresh' });
+  wake(reply(200, { status: 'ok' }));
+  await assert.rejects(call, (err) => err.kind === 'unauthorized');
+  assert.equal(calls.length, 1); // the health check only
+});
+
+test('a late refusal does not end the session of another account', async () => {
+  setSessionChangeListener(() => {});
+  globalThis.fetch = async (url) => {
+    calls.push({ url: String(url) });
+    if (String(url).endsWith('/api/token/refresh/')) return reply(200, NEW_PAIR);
+    if (calls.length > 2) startSession({ access: 'bob-access', refresh: 'bob-refresh' });
+    return reply(401, {});
+  };
+  await assert.rejects(api('/api/me/'), (err) => err.kind === 'unauthorized');
+  assert.equal(getTokens().access, 'bob-access');
+  assert.deepEqual(redirects, []);
+});
+
+// ---- The wake gate ----
+
+test('after 10 minutes without an answer, parallel calls wait for one health check', async () => {
+  serverAnswered(TEN_MINUTES);
+  let wake;
+  responses.push(new Promise((resolve) => { wake = resolve; }));
+  responses.push(reply(200, { n: 1 }), reply(200, { n: 2 }), reply(200, { n: 3 }));
+  const all = Promise.all([api('/api/me/'), api('/api/events/'), api('/api/me/participations/')]);
+  await new Promise((r) => setTimeout(r, 5));
+  assert.deepEqual(paths(), ['/health/']);
+  wake(reply(200, { status: 'ok' }));
+  await all;
+  assert.deepEqual(paths(), ['/health/', '/api/me/', '/api/events/', '/api/me/participations/']);
+  assert.equal(calls[0].init.headers.Authorization, undefined);
+});
+
+test('a first visit checks the server too, and a recent answer skips the check', async () => {
+  localStorage.removeItem('pykaraoke.lastAnswer');
+  responses.push(reply(200, { status: 'ok' }), reply(200, {}), reply(200, {}));
+  await api('/api/me/');
+  await api('/api/me/');
+  assert.deepEqual(paths(), ['/health/', '/api/me/', '/api/me/']);
+});
+
+test('a last answer in the future (the clock moved back) does not skip the check', async () => {
+  serverAnswered(-TEN_MINUTES);
+  responses.push(reply(200, { status: 'ok' }), reply(200, {}));
+  await api('/api/me/');
+  assert.equal(paths()[0], '/health/');
+});
+
+test('a write waits for the server and is sent once', async () => {
+  serverAnswered(TEN_MINUTES);
+  responses.push(new TypeError('Failed to fetch'), reply(503, {}), reply(200, { status: 'ok' }), reply(200, {}));
+  await api('/api/events/1/participation/', { method: 'PATCH', body: {} });
+  assert.deepEqual(paths(), ['/health/', '/health/', '/health/', '/api/events/1/participation/']);
+});
+
+test('the token refresh waits for the server too', async () => {
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url: String(url), init });
+    const path = new URL(url).pathname;
+    if (path === '/health/') return reply(200, { status: 'ok' });
+    if (path === '/api/token/refresh/') return reply(200, { access: 'new', refresh: 'r2' });
+    if (init.headers.Authorization === 'Bearer new') return reply(200, { pseudo: 'ana' });
+    // The 401 body arrives late: the last answer is old by the time the refresh is sent.
+    return { ...reply(401, {}), get status() { serverAnswered(TEN_MINUTES); return 401; } };
+  };
+  await api('/api/me/');
+  const refresh = paths().indexOf('/api/token/refresh/');
+  assert.equal(paths()[refresh - 1], '/health/');
+});
+
+test('a 429 with no code means the server is waking: the check goes on', async () => {
+  serverAnswered(TEN_MINUTES);
+  responses.push(reply(429, null), reply(200, { status: 'ok' }), reply(200, { pseudo: 'ana' }));
+  assert.deepEqual(await api('/api/me/'), { pseudo: 'ana' });
+  assert.deepEqual(paths(), ['/health/', '/health/', '/api/me/']);
+});
+
+test('a GET answered 429 with no code is retried, then is kind "unavailable"', async () => {
+  responses.push(reply(429, null), reply(200, { ok: 1 }));
+  assert.deepEqual(await api('/api/me/'), { ok: 1 });
+  responses.push(reply(429, null), reply(429, {}), reply(429, null));
+  await assert.rejects(api('/api/me/'), (err) => err.kind === 'unavailable' && err.status === 429);
+});
+
+test('a 429 with a code reaches the page unchanged, with no retry', async () => {
+  responses.push(reply(429, { detail: 'Too soon', code: 'too_many_codes' }));
+  await assert.rejects(api('/api/me/verification/'), (err) => {
+    assert.equal(err.status, 429);
+    assert.equal(err.code, 'too_many_codes');
+    assert.equal(err.kind, 'server');
+    return true;
+  });
+  assert.equal(calls.length, 1);
+});
+
+test('a health check that answers another error lets the request through', async () => {
+  serverAnswered(TEN_MINUTES);
+  responses.push(reply(500, {}), reply(200, { ok: 1 }));
+  assert.deepEqual(await api('/api/me/'), { ok: 1 });
+});
+
+test('the wait gives up, never sends the request, and is not retried', async () => {
+  serverAnswered(TEN_MINUTES);
+  setTimings({ wakeGiveUpMs: 40, wakePollMs: [], wakePollEveryMs: 10 });
+  globalThis.fetch = async (url) => { calls.push({ url: String(url) }); throw new TypeError('Failed to fetch'); };
+  const started = Date.now();
+  await assert.rejects(api('/api/me/'), (err) => err.kind === 'network' && !err.offline);
+  assert.ok(Date.now() - started < 1000);
+  assert.ok(paths().every((p) => p === '/health/') && calls.length > 1);
+});
+
+test('the wait gives up on a health check that never answers', async () => {
+  serverAnswered(TEN_MINUTES);
+  setTimings({ wakeGiveUpMs: 20 });
+  responses.push('hang');
+  await assert.rejects(api('/api/me/'), (err) => err.kind === 'network');
+});
+
+test('a server that answers 503 until the end is "unavailable", not "network"', async () => {
+  serverAnswered(TEN_MINUTES);
+  setTimings({ wakeGiveUpMs: 30, wakePollMs: [], wakePollEveryMs: 10 });
+  globalThis.fetch = async () => reply(503, {});
+  await assert.rejects(api('/api/me/'), (err) => err.kind === 'unavailable');
+});
+
+test('the default wait is 90 seconds', async () => {
+  const { WAKE_GIVE_UP_MS } = await import('../js/config.js');
+  assert.equal(WAKE_GIVE_UP_MS, 90_000);
+});
+
+test('with no connection the wait gives up at once', async () => {
+  serverAnswered(TEN_MINUTES);
+  const before = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  Object.defineProperty(globalThis, 'navigator', { value: { onLine: false }, configurable: true });
+  try {
+    await assert.rejects(api('/api/me/'), (err) => err.kind === 'network' && err.offline);
+    assert.equal(calls.length, 0);
+  } finally {
+    if (before) Object.defineProperty(globalThis, 'navigator', before);
+    else delete globalThis.navigator;
+  }
+});
+
+test('a failed request makes the next one check the server first', async () => {
+  responses.push(new TypeError('Failed to fetch'));
+  await assert.rejects(api('/api/events/1/participation/', { method: 'PATCH', body: {} }));
+  responses.push(reply(200, { status: 'ok' }), reply(200, {}));
+  await api('/api/me/');
+  assert.deepEqual(paths(), ['/api/events/1/participation/', '/health/', '/api/me/']);
+});
+
+test('the unavailable page asks /health/ itself, with no check before it', async () => {
+  serverAnswered(TEN_MINUTES);
+  responses.push(reply(200, { status: 'ok' }));
+  await api('/health/', { auth: false, retry: false });
+  assert.deepEqual(paths(), ['/health/']);
+});
+
+test('wakeServer shows the waking notice once for the whole wait', async () => {
+  serverAnswered(TEN_MINUTES);
+  const seen = [];
+  setSlowRequestListener((visible) => seen.push(visible));
+  setTimings({ slowMs: 5, wakePollMs: [], wakePollEveryMs: 10 });
+  responses.push(reply(503, {}), reply(503, {}), reply(503, {}), reply(200, { status: 'ok' }));
+  await wakeServer();
+  assert.deepEqual(seen, [true, false]);
 });
 
 test('no page calls fetch directly', () => {

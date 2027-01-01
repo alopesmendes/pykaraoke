@@ -3,6 +3,7 @@ import { api, ApiError } from '../api.js';
 import { boot } from '../ui/layout.js';
 import { queryParam, actionButton, el, span } from '../ui/dom.js';
 import { errorMessage, showMessage, openDialog, toast, showOutagePanel } from '../ui/feedback.js';
+import { showSavedThenLive } from '../ui/saved-view.js';
 import { formatDuration, formatSpan } from '../ui/format.js';
 import { icon } from '../icons.js';
 import { t } from '../i18n.js';
@@ -44,8 +45,7 @@ function setText(id, text) {
   document.getElementById(id).textContent = text;
 }
 
-async function loadBudget() {
-  const budget = await api(`${base}/budget/`);
+function drawBudget(budget) {
   const share = budget.share_seconds;
   const pct = share > 0 ? Math.min(100, Math.round((budget.used_seconds / share) * 100)) : 0;
   document.getElementById('budget-fill').style.setProperty('--progress', `${pct}%`);
@@ -86,8 +86,12 @@ function songRow(song) {
   return el('li', `song-row${song.is_mine ? ' song-row--mine' : ''}`, main, slot, message, actions);
 }
 
-async function loadSongs() {
-  const data = await api(`${base}/?page=${page}&page_size=${PAGE_SIZE}`);
+let drawnSongs = null; // the list on screen, so the same list is not drawn again under a playing song
+
+function drawSongs(data) {
+  const key = JSON.stringify(data);
+  if (key === drawnSongs) return;
+  drawnSongs = key;
   player.reset(); // a new list of rows: the player stops, as its row is about to be replaced
   rows.clear();
   document.getElementById('songs').replaceChildren(...data.results.map(songRow));
@@ -99,9 +103,24 @@ async function loadSongs() {
   document.getElementById('next').disabled = page >= pages;
 }
 
+async function readPlaylist(get) {
+  const [budget, songs] = await Promise.all([
+    get(`${base}/budget/`),
+    get(`${base}/?page=${page}&page_size=${PAGE_SIZE}`),
+    get === api ? loadInbox(base, error, refresh) : null, // the inbox is never saved, and draws itself
+  ]);
+  return { budget, songs };
+}
+
+function drawPlaylist({ budget, songs }) {
+  drawBudget(budget);
+  drawSongs(songs);
+}
+
+// Live data only: after a change, or for another page of the list.
 async function refresh() {
   try {
-    await Promise.all([loadBudget(), loadSongs(), loadInbox(base, error, refresh)]);
+    drawPlaylist(await readPlaylist(api));
   } catch (err) {
     if (!showOutagePanel(err, refresh)) showMessage(error, errorMessage(err));
   }
@@ -209,22 +228,19 @@ document.getElementById('next').addEventListener('click', () => {
   refresh();
 });
 
-async function loadPage() {
-  const event = await api(`/api/events/${encodeURIComponent(eventId)}/`);
+async function read(get) {
+  const event = await get(`/api/events/${encodeURIComponent(eventId)}/`);
+  return { event, playlist: await readPlaylist(get) };
+}
+
+function draw({ event, playlist }) {
   setText('page-title', t('playlist.heading', { title: event.title }));
   document.getElementById('back-link').href = `event.html?id=${encodeURIComponent(eventId)}`;
-  await refresh();
+  drawPlaylist(playlist);
 }
 
 const profile = await boot();
 if (profile) {
-  if (!eventId) {
-    showMessage(error, t('error.notFound'));
-  } else {
-    try {
-      await loadPage();
-    } catch (err) {
-      if (!showOutagePanel(err, loadPage)) showMessage(error, errorMessage(err));
-    }
-  }
+  if (!eventId) showMessage(error, t('error.notFound'));
+  else await showSavedThenLive({ read, draw }, error);
 }

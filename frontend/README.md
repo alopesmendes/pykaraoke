@@ -41,6 +41,7 @@ frontend/
     js/
         config.js           # API_BASE
         api.js              # the only fetch wrapper
+        data-cache.js       # last known answers, shown while the server wakes up
         session.js          # tokens in localStorage, sign-in state
         i18n.js             # loads locales/, applies translations
         ui/                 # shared helpers, one module per job
@@ -48,6 +49,7 @@ frontend/
             layout.js       # boot, site header and footer
             theme.js        # light and dark
             format.js       # dates and durations
+            saved-view.js   # saved data first, then live data
             feedback.js     # messages, errors, toasts, dialog
         icons.js            # outline icons as inline SVG
         password.js         # the five sign-up password rules, as the API checks them
@@ -58,6 +60,9 @@ frontend/
     scripts/
         check-i18n.mjs      # fails on a missing or unused key
         api.test.mjs        # tests for js/api.js (npm test)
+        data-cache.test.mjs # tests for js/data-cache.js (npm test)
+        saved-view.test.mjs # tests for js/ui/saved-view.js (npm test)
+        offline.e2e.mjs     # the pages while the server sleeps, in Chrome (npm run e2e)
         ui.test.mjs         # tests for js/i18n.js, ui/format.js, session.js (npm test)
         password.test.mjs   # tests for js/password.js, the five password rules (npm test)
         paths.test.mjs      # every page's stylesheets and scripts exist (npm test)
@@ -100,7 +105,8 @@ data.
 Access and refresh tokens are kept in `localStorage`. Any script running on the page can read
 them, so the frontend must never load third-party scripts. `js/api.js` sends the Bearer token,
 renews it once on a 401, and then signs the user out to `sign-in.html` with a message if the
-renewal fails. See `docs/SECURITY.md`.
+renewal fails. The pages also keep their last known data there, without full names, and use it for up to 7 days.
+See `docs/SECURITY.md`.
 
 ## Checks
 

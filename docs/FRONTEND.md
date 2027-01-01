@@ -24,7 +24,7 @@ Run it: [frontend/README.md](../frontend/README.md). Design references: [fronten
 
 | Page | Who | Calls |
 |---|---|---|
-| `index.html` | everyone | none. Redirects to `events.html` or `sign-in.html` |
+| `index.html` | everyone | `GET /health/` when the server may be asleep. Redirects to `events.html` or `sign-in.html` |
 | `sign-in.html` | visitor | `POST /sign-in/`, or `POST /sign-in/guest/` in guest mode ("Je suis invité·e": the pseudo only, no password, #75) |
 | `404.html` | anyone | none. The static host serves it for an unknown address |
 | `unavailable.html?reason=&next=` | anyone | `GET /health/` only, to know when the server is back. Reached when the API cannot answer (#61) |
@@ -151,11 +151,18 @@ flowchart TD
   `ApiError` with a `kind` (`validation`, `unauthorized`, `forbidden`, `notFound`, `conflict`,
   `unavailable`, `server`, `network`) and the response body. A 401 on a request made with `auth: false` (sign-in,
   sign-up) is a wrong password, not an expired session, so it does not renew.
-- **Outages (#61).** `unavailable` is a 502, 503 or 504. `network` is a request that got no answer; its
+- **Waiting for the server (#92).** Render puts the API to sleep after 15 minutes idle, and refuses parallel
+  calls with a 429 while it wakes. So when the API has not answered for 10 minutes, `api.js` sends one
+  `GET /health/` and every other request waits for it, the token renewal included. It gives up after 90 s, or at
+  once with no connection, and the outage screens below take over. Public pages start this check as they open.
+- **Saved data first (#92).** See [Saved data](#saved-data).
+- **Outages (#61).** `unavailable` is a 502, 503 or 504, or a 429 with no `code` (Render's own). `network` is a request that got no answer; its
   `offline` flag is set when the browser reports no connection. `server` is a 500. Every request has a 60 s
   timeout. A GET that fails with `network` or `unavailable` is retried twice (after 1 s and 3 s); a write
   (POST, PATCH, DELETE) is never retried, because a lost answer could mean the write happened. A request
   open after 4 s shows a "the server is waking up" line. The numbers are in `js/config.js`.
+- **Leaving during a renewal (#92).** Saved data can be clicked before the session is renewed, and leaving would lose
+  the new tokens. So `boot()` makes links wait until the renewal ends. Two tabs never renew together (`navigator.locks`).
 - **No sign-out on an outage.** A refresh is refused only by a 400 or 401 from the refresh route, and only
   then does the session end. A network error or a 5xx keeps the tokens and reports the outage.
 - **The unavailable page.** `boot()`, `bootVerify()` and `bootPublic()` send the person to
@@ -167,7 +174,8 @@ flowchart TD
   in `ui/feedback.js` hides the page body, keeps the header, and shows the same words as the screen above with a
   retry button that runs `load` again. Writes and forms keep their inline message. A refusal (403, 404) is not an
   outage and keeps its message. `verify.html` does not use the panel yet.
-- **`session.js`** keeps the token pair in `localStorage` under `pykaraoke.tokens`.
+- **`session.js`** keeps the token pair in `localStorage` under `pykaraoke.tokens`. `startSession()` is a sign-in and
+  `clearSession()` the end of one: both erase the saved data.
 - **`ui/`** holds the shared pieces, one module per job. Import a name from the module that
   defines it; there is no index module.
 
@@ -221,13 +229,40 @@ display and headings, IBM Plex Sans for the rest, IBM Plex Mono for figures.
 - `scripts/tokens.test.mjs` checks the values against the spec's colour table, checks every pair of
   the contrast table, and fails if a hex value appears in `base.css` or `components.css`.
 
+## Saved data
+
+`events.html`, `event.html`, `history.html` and `playlist.html` show what the API last answered, then the live data.
+
+```mermaid
+flowchart LR
+  Page -->|read with saved data| Cache[data-cache.js]
+  Cache -->|draw at once| Screen
+  Page -->|read live| Api[api.js]
+  Api -->|draw if it changed| Screen
+  Api -->|save listed reads| Cache
+```
+
+| Part | Job |
+|---|---|
+| `js/data-cache.js` | Which reads are kept (an allow-list), for how long, and when they are erased. [SECURITY.md](SECURITY.md#saved-data-in-the-browser) has the reasons |
+| `js/ui/saved-view.js` | `showSavedThenLive({ read, draw }, error)`. `read(get)` returns the page's data and must ask for every path through `get`; `draw(data)` puts it on screen |
+| `boot()` | Draws the header from the saved profile and checks the live one behind it. Admin pages wait for the live profile |
+
+- After one second without the live answer, a line says how old the data is. If the live load fails, the data
+  stays and the line offers a retry.
+- **A redraw must not undo what the person is doing.** `event.js` keeps an unsaved switch or guest count, and
+  `playlist.js` leaves the same song list alone, so a playing song goes on.
+- A successful change erases the saved reads it made wrong, and the page reads them again.
+- A page opened with no internet at all still fails: there is no service worker, because the static site never sleeps.
+
 ## Testing
 
 | Check | Command | What it covers |
 |---|---|---|
 | Unit tests | `npm test` (in `frontend/`) | `api.js`: Bearer, renewal, sign-out, error mapping, outage kinds, retries, timeout, the no-sign-out rule, no `fetch` in pages. `unavailable.test.mjs`: the `next` check and the screen for each error. `i18n.js`, `ui/format.js` (dates, countdown), `session.js`, `password.js` (the five password rules), and that every page's stylesheets and scripts exist |
+| Saved data | `npm test` (`data-cache.test.mjs`, `saved-view.test.mjs`) | What is kept and never kept, expiry, every case that erases it, saved then live |
 | Keys | `npm run i18n` (in `frontend/`) | Keys used in code and pages exist in both locales |
-| Browser | `npm run e2e` (in `frontend/`) | `verify.html` and the admin validation UI, and `unavailable.html` (the four screens, focus, 320px layout, the return to `next`, the redirects from a real page), in headless Chrome, against a mock API. See below |
+| Browser | `npm run e2e` (in `frontend/`) | `verify.html` and the admin validation UI, and `unavailable.html` (the four screens, focus, 320px layout, the return to `next`, the redirects from a real page), and the saved data while the server sleeps (`offline.e2e.mjs`, #92), in headless Chrome, against a mock API. See below |
 | Tokens | `npm test` (`scripts/tokens.test.mjs`) | The v2 colour table, contrast of every pair, spacing, radius, elevation, motion, no hex in components |
 | Gate | `make check` | Repository lint and tests (the frontend is not part of the Python tests) |
 
