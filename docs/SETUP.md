@@ -44,6 +44,7 @@ already has a working local default:
 | `EMAIL_URL` | blank → console backend | you want mailpit, see step 5 |
 | `YOUTUBE_API_KEY` | blank → type song lengths by hand | you want the playlist to look lengths up on YouTube |
 | `BREVO_API_KEY`, `EMAIL_FROM` | blank → the code is printed to the terminal in dev, and email is off in production | you want real verification emails, see [Verification emails](#verification-emails) |
+| `FRONTEND_ORIGIN` | blank → password reset emails are off in production. Dev uses `http://localhost:5500` | you want reset emails, see [Password reset emails](#password-reset-emails) |
 
 `.env` is gitignored and `.claude/settings.json` denies Claude from ever reading it. Real
 secrets never need to pass through an AI session.
@@ -148,6 +149,19 @@ Render's free plan blocks the SMTP ports.
   domain, and the email is more likely to land in spam. An own domain fixes it.
 - Existing accounts count as verified: migration `0007` sets `verified_at` for them.
 
+## Password reset emails
+
+A reset link is the frontend's page address, so the server needs the frontend's origin and nothing more.
+The origin is not a secret.
+
+| Step | What to do | Why |
+|------|------------|-----|
+| 1 | Set `FRONTEND_ORIGIN` on the dev and prod Render services to the static site, for example `https://pykaraoke.onrender.com` | The link is this origin plus `/reset-password.html`. Scheme and host only, no path |
+| 2 | Check `BREVO_API_KEY` and `EMAIL_FROM` (see [Verification emails](#verification-emails)) | The reset emails use the same sender |
+
+- Until step 1 is done, production reset emails are off. Accept answers 503 `reset_unavailable` and the request stays.
+- In dev, `FRONTEND_ORIGIN` defaults to `http://localhost:5500`, where `python -m http.server 5500 -d frontend` serves the frontend.
+
 ## Static files
 
 | Setting                   | Value                           | Meaning                                                 |
@@ -174,6 +188,8 @@ pipeline fails locally before CI.
 | `ImproperlyConfigured: Set the DJANGO_SECRET_KEY environment variable` | no `.env`, or it wasn't copied from `.env.example`                               | step 2                                                                       |
 | `OperationalError: connection to server ... refused` on `migrate`      | `.env` has a `DATABASE_URL` pointing at Postgres, but `make db-up` was never run | run `make db-up`, or blank `DATABASE_URL` to fall back to SQLite             |
 | A new account is stuck on the verification page and no code comes | `BREVO_API_KEY` or `EMAIL_FROM` is missing in production, or the sender is not verified in Brevo, or Brevo's authorised IP list is on | [Verification emails](#verification-emails); meanwhile an admin validates the account |
+| Admin accepts a reset and gets 503 `reset_unavailable` | `FRONTEND_ORIGIN` is blank in production | [Password reset emails](#password-reset-emails) |
+| A reset link opens the wrong site | `FRONTEND_ORIGIN` names another site | Fix the value. Links already sent keep the old origin, so the person asks again |
 | `ModuleNotFoundError` after pulling new changes                        | dependencies changed and `.venv` is stale                                        | `make install` again                                                         |
 | A commit is rejected or silently rewritten                             | the local git hooks (`pre-commit`, `prepare-commit-msg`) are doing their job     | see [CONTRIBUTING.md](../CONTRIBUTING.md) for the commit format they enforce |
 

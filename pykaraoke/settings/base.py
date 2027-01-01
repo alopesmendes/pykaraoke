@@ -44,6 +44,11 @@ CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
 # Empty means no cross-origin calls. dev.py sets the local frontend as the default.
 CORS_ALLOWED_ORIGINS = env.list("CORS_ALLOWED_ORIGINS", default=[])
 
+# The frontend origin, e.g. https://pykaraoke.onrender.com. The reset link is this plus
+# /reset-password.html, with the token after the #, so the server never sees it.
+# Blank: reset emails are off.
+FRONTEND_ORIGIN = env("FRONTEND_ORIGIN", default="")
+
 # The OpenAPI schema and Swagger UI list every endpoint. Off unless the environment
 # turns them on; dev.py turns them on by default.
 ENABLE_API_DOCS = env.bool("ENABLE_API_DOCS", default=False)

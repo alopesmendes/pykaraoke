@@ -26,6 +26,7 @@ from domain.karaoke.entities.duet_request_entity import DuetRequest, DuetStatus
 from domain.karaoke.entities.event_entity import Event
 from domain.karaoke.entities.participant_entity import Participant, ParticipantRole
 from domain.karaoke.entities.participation_entity import Intent, Participation, Placement
+from domain.karaoke.entities.reset_limit_state_entity import ResetLimitState
 from domain.karaoke.entities.song_entity import Song, SongProvider
 from domain.karaoke.exceptions.participant_exceptions import PseudoTaken
 from domain.karaoke.rules.user_rules import UserStatusFilter
@@ -349,3 +350,36 @@ def test_mark_verified_sets_the_date_once_and_the_mapper_reads_it():
     repo.mark_verified(participant.id, first + timedelta(days=1))
 
     assert repo.get_many([participant.id])[participant.id].verified_at == first
+
+
+def test_saved_reset_limit_is_read_back_by_the_mapper():
+    repo = ParticipantRepositoryImpl()
+    participant = make_participant("Marie")
+    repo.add_with_password(participant, "a" * 64)
+    moment = datetime(2027, 1, 1, 12, 0, tzinfo=UTC)
+
+    repo.save_reset_limit(
+        participant.id,
+        ResetLimitState(last_requested_at=moment, window_started_at=moment, count=3),
+    )
+
+    stored = repo.get_many([participant.id])[participant.id].reset_limit
+    assert stored == ResetLimitState(last_requested_at=moment, window_started_at=moment, count=3)
+
+
+def test_a_new_participant_has_an_empty_reset_limit():
+    repo = ParticipantRepositoryImpl()
+    participant = make_participant("Marie")
+    repo.add_with_password(participant, "a" * 64)
+
+    assert repo.get_many([participant.id])[participant.id].reset_limit == ResetLimitState()
+
+
+def test_set_password_hash_replaces_the_stored_hash():
+    repo = ParticipantRepositoryImpl()
+    participant = make_participant("Marie")
+    repo.add_with_password(participant, "a" * 64)
+
+    repo.set_password_hash(participant.id, "b" * 64)
+
+    assert repo.find_by_pseudo("Marie")[1] == "b" * 64

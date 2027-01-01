@@ -1,12 +1,19 @@
 import pytest
 
 from tests.fakes.builders.playlist_builders import add_event
+from tests.fakes.gateways.fake_password_reset_link_sender import FakePasswordResetLinkSender
 from tests.fakes.gateways.fake_song_metadata_gateway import FakeSongMetadataGateway
 from tests.fakes.repositories.fake_ban_repository import FakeBanRepository
 from tests.fakes.repositories.fake_duet_request_repository import FakeDuetRequestRepository
 from tests.fakes.repositories.fake_event_repository import FakeEventRepository
 from tests.fakes.repositories.fake_participant_repository import FakeParticipantRepository
 from tests.fakes.repositories.fake_participation_repository import FakeParticipationRepository
+from tests.fakes.repositories.fake_password_reset_request_repository import (
+    FakePasswordResetRequestRepository,
+)
+from tests.fakes.repositories.fake_password_reset_token_repository import (
+    FakePasswordResetTokenRepository,
+)
 from tests.fakes.repositories.fake_song_repository import FakeSongRepository
 from tests.fakes.repositories.fake_verification_code_repository import (
     FakeVerificationCodeRepository,
@@ -48,6 +55,21 @@ def participants(participations, bans):
 @pytest.fixture
 def codes(participants):
     return FakeVerificationCodeRepository(participants)
+
+
+@pytest.fixture
+def reset_requests():
+    return FakePasswordResetRequestRepository()
+
+
+@pytest.fixture
+def reset_tokens():
+    return FakePasswordResetTokenRepository()
+
+
+@pytest.fixture
+def link_sender():
+    return FakePasswordResetLinkSender()
 
 
 @pytest.fixture

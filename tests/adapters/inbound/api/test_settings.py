@@ -111,3 +111,33 @@ def test_prod_writes_a_server_error_to_the_log_without_personal_data(client) -> 
     assert "status=500 method=GET route=boom/<str:who>/" in log.getvalue()
     assert "builtins.RuntimeError" in log.getvalue()
     assert "marie" not in log.getvalue()
+
+
+def test_the_frontend_origin_is_blank_in_prod_by_default(monkeypatch) -> None:
+    monkeypatch.delenv("FRONTEND_ORIGIN", raising=False)
+    base = importlib.reload(importlib.import_module("pykaraoke.settings.base"))
+    try:
+        assert base.FRONTEND_ORIGIN == ""
+    finally:
+        monkeypatch.undo()
+        importlib.reload(base)
+
+
+def test_the_frontend_origin_is_read_from_the_environment(monkeypatch) -> None:
+    monkeypatch.setenv("FRONTEND_ORIGIN", "https://karaoke.example")
+    base = importlib.reload(importlib.import_module("pykaraoke.settings.base"))
+    try:
+        assert base.FRONTEND_ORIGIN == "https://karaoke.example"
+    finally:
+        monkeypatch.undo()
+        importlib.reload(base)
+
+
+def test_dev_points_the_reset_link_at_the_local_frontend(monkeypatch) -> None:
+    monkeypatch.delenv("FRONTEND_ORIGIN", raising=False)
+    dev = importlib.reload(importlib.import_module("pykaraoke.settings.dev"))
+    try:
+        assert dev.FRONTEND_ORIGIN == "http://localhost:5500"
+    finally:
+        monkeypatch.undo()
+        importlib.reload(dev)

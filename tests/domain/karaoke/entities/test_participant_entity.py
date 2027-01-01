@@ -1,4 +1,5 @@
 import uuid
+from dataclasses import fields
 from datetime import datetime
 
 import pytest
@@ -8,6 +9,7 @@ from domain.karaoke.entities.participant_entity import (
     PSEUDO_MAX_LENGTH,
     Participant,
 )
+from domain.karaoke.entities.reset_limit_state_entity import ResetLimitState
 from domain.karaoke.exceptions.participant_exceptions import (
     InvalidParticipantData,
     InvalidValidationCode,
@@ -19,6 +21,22 @@ from domain.karaoke.rules.account_rules import (
     check_password_strength,
 )
 from domain.karaoke.rules.verification_rules import check_code_format
+
+
+def test_participant_has_no_contact_hash():
+    # The reset flow keeps no contact on the participant: the admin sees the typed email, once.
+    assert "contact_hash" not in {field.name for field in fields(Participant)}
+
+
+def test_participant_starts_with_an_empty_reset_limit():
+    participant = Participant(
+        id=uuid.uuid4(),
+        fullname="Marie Curie",
+        pseudo="marie",
+        created_at=datetime.now(),
+    )
+
+    assert participant.reset_limit == ResetLimitState()
 
 
 def test_fullname_at_limit_is_accepted():

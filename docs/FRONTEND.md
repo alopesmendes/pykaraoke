@@ -13,6 +13,7 @@ Run it: [frontend/README.md](../frontend/README.md). Design references: [fronten
 | Folder layout, tokens, CSS, API wrapper, session, i18n, UI helpers | Built (#43) |
 | Nine pages and the entry page | Built (#43), tested in jsdom only |
 | Admin users pages (#54) | Built. **Not run in a real browser yet**: only node tests, the i18n check and a syntax check |
+| Password reset pages (#59) | Built. Node tests and the i18n check only. **Not run in a browser yet** |
 | Verification page and admin validation (#56) | Built. `npm run e2e` runs it in headless Chrome against a mock API (47 checks, French and Japanese, 390px and 1280px). **Not run against the real API yet** |
 | Locales (fr, ja) and the key check | Built. The Japanese is a first draft |
 | Design System v2 rebuild (#70) | Built: every page and component on the v2 spec. `npm run e2e` runs `design-system.e2e.mjs` (527 checks, 11 pages at 320, 390, 768 and 1280px, light and dark, French and Japanese). Still open: the owner's review in a browser of the component sheet and of #60 and #61, and a run against `make dev` |
@@ -28,6 +29,8 @@ Run it: [frontend/README.md](../frontend/README.md). Design references: [fronten
 | `404.html` | anyone | none. The static host serves it for an unknown address |
 | `unavailable.html?reason=&next=` | anyone | `GET /health/` only, to know when the server is back. Reached when the API cannot answer (#61) |
 | `sign-up.html` | visitor | `POST /sign-up/`, then goes to `verify.html` |
+| `forgot-password.html` | visitor | `POST /password-reset/` |
+| `reset-password.html` | visitor, with `#token=` in the link | `POST /password-reset/confirm/` |
 | `verify.html` | signed in, not verified | `GET /api/me/`, `GET` / `POST /api/me/verification/`, `POST /api/me/verification/confirm/` |
 | `events.html` | signed in | `GET /api/events/`, `GET /api/me/participations/` |
 | `event.html?id=` | signed in | `GET /api/events/<id>/`, `GET` / `POST` / `PATCH /api/events/<id>/participation/` |
@@ -35,7 +38,7 @@ Run it: [frontend/README.md](../frontend/README.md). Design references: [fronten
 | `history.html` | signed in | `GET /api/me/participations/` |
 | `admin/events.html` | staff | `GET` / `POST /api/admin/events/`, `DELETE /api/admin/events/<id>/` |
 | `admin/roster.html?id=` | staff | the roster and placement routes |
-| `admin/participants.html` | staff | `GET /api/admin/participants/`, `GET /api/admin/events/`, `GET /api/admin/dashboard/` |
+| `admin/participants.html` | staff | `GET /api/admin/participants/`, `GET /api/admin/events/`, `GET /api/admin/dashboard/`, and for the pending filter `GET /api/admin/password-reset-requests/` with accept and refuse |
 | `admin/participant.html?id=` | staff | `GET` / `DELETE /api/admin/participants/<id>/`, the placement route, the ban routes and `POST /api/admin/participants/<id>/verification/` |
 
 The full route list is in [API.md](API.md).
@@ -102,6 +105,18 @@ start in Paris time when the field is left out, so the two differ for a browser 
 The place is shown as a link by `js/ui/place-link.js` when it is an http(s) address, opening in a new tab
 with `rel="noopener noreferrer"`. Any other text, `javascript:` included, stays plain text. The event
 list cards are links themselves, so they show the place as text.
+
+The password reset pages (#59):
+
+| Part | Behaviour |
+|---|---|
+| Forgot page | Pseudo and email. After submit the form goes and one neutral line stays, whatever the account. The language sent is the page's current language |
+| Reset page | Reads `#token=` from the fragment and removes the fragment with `history.replaceState` before the page calls the API. `<meta name="referrer" content="no-referrer">` stops a referrer. The token goes only in the body of the confirm call |
+| Invalid link | An unreadable link, or a `400 invalid_token`, hides the form and shows a link to ask for a new one |
+| Weak password | `400 invalid_password` keeps the form, because the link is still live. The checklist is the sign-up one (`js/password.js`) |
+| Sign-in | `?reason=password-reset` shows the "Mot de passe modifié" notice |
+| Admin | The users page status filter has "Demandes de mot de passe". A notice above the filters counts the waiting requests and opens that view. Accept and refuse remove the row (`js/pages/admin-reset-requests.js`) |
+| Pure parts | `js/password-reset.js` reads the token and maps the error codes. `scripts/password-reset.test.mjs` runs them in node |
 
 ## How a page works
 

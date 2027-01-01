@@ -88,6 +88,7 @@ The routes are a JSON API, not HTML pages (see [API.md](API.md)).*
 - [ ] Refresh token route and token rotation (#28)
 - [ ] Rate limiting on write routes (sign-up, sign-in, sign-up to events)
 - [x] Account verification: a 6-digit code by email, or validation by an admin (#56). SMS is #58
+- [x] Password reset: an admin accepts or refuses a request, then a one-time link is emailed, valid 30 minutes. Every session ends on reset (#59)
 - [x] Remove the temporary `ping` endpoint (#47)
 - [ ] Learning checklist for the milestone
 

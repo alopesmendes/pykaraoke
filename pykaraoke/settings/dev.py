@@ -15,6 +15,9 @@ ENABLE_API_DOCS = env.bool("ENABLE_API_DOCS", default=True)
 # `python -m http.server 5500 -d frontend` serves the pages on this origin.
 CORS_ALLOWED_ORIGINS = env.list("CORS_ALLOWED_ORIGINS", default=["http://localhost:5500"])
 
+# The reset link opens the page on the local frontend, served by the command in the comment above.
+FRONTEND_ORIGIN = env("FRONTEND_ORIGIN", default="http://localhost:5500")
+
 SECURE_SSL_REDIRECT = False
 SESSION_COOKIE_SECURE = False
 CSRF_COOKIE_SECURE = False

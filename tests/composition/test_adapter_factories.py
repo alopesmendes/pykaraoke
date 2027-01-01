@@ -3,9 +3,16 @@
 import pytest
 
 from adapters.outbound.external.brevo_email_sender_impl import BrevoEmailSenderImpl
+from adapters.outbound.external.brevo_reset_link_sender_impl import BrevoResetLinkSenderImpl
 from adapters.outbound.external.console_email_sender_impl import ConsoleEmailSenderImpl
+from adapters.outbound.external.console_reset_link_sender_impl import ConsoleResetLinkSenderImpl
+from adapters.outbound.external.off_reset_link_sender_impl import OffResetLinkSenderImpl
 from domain.karaoke.entities.verification_channel_entity import VerificationChannel
-from pykaraoke.composition.adapter_factories import available_channels, verification_code_sender
+from pykaraoke.composition.adapter_factories import (
+    available_channels,
+    password_reset_link_sender,
+    verification_code_sender,
+)
 
 EMAIL = VerificationChannel.EMAIL
 SMS = VerificationChannel.SMS
@@ -68,3 +75,40 @@ def test_sms_is_not_offered_yet(settings, debug):
     assert SMS not in available_channels()
     with pytest.raises(ValueError):
         verification_code_sender(SMS)
+
+
+def test_in_production_with_no_keys_the_reset_link_is_off_and_never_the_console():
+    sender = password_reset_link_sender()
+
+    assert isinstance(sender, OffResetLinkSenderImpl)
+
+
+@pytest.mark.usefixtures("email_keys", "reset_page")
+def test_in_production_email_keys_send_the_reset_link_through_brevo():
+    assert isinstance(password_reset_link_sender(), BrevoResetLinkSenderImpl)
+
+
+@pytest.mark.usefixtures("reset_page")
+def test_with_debug_on_the_reset_link_goes_to_django_mail(settings):
+    settings.DEBUG = True
+
+    assert isinstance(password_reset_link_sender(), ConsoleResetLinkSenderImpl)
+
+
+@pytest.mark.usefixtures("email_keys", "reset_page")
+def test_with_debug_on_and_keys_the_reset_link_still_goes_through_brevo(settings):
+    settings.DEBUG = True
+
+    assert isinstance(password_reset_link_sender(), BrevoResetLinkSenderImpl)
+
+
+@pytest.fixture
+def reset_page(settings):
+    settings.FRONTEND_ORIGIN = "https://karaoke.example"
+
+
+@pytest.mark.usefixtures("email_keys", "reset_page")
+def test_without_a_reset_page_the_reset_link_is_off_even_with_keys(settings):
+    settings.FRONTEND_ORIGIN = ""
+
+    assert isinstance(password_reset_link_sender(), OffResetLinkSenderImpl)

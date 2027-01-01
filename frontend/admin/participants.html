@@ -20,6 +20,11 @@
         <ul class="stats" id="stats"></ul>
       </section>
 
+      <div class="note note--banner" id="reset-notice" role="status" hidden>
+        <span id="reset-notice-text"></span>
+        <button class="button button--text" type="button" id="reset-notice-open" data-i18n="admin.resetNoticeOpen">Voir les demandes</button>
+      </div>
+
       <form class="card filters" id="filters" novalidate>
         <div class="field filters__search">
           <label for="search" data-i18n="admin.searchLabel">Pseudo ou nom complet</label>
@@ -54,7 +59,20 @@
             <tbody id="rows"></tbody>
           </table>
         </div>
-        <nav class="pager" aria-label="Pages">
+        <p id="pending-empty" class="hint" hidden data-i18n="admin.pendingEmpty">Aucune demande en attente.</p>
+        <div class="table-scroll table-card" id="pending-wrap" hidden>
+          <table>
+            <thead><tr>
+              <th scope="col" data-i18n="admin.fieldPseudo">Pseudo</th>
+              <th scope="col" data-i18n="field.fullname">Nom complet</th>
+              <th scope="col" data-i18n="field.email">Adresse email</th>
+              <th scope="col" data-i18n="admin.requestedAt">Demandée le</th>
+              <th scope="col" data-i18n="admin.actions">Actions</th>
+            </tr></thead>
+            <tbody id="pending-rows"></tbody>
+          </table>
+        </div>
+        <nav class="pager" id="pager" aria-label="Pages">
           <button class="button button--outline" type="button" id="prev"><span data-icon="chevron-left"></span><span data-i18n="playlist.prev">Précédent</span></button>
           <span id="page-info" class="counter"></span>
           <button class="button button--outline" type="button" id="next"><span data-i18n="playlist.next">Suivant</span><span data-icon="chevron-right"></span></button>

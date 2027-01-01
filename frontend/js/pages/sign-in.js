@@ -13,6 +13,7 @@ const notice = document.getElementById('notice');
 const error = document.getElementById('error');
 bindPasswordToggle(document.getElementById('password'), document.getElementById('toggle-password'));
 if (queryParam('reason') === 'session-expired') showMessage(notice, t('signin.expired'));
+if (queryParam('reason') === 'password-reset') showMessage(notice, t('signin.resetDone'));
 
 document.getElementById('signin-form').addEventListener('submit', async (event) => {
   event.preventDefault();

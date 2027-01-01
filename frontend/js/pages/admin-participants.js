@@ -8,6 +8,7 @@ import { icon } from '../icons.js';
 import { formatDate } from '../ui/format.js';
 import { closestEvent } from '../ui/event-defaults.js';
 import { t } from '../i18n.js';
+import { createPendingResets } from './admin-reset-requests.js';
 
 const PAGE_SIZE = 20;
 const STATUSES = [
@@ -18,6 +19,7 @@ const STATUSES = [
   ['banned_from_event', 'admin.statusBannedFromEvent'],
   ['globally_banned', 'admin.statusGloballyBanned'],
   ['unverified', 'admin.statusUnverified'],
+  ['pending_reset', 'admin.statusPendingReset'],
 ];
 
 const error = document.getElementById('error');
@@ -25,6 +27,16 @@ const form = document.getElementById('filters');
 const statusSelect = document.getElementById('status');
 const eventSelect = document.getElementById('event');
 let page = 1;
+// The status filter's pending option: the reset requests, not the users.
+const PENDING = 'pending_reset';
+const pendingView = createPendingResets({
+  wrap: document.getElementById('pending-wrap'),
+  rows: document.getElementById('pending-rows'),
+  empty: document.getElementById('pending-empty'),
+  title: document.getElementById('users-title'),
+  error,
+  retry: () => load(),
+});
 
 function cell(content, className) {
   const td = document.createElement('td');
@@ -83,8 +95,40 @@ function query() {
   return params;
 }
 
+// The pending view replaces the table, the pager and the two filters that do not apply to requests.
+function showPendingView(pending) {
+  document.querySelector('.filters__search').hidden = pending;
+  document.querySelector('.filters__event').hidden = pending;
+  document.getElementById('pager').hidden = pending;
+  document.getElementById('table-wrap').hidden = pending;
+  if (!pending) {
+    document.getElementById('pending-wrap').hidden = true;
+    document.getElementById('pending-empty').hidden = true;
+  }
+}
+
+// The notice above the filters: how many reset requests wait, and a button to open them. It stays hidden when
+// none wait, and while the pending view is open. It is optional, so a failed count just leaves it hidden.
+async function updateResetNotice() {
+  const notice = document.getElementById('reset-notice');
+  notice.hidden = true;
+  if (statusSelect.value === PENDING) return;
+  try {
+    const requests = await api('/api/admin/password-reset-requests/');
+    if (requests.length === 0) return;
+    document.getElementById('reset-notice-text').textContent = t('admin.resetNotice', { count: requests.length });
+    notice.hidden = false;
+  } catch {
+    // The table reports an outage itself.
+  }
+}
+
 async function load() {
   showMessage(error, '');
+  updateResetNotice();
+  const pending = statusSelect.value === PENDING;
+  showPendingView(pending);
+  if (pending) return pendingView.load();
   try {
     const data = await api(`/api/admin/participants/?${query()}`);
     const pages = Math.max(1, Math.ceil(data.count / PAGE_SIZE));
@@ -164,6 +208,11 @@ for (const select of [statusSelect, eventSelect]) {
 }
 document.getElementById('prev').addEventListener('click', () => {
   page -= 1;
+  load();
+});
+document.getElementById('reset-notice-open').addEventListener('click', () => {
+  statusSelect.value = PENDING;
+  page = 1;
   load();
 });
 document.getElementById('next').addEventListener('click', () => {

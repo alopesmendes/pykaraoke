@@ -13,15 +13,25 @@ from adapters.outbound.db.karaoke.repositories.participant_repository_impl impor
 from adapters.outbound.db.karaoke.repositories.participation_repository_impl import (
     ParticipationRepositoryImpl,
 )
+from adapters.outbound.db.karaoke.repositories.password_reset_request_repository_impl import (
+    PasswordResetRequestRepositoryImpl,
+)
+from adapters.outbound.db.karaoke.repositories.password_reset_token_repository_impl import (
+    PasswordResetTokenRepositoryImpl,
+)
 from adapters.outbound.db.karaoke.repositories.song_repository_impl import SongRepositoryImpl
 from adapters.outbound.db.karaoke.repositories.verification_code_repository_impl import (
     VerificationCodeRepositoryImpl,
 )
 from adapters.outbound.external.brevo_email_sender_impl import BrevoEmailSenderImpl
+from adapters.outbound.external.brevo_reset_link_sender_impl import BrevoResetLinkSenderImpl
 from adapters.outbound.external.console_email_sender_impl import ConsoleEmailSenderImpl
+from adapters.outbound.external.console_reset_link_sender_impl import ConsoleResetLinkSenderImpl
+from adapters.outbound.external.off_reset_link_sender_impl import OffResetLinkSenderImpl
 from adapters.outbound.external.song_metadata_gateway_impl import SongMetadataGatewayImpl
 from adapters.outbound.security.password_hasher_impl import PasswordHasherImpl
 from adapters.outbound.security.token_issuer_impl import TokenIssuerImpl
+from application.karaoke.ports.gateways.password_reset_link_sender import PasswordResetLinkSender
 from application.karaoke.ports.gateways.song_metadata_gateway import SongMetadataGateway
 from application.karaoke.ports.gateways.verification_code_sender import VerificationCodeSender
 from application.karaoke.ports.repositories.ban_repository import BanRepository
@@ -29,6 +39,12 @@ from application.karaoke.ports.repositories.duet_request_repository import DuetR
 from application.karaoke.ports.repositories.event_repository import EventRepository
 from application.karaoke.ports.repositories.participant_repository import ParticipantRepository
 from application.karaoke.ports.repositories.participation_repository import ParticipationRepository
+from application.karaoke.ports.repositories.password_reset_request_repository import (
+    PasswordResetRequestRepository,
+)
+from application.karaoke.ports.repositories.password_reset_token_repository import (
+    PasswordResetTokenRepository,
+)
 from application.karaoke.ports.repositories.song_repository import SongRepository
 from application.karaoke.ports.repositories.verification_code_repository import (
     VerificationCodeRepository,
@@ -74,6 +90,14 @@ def token_issuer() -> TokenIssuer:
     return TokenIssuerImpl()
 
 
+def password_reset_request_repository() -> PasswordResetRequestRepository:
+    return PasswordResetRequestRepositoryImpl()
+
+
+def password_reset_token_repository() -> PasswordResetTokenRepository:
+    return PasswordResetTokenRepositoryImpl()
+
+
 def song_metadata_gateway() -> SongMetadataGateway:
     return SongMetadataGatewayImpl(youtube_api_key=settings.YOUTUBE_API_KEY)
 
@@ -104,3 +128,21 @@ def verification_code_sender(channel: VerificationChannel) -> VerificationCodeSe
             api_key=settings.BREVO_API_KEY, sender_email=settings.EMAIL_FROM
         )
     return ConsoleEmailSenderImpl(from_email=settings.EMAIL_FROM or "pykaraoke@localhost")
+
+
+def password_reset_link_sender() -> PasswordResetLinkSender:
+    """The sender for the reset link. Same keys and rules as the verification code.
+
+    With keys, Brevo. With DEBUG on and no keys, the Django mail backend. Otherwise off: production
+    never falls back to the console, which would write the link and the address to the logs.
+    """
+    if not settings.FRONTEND_ORIGIN:
+        # Without the page a link would point nowhere, so nothing goes out.
+        return OffResetLinkSenderImpl()
+    if _email_configured():
+        return BrevoResetLinkSenderImpl(
+            api_key=settings.BREVO_API_KEY, sender_email=settings.EMAIL_FROM
+        )
+    if settings.DEBUG:
+        return ConsoleResetLinkSenderImpl(from_email=settings.EMAIL_FROM or "pykaraoke@localhost")
+    return OffResetLinkSenderImpl()

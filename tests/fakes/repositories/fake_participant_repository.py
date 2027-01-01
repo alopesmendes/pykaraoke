@@ -5,6 +5,7 @@ from datetime import datetime
 
 from application.karaoke.ports.repositories.participant_repository import ParticipantRepository
 from domain.karaoke.entities.participant_entity import Participant, ParticipantRole
+from domain.karaoke.entities.reset_limit_state_entity import ResetLimitState
 from domain.karaoke.exceptions.participant_exceptions import PseudoTaken
 from domain.karaoke.rules.user_rules import UserStatusFilter, matches_status
 
@@ -56,6 +57,18 @@ class FakeParticipantRepository(ParticipantRepository):
         self.admins.discard(key)
         self.participants[key] = replace(self.participants[key], role=ParticipantRole.PARTICIPANT)
         return True
+
+    def set_password_hash(self, participant_id: uuid.UUID, password_hash: str) -> None:
+        for key, person in self.participants.items():
+            if person.id == participant_id:
+                self.hashes[key] = password_hash
+                return
+
+    def save_reset_limit(self, participant_id: uuid.UUID, limit: ResetLimitState) -> None:
+        for key, person in self.participants.items():
+            if person.id == participant_id:
+                self.participants[key] = replace(person, reset_limit=limit)
+                return
 
     def bump_token_version(self, participant_id: uuid.UUID) -> None:
         self.token_versions[participant_id] = self.token_versions.get(participant_id, 0) + 1
