@@ -47,6 +47,7 @@ feature. Every feature gets one file here.
 | 27 | [CI reads its settings from the repository, not from the file](27-ci-settings-from-repository.md) | 3 | todo |
 | 28 | [Role claim and token version: stateless tokens that can still be revoked](28-role-claim-token-version.md) | 3 | done |
 | 29 | [Password reset: hashed one-time links, a fragment, a row lock, send before save](29-password-reset.md) | 2 | todo |
+| 31 | [Playing a song's YouTube video from its row: a DOM-free controller, an injected driver, no bundler](31-song-audio-playback.md) | 3 | todo |
 
 New entries are appended here by `/learning-checklist`.
 

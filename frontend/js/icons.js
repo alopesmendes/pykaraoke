@@ -37,6 +37,7 @@ const SHAPES = {
   menu: ['path:M4 6h16M4 12h16M4 18h16'],
   star: ['polygon:12 3 14.7 9 21 9.6 16.2 13.8 17.7 20 12 16.7 6.3 20 7.8 13.8 3 9.6 9.3 9'],
   play: ['circle:12,12,9', 'path:M10 8.5l5.5 3.5-5.5 3.5z'],
+  pause: ['circle:12,12,9', 'path:M10 9v6M14 9v6'],
   bars: ['path:M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4'],
   logout: ['path:M10 4H5v16h5M15 8l4 4-4 4M19 12H9'],
   mail: ['rect:3,5,18,14,2', 'path:M3 7l9 6 9-6'],
