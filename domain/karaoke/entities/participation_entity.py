@@ -5,7 +5,8 @@ from enum import StrEnum
 
 from domain.karaoke.exceptions.participation_exceptions import InvalidInvites
 
-RESPONSE_ID_MAX_LENGTH = 64
+# A Google Forms response id is about 75 characters; 128 leaves room.
+RESPONSE_ID_MAX_LENGTH = 128
 
 
 class Intent(StrEnum):

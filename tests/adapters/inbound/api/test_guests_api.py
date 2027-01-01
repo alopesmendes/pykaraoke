@@ -9,6 +9,7 @@ from django.urls import reverse
 from django.utils import timezone
 from rest_framework.test import APIClient
 
+from domain.karaoke.entities.participation_entity import RESPONSE_ID_MAX_LENGTH
 from tests.fakes.builders.account_builders import PASSWORD
 from tests.fakes.builders.api_builders import promote_to_admin, verify
 
@@ -245,7 +246,7 @@ def test_json_row_list_reports_a_bad_row_and_keeps_the_others():
 
 def test_import_refuses_a_response_id_longer_than_the_column():
     client = admin_client()
-    long_id = "x" * 65
+    long_id = "x" * (RESPONSE_ID_MAX_LENGTH + 1)
 
     response = import_sheet(
         client, evening(30), sheet(f"2027-01-01,sakura,Sakura Tanaka,Confirmé,0,1,,{long_id}")

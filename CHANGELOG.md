@@ -16,7 +16,8 @@ Entries are written for someone **using** the site, not for someone reading the 
   evenings they are linked to, and are refused every other event route (404). A guest is deleted once their
   latest evening is over, by the deadline run `place_due_events` (no scheduler yet). The migration stops if
   a role already repeats a pseudo, ignoring case. Guests sign in from
-  `sign-in.html` with the pseudo only. The import takes the CSV or a JSON row list. Re-importing the
+  `sign-in.html` with the pseudo only. The import takes the sheet's CSV export (one table per section, with its title and summary) or a JSON row
+  list. A response id may be up to 128 characters. Re-importing the
   same sheet changes nothing twice. The import answers with a count per outcome and the rows it refused.
 - Forgot password: ask for a reset with your pseudo and email. An admin reviews the request, then a link is
   emailed to you. It works once and lasts 30 minutes. Resetting your password ends every session you have open.

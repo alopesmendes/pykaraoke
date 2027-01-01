@@ -70,3 +70,11 @@ def test_response_id_is_trimmed_and_must_fit_the_column():
         with pytest.raises(InvalidGuestRow) as refused:
             check_response_id(raw)
         assert refused.value.code == "invalid_response_id"
+
+
+def test_response_id_from_the_sheet_export_is_accepted():
+    from domain.karaoke.rules.guest_rules import check_response_id
+
+    sheet_id = "2_" + "a" * 71  # the length of a real Google Forms response id
+
+    assert check_response_id(sheet_id) == sheet_id

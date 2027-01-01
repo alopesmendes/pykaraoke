@@ -252,12 +252,14 @@ the platform's cron (not yet set up).
 | `karaoke-admin-guests-import` | `/api/admin/guests/import/`                           | POST    | `GuestImportView`    | multipart: `event_date` (`YYYY-MM-DD`) and `file` (a `.csv` export of the sheet, at most 1 MB) | 200 `created`, `updated`, `skipped`, `errors` (a `line` and a `code` per bad row) | 400 `invalid_csv` or a bad file or date, 401 non-admin, 404 anonymous or bad token |
 
 - The sheet import (#75) reads the columns `Pseudo`, `Nom & Prénom`, `Statut`, `Invités` and
-  `ID Réponse`, and the other columns are ignored. The status labels are `Confirmé`, `En attente`
+  `ID Réponse` from the CSV export, which may have a title, a summary and one table per section
+  (confirmed, waiting, cancelled), each with its own header. A header may carry a note in brackets
+  (`ID Réponse (ne pas modifier)`). Placeholder rows are skipped, and the other columns are ignored. The status labels are `Confirmé`, `En attente`
   and `Annulé`. An event starting on `event_date` is created when none exists, at the default hour. A
   row with an unknown status, a guest count outside 0 to 3, a blank pseudo or name, or a missing
   response id is reported in `errors` and the others still go in. A guest is matched by pseudo among
   guests, and a participation by `ID Réponse`, so a re-import changes nothing twice. A response id is
-  at most 64 characters.
+  at most 128 characters.
 - The same route also takes JSON (`Content-Type: application/json`): `event_date` and a `rows` list of
   `pseudo`, `fullname`, `status`, `invites` and `response_id`, all text. The sheet's script posts this
   form. Each row is checked the same way as a CSV row, and `line` in `errors` is its position from 1.
