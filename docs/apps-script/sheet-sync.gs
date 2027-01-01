@@ -33,6 +33,7 @@
 const PROP_SYNC_URL = "KARAOKE_SYNC_URL";
 const PROP_SYNC_TOKEN = "KARAOKE_SYNC_TOKEN";
 const PROP_SYNC_EN_ATTENTE = "KARAOKE_SYNC_EN_ATTENTE"; // liste JSON des onglets pas encore envoyés
+const PROP_SYNC_REMPLACER = "KARAOKE_SYNC_REMPLACER";   // onglets à envoyer avec replace (après une remise à zéro)
 
 // ----------------------------------------------------------------
 //  Envoi
@@ -48,6 +49,19 @@ function synchroniserVersSite_(nomOnglet) {
   if (enAttente.indexOf(nomOnglet) === -1) enAttente.push(nomOnglet);
   props.setProperty(PROP_SYNC_EN_ATTENTE, JSON.stringify(enAttente));
   envoyerDate_(nomOnglet);
+}
+
+/**
+ * Appelée après une remise à zéro de l'onglet (creerFormulaireKaraoke) : le site
+ * retire alors les invités de cette soirée qui ne sont plus dans l'onglet (#89).
+ * Reste en attente avec ce marquage tant que l'envoi n'a pas réussi.
+ */
+function synchroniserRemplacement_(nomOnglet) {
+  const props = PropertiesService.getScriptProperties();
+  const remplacer = lireListe_(props, PROP_SYNC_REMPLACER);
+  if (remplacer.indexOf(nomOnglet) === -1) remplacer.push(nomOnglet);
+  props.setProperty(PROP_SYNC_REMPLACER, JSON.stringify(remplacer));
+  synchroniserVersSite_(nomOnglet);
 }
 
 /**
@@ -79,6 +93,8 @@ function envoyerDate_(nomOnglet) {
     return;
   }
 
+  const remplacer = lireListe_(props, PROP_SYNC_REMPLACER).indexOf(nomOnglet) !== -1;
+
   const url = props.getProperty(PROP_SYNC_URL);
   const token = props.getProperty(PROP_SYNC_TOKEN);
   if (!url || !token) {
@@ -99,6 +115,7 @@ function envoyerDate_(nomOnglet) {
     : [];
   const corps = {
     event_date: iso,
+    replace: remplacer,
     rows: lignes.map(r => ({
       pseudo: String(r[DATA_COL.PSEUDO] ?? ""),
       fullname: String(r[DATA_COL.NOM] ?? ""),
@@ -164,12 +181,19 @@ function aujourdhuiIso_() {
 }
 
 function lireEnAttente_(props) {
-  return JSON.parse(props.getProperty(PROP_SYNC_EN_ATTENTE) || "[]");
+  return lireListe_(props, PROP_SYNC_EN_ATTENTE);
 }
 
+function lireListe_(props, cle) {
+  return JSON.parse(props.getProperty(cle) || "[]");
+}
+
+/** Retire un onglet de la liste d'attente et de la liste des remplacements. */
 function retirerEnAttente_(props, nomOnglet) {
   const restants = lireEnAttente_(props).filter(nom => nom !== nomOnglet);
   props.setProperty(PROP_SYNC_EN_ATTENTE, JSON.stringify(restants));
+  const remplacer = lireListe_(props, PROP_SYNC_REMPLACER).filter(nom => nom !== nomOnglet);
+  props.setProperty(PROP_SYNC_REMPLACER, JSON.stringify(remplacer));
 }
 
 // ================================================================
@@ -185,6 +209,11 @@ function retirerEnAttente_(props, nomOnglet) {
 //     redessinerOngletSession_(...), seulement si la réponse a touché cet
 //     onglet (écriture, ou passage à "Annulé") :
 //        if (aChoisiCetteDate || rowIndex0 !== -1) synchroniserVersSite_(dateTabName);
+//
+//  3) creerFormulaireKaraoke : dans la boucle allDates.forEach, après
+//     redessinerOngletSession_(...) (l'onglet vient d'être vidé) :
+//        synchroniserRemplacement_(dateName);
+//     Le site retire alors les invités de cette soirée. Une soirée passée n'est pas envoyée.
 //
 //  3) revaliderEtRecalculerManuellement : après redessinerOngletSession_,
 //     si des personnes ont été promues :

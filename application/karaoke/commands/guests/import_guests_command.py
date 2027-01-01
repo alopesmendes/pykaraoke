@@ -9,3 +9,5 @@ class ImportGuestsCommand:
     event_date: date
     rows: tuple[GuestImportRow, ...]
     now: datetime
+    # The sheet is the whole truth for this evening: guests not in `rows` are removed (#89).
+    replace: bool = False

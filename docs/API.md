@@ -269,6 +269,11 @@ the platform's cron (not yet set up).
   instead of an admin JWT (#87). The token opens this route only: every other admin route still
   answers 404 to it. A wrong token, or no `KARAOKE_SYNC_TOKEN` configured, answers 404, so the route
   does not show that it exists. The script pushes one date per call, and never a date already past.
+- The JSON body also takes `replace` (boolean, default `false`) (#89). With `true`, the guests of that
+  evening whose `response_id` is not in `rows` are removed: their participation goes, and a guest
+  left with no evening goes with their full name. Only guest participations are removed, so a site
+  sign-up keeps its place, and the evening keeps its capacity. With `rows` empty, every sheet guest of
+  the evening is removed. Without `replace`, a row missing from a push is still ignored.
 - A `Confirmé` row takes a seat when one is left. If the event has no seat for the row (its guests included), it goes
   to the waiting list, as `En attente` does. A re-import keeps a seat the guest already holds. An `En attente` row
   is placed by the deadline, as for any sign-up.

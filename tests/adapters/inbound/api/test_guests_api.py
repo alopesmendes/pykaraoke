@@ -9,6 +9,9 @@ from django.urls import reverse
 from django.utils import timezone
 from rest_framework.test import APIClient
 
+from adapters.inbound.api.karaoke.serializers.guest_serializers import (
+    GuestImportRowsRequestSerializer,
+)
 from adapters.outbound.db.karaoke.models.event_model import EventModel
 from domain.karaoke.entities.participation_entity import RESPONSE_ID_MAX_LENGTH
 from tests.fakes.builders.account_builders import PASSWORD
@@ -420,4 +423,34 @@ def test_import_guests_changes_nothing_when_the_same_json_rows_are_sent_twice(sy
         if event["starts_at"][:10] == linked
     )
     roster = admin.get(reverse("karaoke-admin-roster", args=[event_id])).json()["rows"]
+    assert [row["pseudo"] for row in roster] == ["sakura"]
+
+
+def test_import_rows_replace_defaults_to_false():
+    serializer = GuestImportRowsRequestSerializer(
+        data={"event_date": evening(30), "rows": [SYNC_ROW]}
+    )
+
+    assert serializer.is_valid(), serializer.errors
+    assert serializer.validated_data["replace"] is False
+
+
+def test_json_replace_flag_removes_the_sheet_guests_missing_from_the_push():
+    client = admin_client()
+    linked = evening(30)
+    push_rows(client, linked, [SYNC_ROW, {**SYNC_ROW, "pseudo": "nana", "response_id": "R2"}])
+
+    response = client.post(
+        reverse("karaoke-admin-guests-import"),
+        {"event_date": linked, "rows": [SYNC_ROW], "replace": True},
+        format="json",
+    )
+
+    assert response.status_code == 200
+    event_id = next(
+        event["id"]
+        for event in client.get(reverse("karaoke-admin-events")).json()
+        if event["starts_at"][:10] == linked
+    )
+    roster = client.get(reverse("karaoke-admin-roster", args=[event_id])).json()["rows"]
     assert [row["pseudo"] for row in roster] == ["sakura"]

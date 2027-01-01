@@ -56,6 +56,8 @@ class ImportGuestsFromCsvUseCase:
                 counts[self._import_row(event, row, command)] += 1
             except InvalidGuestRow as exc:
                 errors.append(GuestImportRowError(line=row.line, code=exc.code))
+        if command.replace:
+            self._remove_guests_not_in_the_sheet(event, command)
         return GuestImportReport(
             created=counts[CREATED],
             updated=counts[UPDATED],
@@ -71,6 +73,25 @@ class ImportGuestsFromCsvUseCase:
         return self._create_event.execute(
             CreateEventCommand(now=command.now, starts_at=starts_at_on(command.event_date))
         )
+
+    def _remove_guests_not_in_the_sheet(self, event: Event, command: ImportGuestsCommand) -> None:
+        """Remove this evening's guests whose form response is no longer in the pushed rows.
+
+        Only guest participations are looked at, so a site sign-up keeps its place. A guest left
+        with no evening is deleted, as the deletion of finished guests does.
+        """
+        wanted = {row.response_id.strip() for row in command.rows}
+        participations = self._participations.list_for_event(event.id)
+        people = self._participants.get_many(p.participant_id for p in participations)
+        for participation in participations:
+            guest = people.get(participation.participant_id)
+            if guest is None or guest.role is not ParticipantRole.GUEST:
+                continue
+            if participation.response_id in wanted:
+                continue
+            self._participations.delete(participation.id)
+            if not self._participations.list_for_participant(guest.id):
+                self._participants.delete(guest.id)
 
     def _placement_with_room(
         self, event: Event, placement: Placement, invites: int, existing: Participation | None

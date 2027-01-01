@@ -18,6 +18,7 @@ Entries are written for someone **using** the site, not for someone reading the 
 - Event roster: each row shows the participant's role, and a guest row has no ban button. A guest cannot be
   banned by the API (409): a guest is cancelled on the sheet with "Annulé".
 - Users list: a Rôle column and a role filter (participant, admin, guest), as in the export.
+- Guests (#89): resetting an evening's form in the sheet now also removes that evening's guests from the site, so the site matches the sheet. A guest left with no evening is deleted. Site sign-ups are kept.
 - Guests (#87): the sign-up sheet reaches the site by itself. The sheet's script pushes each evening's rows after every form response and every change to its status, invites or pseudo, and again every 5 minutes for any push that failed. An evening already past is never pushed. The import route takes the script's sync token, and no admin login.
 - Guests (#75): an admin imports the sign-up sheet of one evening as a CSV file. A confirmed row with no seat left goes to the waiting list. The import creates the
   evening if it does not exist yet, then a guest for each pseudo who answered, and their place for that

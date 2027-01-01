@@ -46,11 +46,13 @@ class GuestImportView(APIView):
         },
     )
     def post(self, request: Request) -> Response:
+        replace = False
         if request.content_type.startswith("application/json"):
             # A row list, as the sheet's script posts it. Its `line` is the row's position, from 1.
             serializer = GuestImportRowsRequestSerializer(data=request.data)
             serializer.is_valid(raise_exception=True)
             event_date = serializer.validated_data["event_date"]
+            replace = serializer.validated_data["replace"]
             rows = tuple(
                 GuestImportRow(line=position, **row)
                 for position, row in enumerate(serializer.validated_data["rows"], start=1)
@@ -71,6 +73,8 @@ class GuestImportView(APIView):
                     headers=NO_STORE,
                 )
         report = guests_composition.import_guests_from_csv(
-            ImportGuestsCommand(event_date=event_date, rows=rows, now=timezone.now())
+            ImportGuestsCommand(
+                event_date=event_date, rows=rows, now=timezone.now(), replace=replace
+            )
         )
         return Response(to_guest_import_response(report).to_json(), headers=NO_STORE)
