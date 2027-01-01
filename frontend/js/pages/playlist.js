@@ -15,9 +15,6 @@ const error = document.getElementById('error');
 let page = 1;
 let editing = null;
 let deleting = null;
-// A guest may read the playlist and add or change songs, but takes no part in duets (those routes
-// answer 404 to a guest), so no duet button and no duet inbox for them.
-let noDuets = false;
 
 function setText(id, text) {
   document.getElementById(id).textContent = text;
@@ -53,7 +50,7 @@ function songRow(song) {
       actionButton(t('playlist.edit'), 'button--outline', () => openEdit(song)),
       actionButton(t('playlist.delete'), 'button--danger-text', () => askDelete(song)),
     );
-  } else if (!noDuets) {
+  } else {
     actions.append(duetButton(song, (s, target) => askDuet(base, s, target, error)));
   }
   return el('li', `song-row${song.is_mine ? ' song-row--mine' : ''}`, main, actions);
@@ -72,9 +69,7 @@ async function loadSongs() {
 
 async function refresh() {
   try {
-    const loads = [loadBudget(), loadSongs()];
-    if (!noDuets) loads.push(loadInbox(base, error, refresh));
-    await Promise.all(loads);
+    await Promise.all([loadBudget(), loadSongs(), loadInbox(base, error, refresh)]);
   } catch (err) {
     if (!showOutagePanel(err, refresh)) showMessage(error, errorMessage(err));
   }
@@ -191,7 +186,6 @@ async function loadPage() {
 
 const profile = await boot();
 if (profile) {
-  noDuets = profile.role === 'guest';
   if (!eventId) {
     showMessage(error, t('error.notFound'));
   } else {

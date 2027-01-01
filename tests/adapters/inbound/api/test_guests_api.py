@@ -1,7 +1,6 @@
 """The guest routes: the admin's sheet import, and the guest sign-in by pseudo."""
 
 import json
-import uuid
 from datetime import timedelta
 
 import pytest
@@ -10,6 +9,7 @@ from django.urls import reverse
 from django.utils import timezone
 from rest_framework.test import APIClient
 
+from adapters.outbound.db.karaoke.models.event_model import EventModel
 from domain.karaoke.entities.participation_entity import RESPONSE_ID_MAX_LENGTH
 from tests.fakes.builders.account_builders import PASSWORD
 from tests.fakes.builders.api_builders import promote_to_admin, verify
@@ -295,32 +295,49 @@ def test_a_guest_is_listed_with_the_guest_role_and_cannot_be_banned():
     assert response.status_code == 409
 
 
-def test_guest_reads_the_playlist_and_adds_a_song_but_takes_no_duet():
+def test_guest_reads_the_playlist_and_adds_a_song():
     guest, linked, _other = guest_linked_to_one_evening()
     playlist = reverse("karaoke-playlist", kwargs={"event_id": linked})
+    song = {"url": "https://www.youtube.com/watch?v=abcdefghijk", "title": "Song"}
 
     assert guest.get(playlist).status_code == 200
     assert (
         guest.get(reverse("karaoke-playlist-budget", kwargs={"event_id": linked})).status_code
         == 200
     )
-    add = guest.post(
-        playlist,
-        {
-            "url": "https://www.youtube.com/watch?v=abcdefghijk",
-            "title": "Song",
-            "duration_seconds": 200,
-        },
+    assert guest.post(playlist, {**song, "duration_seconds": 200}, format="json").status_code == 201
+
+
+def test_a_guest_and_another_singer_duet_a_song():
+    guest, linked, _other = guest_linked_to_one_evening()
+    ana = signed_in(sign_up("ana"))
+    # A sign-up after the deadline is accepted at once, so the singer can add a song.
+    EventModel.objects.filter(id=linked).update(signup_deadline=timezone.now() - timedelta(days=1))
+    assert (
+        ana.post(reverse("karaoke-participation", kwargs={"event_id": linked}), {}, format="json")
+    ).status_code == 201
+    song = ana.post(
+        reverse("karaoke-playlist", kwargs={"event_id": linked}),
+        {"url": "https://www.youtube.com/watch?v=abcdefghijk", "duration_seconds": 180},
         format="json",
     )
-    duet = guest.post(
+    song_id = song.json()["id"]
+
+    asked = guest.post(
+        reverse("karaoke-duet-requests", kwargs={"event_id": linked, "song_id": song_id})
+    )
+    answer = ana.patch(
         reverse(
-            "karaoke-duet-requests",
-            kwargs={"event_id": linked, "song_id": uuid.uuid4()},
+            "karaoke-duet-request",
+            kwargs={"event_id": linked, "request_id": asked.json()["id"]},
         ),
-        {},
+        {"status": "accepted"},
         format="json",
     )
 
-    assert add.status_code == 201
-    assert duet.status_code == 404
+    inbox = reverse("karaoke-duet-inbox", kwargs={"event_id": linked})
+    assert asked.status_code == 201
+    assert answer.status_code == 200
+    assert ana.get(inbox).status_code == 200
+    # The inbox lists the song owners' requests: a guest with no song of their own is refused.
+    assert guest.get(inbox).status_code == 403

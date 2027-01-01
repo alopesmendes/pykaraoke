@@ -63,4 +63,4 @@ their evenings, and signed in by pseudo alone. Finished guests are deleted by th
 ## Still unclear
 
 - The scheduler that runs `place_due_events`, and with it the guest cleanup: the command exists, nothing calls it yet.
-- Why the route permission must check the role claim and not the guest's data: a guest's token names a real user, so every event route had to be closed by name (`IsEventParticipant`).
+- Why the route permission must check the role claim and not the guest's data: a guest's token names a real user, so every event route had to be closed by name. The guest rule now lives in per-route permissions: `IsLinkedParticipant` for the event reads, `IsPlaylistParticipant` for the playlist and duets.

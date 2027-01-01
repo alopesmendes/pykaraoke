@@ -19,9 +19,9 @@ from application.karaoke.results.guests.guest_import_row_error_result import Gue
 from application.karaoke.use_cases.events.create_event_use_case import CreateEventUseCase
 from domain.karaoke.entities.event_entity import Event
 from domain.karaoke.entities.participant_entity import Participant, ParticipantRole
-from domain.karaoke.entities.participation_entity import Participation
+from domain.karaoke.entities.participation_entity import Participation, Placement
 from domain.karaoke.exceptions.guest_exceptions import InvalidGuestRow
-from domain.karaoke.rules.event_rules import is_on_day, starts_at_on
+from domain.karaoke.rules.event_rules import has_room, is_on_day, seats_taken, starts_at_on
 from domain.karaoke.rules.guest_rules import (
     check_guest_fullname,
     check_guest_pseudo,
@@ -72,6 +72,25 @@ class ImportGuestsFromCsvUseCase:
             CreateEventCommand(now=command.now, starts_at=starts_at_on(command.event_date))
         )
 
+    def _placement_with_room(
+        self, event: Event, placement: Placement, invites: int, existing: Participation | None
+    ) -> Placement:
+        """A confirmed guest takes a seat if one is left, else goes to the waiting list.
+
+        The seats of this row's own participation are not counted against it, so a re-import of
+        the same sheet does not push a guest out of a seat they already hold.
+        """
+        if placement is not Placement.ACCEPTED:
+            return placement
+        others = [
+            p
+            for p in self._participations.list_for_event(event.id)
+            if existing is None or p.id != existing.id
+        ]
+        if has_room(event, others_seats=seats_taken(others), new_invites=invites):
+            return Placement.ACCEPTED
+        return Placement.WAITING
+
     def _import_row(self, event: Event, row: GuestImportRow, command: ImportGuestsCommand) -> str:
         pseudo = check_guest_pseudo(row.pseudo)
         fullname = check_guest_fullname(row.fullname)
@@ -80,6 +99,7 @@ class ImportGuestsFromCsvUseCase:
         response_id = check_response_id(row.response_id)
 
         existing = self._participations.get_by_response_id(event.id, response_id)
+        placement = self._placement_with_room(event, placement, invites, existing)
         guest = self._participants.find_guest_by_pseudo(pseudo)
         if guest is not None:
             # One participation per guest and event: another row of the same guest is refused.

@@ -190,3 +190,52 @@ def test_import_refuses_a_second_row_of_the_same_guest_in_one_event(
     assert report.created == 1
     assert [(e.line, e.code) for e in report.errors] == [(3, "already_signed_up")]
     assert len(participations.list_for_event(event.id)) == 1
+
+
+def test_a_confirmed_guest_waits_when_the_event_has_no_seat_left(
+    events, participants, participations
+):
+    event = add_big_event(events, starts_at=START, capacity=2)
+
+    run(
+        events,
+        participants,
+        participations,
+        SATURDAY,
+        row(pseudo="a", line=2, status="Confirmé"),
+        row(pseudo="b", line=3, status="Confirmé"),
+        row(pseudo="c", line=4, status="Confirmé"),
+    )
+
+    placements = [
+        participations.get(event.id, participants.find_guest_by_pseudo(name).id).placement
+        for name in ("a", "b", "c")
+    ]
+    assert sorted(p.value for p in placements) == ["accepted", "accepted", "waiting"]
+
+
+def test_a_confirmed_group_waits_when_its_guests_do_not_fit(events, participants, participations):
+    event = add_big_event(events, starts_at=START, capacity=2)
+
+    run(
+        events,
+        participants,
+        participations,
+        SATURDAY,
+        row(pseudo="a", status="Confirmé", invites="2"),
+    )
+
+    guest = participants.find_guest_by_pseudo("a")
+    assert participations.get(event.id, guest.id).placement is Placement.WAITING
+
+
+def test_reimporting_keeps_the_seat_a_confirmed_guest_already_holds(
+    events, participants, participations
+):
+    event = add_big_event(events, starts_at=START, capacity=1)
+    run(events, participants, participations, SATURDAY, row(pseudo="a", status="Confirmé"))
+
+    run(events, participants, participations, SATURDAY, row(pseudo="a", status="Confirmé"))
+
+    guest = participants.find_guest_by_pseudo("a")
+    assert participations.get(event.id, guest.id).placement is Placement.ACCEPTED

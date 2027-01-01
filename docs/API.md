@@ -41,9 +41,9 @@ JSON, no session, no CSRF. Both answer with `Cache-Control: no-store`.
 - Guest sign-in (#75) looks among guests only, and takes no password. A guest's account has no usable
   password, so the password sign-in refuses it. A user's pseudo does not sign a guest in.
 - A guest reads only the events they are linked to: the list `GET /api/events/`, the event detail and their
-  own participation (`GET`). On the playlist a guest reads it, adds songs, and changes or removes their own.
-  Sign-up, changes to their place, and duet requests answer 404, as for an event they are not in. Their place
-  stays with the sheet.
+  own participation (`GET`). On the playlist and in duets a guest sings as any singer does: they read, add,
+  change or remove their own songs, ask for duets, and answer requests on their songs. Sign-up and changes
+  to their place answer 404, as for an event they are not in. Their place stays with the sheet.
 
 ### Refresh and the signed-in participant
 
@@ -264,7 +264,9 @@ the platform's cron (not yet set up).
 - The same route also takes JSON (`Content-Type: application/json`): `event_date` and a `rows` list of
   `pseudo`, `fullname`, `status`, `invites` and `response_id`, all text. The sheet's script posts this
   form. Each row is checked the same way as a CSV row, and `line` in `errors` is its position from 1.
-- A `Confirmé` or `En attente` row is a participation the deadline then places, as for any sign-up.
+- A `Confirmé` row takes a seat when one is left. If the event has no seat for the row (its guests included), it goes
+  to the waiting list, as `En attente` does. A re-import keeps a seat the guest already holds. An `En attente` row
+  is placed by the deadline, as for any sign-up.
 - The roster rows carry each participant's `pseudo`, `fullname`, `role`, `intent`, `placement`, `invites`
   and `signed_up_at`. It is the only place a participant's full name leaves the server, and it is
   sent with `Cache-Control: no-store`.

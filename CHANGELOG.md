@@ -15,7 +15,7 @@ Entries are written for someone **using** the site, not for someone reading the 
 - Event roster: each row shows the participant's role, and a guest row has no ban button. A guest cannot be
   banned by the API (409): a guest is cancelled on the sheet with "Annulé".
 - Users list: a Rôle column and a role filter (participant, admin, guest), as in the export.
-- Guests (#75): an admin imports the sign-up sheet of one evening as a CSV file. The import creates the
+- Guests (#75): an admin imports the sign-up sheet of one evening as a CSV file. A confirmed row with no seat left goes to the waiting list. The import creates the
   evening if it does not exist yet, then a guest for each pseudo who answered, and their place for that
   evening. A guest signs in with the pseudo only, through `POST /sign-in/guest/`, and sees only the
   evenings they are linked to, and are refused every other event route (404). A guest is deleted once their
@@ -137,7 +137,7 @@ Entries are written for someone **using** the site, not for someone reading the 
 - Claude Code workflow: 7 skills, 5 agents, committed permissions, auto-format hook.
 
 ### Fixed
-- A guest can open the event they are linked to from the list (it answered "Introuvable"). The event page is read-only for a guest, the playlist is open to them for songs (no duets), and the profile carries the role.
+- A guest can open the event they are linked to from the list (it answered "Introuvable"). The event page is read-only for a guest, the playlist and duets are open to them as to any singer, and the profile carries the role.
 
 ### Changed
 - Signed in as a participant, you now get `401` on an admin page. Before, you got a `404`. Visitors who are not signed in still get a `404`.
