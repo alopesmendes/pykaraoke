@@ -7,6 +7,7 @@ from rest_framework.permissions import SAFE_METHODS, BasePermission
 from rest_framework.request import Request
 from rest_framework.views import APIView
 
+from adapters.inbound.api.karaoke.authentication import SyncClient
 from application.karaoke.queries.accounts.check_account_verified_query import (
     CheckAccountVerifiedQuery,
 )
@@ -39,6 +40,15 @@ class IsAdminOr404(BasePermission):
         if user and user.is_authenticated:
             raise NotAuthenticated()
         raise Http404
+
+
+class IsAdminOrSyncOr404(BasePermission):
+    """The sheet's script (sync token), or an admin. Anyone else gets what `IsAdminOr404` gives."""
+
+    def has_permission(self, request: Request, view: APIView) -> bool:
+        if isinstance(request.user, SyncClient):
+            return True
+        return IsAdminOr404().has_permission(request, view)
 
 
 class IsSignedIn(BasePermission):

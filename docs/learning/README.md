@@ -50,6 +50,7 @@ feature. Every feature gets one file here.
 | 31 | [Playing a song's YouTube video from its row: a DOM-free controller, an injected driver, no bundler](31-song-audio-playback.md) | 3 | todo |
 | 32 | [Admin changes an event's capacity: entity invariant vs rule, QuerySet.update, row lock](32-admin-event-capacity.md) | 3 | todo |
 | 33 | [Placement races: lock first, read again, one lock order, a two-connection test](33-placement-races.md) | 3 | todo |
+| 34 | [Sheet live sync: a shared secret header, and who is refused where](34-sheet-live-sync.md) | 3 | todo |
 
 New entries are appended here by `/learning-checklist`.
 

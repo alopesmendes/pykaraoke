@@ -128,6 +128,7 @@ on another port or host that skips Render.
 | `pseudo`   | shown in the playlist and rosters  | pseudonymous   | participants and admins           |
 | `fullname` | so the admin knows who is coming   | **PII**        | admins only, through the roster, history, users list and user detail routes, sent with `no-store` |
 | `fullname` of a guest (#75) | so the admin knows who came from the sheet | **PII** | admins only, through the roster and the users routes, sent with `no-store`. Deleted with the guest once their latest event is over |
+| `fullname` of a guest pushed by the sheet's script (#87) | the same as the guest import (#75) | **PII** | admins only, through the roster and the users routes, sent with `no-store`. Sent over HTTPS with the sync token, and never written to the script's logs. Deleted with the guest |
 | email address (verification) | to send one code      | **PII**        | **no one: used once in memory, never stored** |
 | email address (password reset) | to send one reset link | **PII**    | admins only, in the pending list, until the admin decides; then deleted |
 
@@ -224,6 +225,10 @@ The verification code and the password reset link go out through one more call:
   production. Tests blank both (`pytest-env` in `pyproject.toml`), so no test can reach Brevo.
 - Brevo's authorised-IP list stays off: Render's outgoing addresses change, so a list would block the
   site at random.
+- `KARAOKE_SYNC_TOKEN` is read from the environment only. It is the sheet's script's shared secret (#87).
+  It opens the sheet import route and nothing else. Empty means no script can push. It lives in the
+  site's environment and in the script's Script Properties, never in the sheet. To rotate it, set a
+  new value in both places; the old value stops working at the next push.
 - `.claude/settings.json` denies `Read(./.env)` and `Read(./.env.*)`, so Claude never sees them.
 - Backups (`backup.yml`) are encrypted with `age` before upload, because the repository is public and its
   artifacts are too. Its three secrets are in the `backup` environment, limited to `master`, so a

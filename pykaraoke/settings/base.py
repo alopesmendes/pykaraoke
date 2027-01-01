@@ -260,6 +260,10 @@ X_FRAME_OPTIONS = "DENY"
 # Keys come from the environment only, never from the repo. See .env.example.
 YOUTUBE_API_KEY = env("YOUTUBE_API_KEY", default="")
 
+# Shared secret of the sheet's script: it lets the script push the sign-up rows to the import
+# route, and nothing else. Blank means no script can push. See .env.example and docs/SECURITY.md.
+KARAOKE_SYNC_TOKEN = env("KARAOKE_SYNC_TOKEN", default="")
+
 
 # Verification codes by email, through Brevo's HTTPS API (Render's free plan blocks SMTP).
 # With DEBUG off, email is off until both values are set; with DEBUG on, the code goes to the

@@ -1,4 +1,4 @@
-"""Guest endpoints: the admin's sheet import."""
+"""Guest endpoints: the sheet import, by the admin or by the sheet's script."""
 
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
@@ -9,10 +9,13 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from adapters.inbound.api.karaoke.authentication import AdminJWTAuthentication
+from adapters.inbound.api.karaoke.authentication import (
+    AdminJWTAuthentication,
+    SyncTokenAuthentication,
+)
 from adapters.inbound.api.karaoke.mappers.guest_mapper import to_guest_import_response
 from adapters.inbound.api.karaoke.parsers.guest_csv_parser import InvalidGuestCsv, parse_guest_csv
-from adapters.inbound.api.karaoke.permissions import IsAdminOr404
+from adapters.inbound.api.karaoke.permissions import IsAdminOrSyncOr404
 from adapters.inbound.api.karaoke.serializers.common_serializers import CodedErrorSerializer
 from adapters.inbound.api.karaoke.serializers.guest_serializers import (
     GuestImportReportSerializer,
@@ -28,8 +31,9 @@ from pykaraoke.composition import guests_composition
 class GuestImportView(APIView):
     """Admin: import the sign-up sheet of one evening. Answers with a report per row."""
 
-    authentication_classes = [AdminJWTAuthentication]
-    permission_classes = [IsAdminOr404]
+    # The admin front uses a JWT; the sheet's script pushes rows with the sync token (#87).
+    authentication_classes = [AdminJWTAuthentication, SyncTokenAuthentication]
+    permission_classes = [IsAdminOrSyncOr404]
     parser_classes = [JSONParser, MultiPartParser, FormParser]
 
     @extend_schema(
