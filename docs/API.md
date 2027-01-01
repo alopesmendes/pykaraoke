@@ -29,6 +29,8 @@ JSON, no session, no CSRF. Both answer with `Cache-Control: no-store`.
 |----------------|------------------|---------|---------------|---------------------------------------|---------------------------------|-------------------------------------|
 | `auth-sign-up` | `/sign-up/`      | POST    | `SignUpView`  | `fullname`, `pseudo`, `password`      | 201 `participant_id`, `pseudo`, `access_token`, `refresh_token` | 400 invalid input, 409 pseudo taken |
 | `auth-sign-in` | `/sign-in/`      | POST    | `SignInView`  | `pseudo`, `password`                  | 200 `access_token`, `refresh_token` | 400 missing field, 401 bad credentials |
+| `auth-password-reset` | `/password-reset/` | POST | `PasswordResetRequestView` | `pseudo`, `email`, `language` (`fr` or `ja`, default `fr`) | 202, whatever the answer behind it | 400 missing field |
+| `auth-password-reset-confirm` | `/password-reset/confirm/` | POST | `PasswordResetConfirmView` | `token`, `password` | 204, the person is not signed in | 400 `invalid_token` or `invalid_password` |
 
 - `pseudo` is unique whatever its case, so `Marie` and `marie` are one login.
 - `password` is 8 to 24 characters and must contain an uppercase letter, a lowercase letter, a
@@ -135,6 +137,56 @@ sequenceDiagram
 
 The unverified wall answers 403 with `{"detail": "...", "code": "account_unverified"}`. The frontend reads the
 `code`, never the text. Every error body in this section carries a `code`.
+
+## Password reset
+
+A person who forgot their password asks with a pseudo and an email. Nothing is sent until an admin
+accepts the request. The admin sees the typed email, the pseudo and the full name, and accepting sends a
+one-time link to the typed address. All answers carry `Cache-Control: no-store`.
+
+```mermaid
+sequenceDiagram
+  participant P as Person
+  participant A as API
+  participant D as Database
+  participant M as Admin
+  participant B as Brevo
+  P->>A: POST /password-reset/
+  A->>D: save one pending request, unless a limit applies
+  A-->>P: 202, always
+  M->>A: POST accept
+  A->>B: send the link to the typed address
+  A->>D: save the token hash, delete the request
+  A-->>M: 204
+  P->>A: POST /password-reset/confirm/ (token, password)
+  A->>D: set the password, revoke sessions, delete the link
+  A-->>P: 204, nobody is signed in
+```
+
+| Name | Pattern | Methods | Access | Request body | Success | Errors |
+|------|---------|---------|--------|--------------|---------|--------|
+| `karaoke-admin-password-resets` | `/api/admin/password-reset-requests/` | GET | admin | none | 200 list of `participant_id`, `pseudo`, `fullname`, `email`, `created_at`, oldest first | 401 participant, 404 anonymous |
+| `karaoke-admin-password-reset-accept` | `/api/admin/password-reset-requests/<id>/accept/` | POST | admin | none | 204 | 404 no pending request, 503 `link_not_sent` or `reset_unavailable` (the request stays) |
+| `karaoke-admin-password-reset-refuse` | `/api/admin/password-reset-requests/<id>/refuse/` | POST | admin | none | 204, the request is deleted and nothing is sent | 404 no pending request |
+
+| Rule | Value |
+|------|-------|
+| Wait between two requests on one account | 60 seconds. A request inside it is dropped silently |
+| Requests on one account | 5 per 24-hour window, which opens at the first request. Later ones are dropped silently |
+| Pending requests on one account | 1. A new request replaces it |
+| Lifetime of a link | 30 minutes, one use |
+| New password | the sign-up rules: 8 to 24 characters, an uppercase letter, a lowercase letter, a digit and a special character |
+
+- The 202 is the same for an unknown pseudo, a banned account, a limit and a valid request. No answer
+  shows which accounts exist.
+- A malformed address gets the same 202 and nothing is saved. A missing field gets 400 with the
+  serializer's field errors.
+- Accept sends the link before it saves the token. A failed send leaves no live link and keeps the request,
+  so the admin can try again.
+- Confirm answers 400 `invalid_token` for an unknown, used or expired link, all with the same body. A
+  password that breaks the rules answers 400 `invalid_password` and keeps the link live.
+- A successful confirm revokes every session of the account and deletes its links. The person goes to
+  sign-in: the answer carries no tokens.
 
 ## Events and participation
 
@@ -354,6 +406,11 @@ sign-in does not check its length, so older longer passwords still work.
 | Verification: asked too soon, or site limit  | 429    | `detail` plus `"code": "too_many_codes"`           |
 | Verification: no re-send left                | 429    | `detail` plus `"code": "no_resend_left"`           |
 | Verification: the code could not be sent     | 503    | `detail` plus `"code": "code_not_sent"`            |
+| Reset confirm: link unknown, used or expired | 400    | `detail` plus `"code": "invalid_token"`             |
+| Reset confirm: password breaks the rules     | 400    | `detail` plus `"code": "invalid_password"`          |
+| Reset accept or refuse: no pending request   | 404    | Not found                                         |
+| Reset accept: the link could not be sent     | 503    | `detail` plus `"code": "link_not_sent"`, request kept |
+| Reset accept: reset emails are off           | 503    | `detail` plus `"code": "reset_unavailable"`, request kept |
 | User not found (admin users)                 | 404    | Not found. `UserNotFound`                         |
 | Deleting your own account                    | 409    | You cannot delete your own account. `CannotDeleteSelf` |
 | Deleting an admin account                    | 409    | An admin account cannot be deleted. `CannotDeleteStaff` |

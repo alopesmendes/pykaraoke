@@ -19,6 +19,8 @@ erDiagram
   SONG ||--o{ DUET_REQUEST : "is asked to sing with"
   PARTICIPANT ||--o{ DUET_REQUEST : "asks"
   PARTICIPANT ||--o{ VERIFICATION_CODE : "is sent"
+  PARTICIPANT ||--o| PASSWORD_RESET_REQUEST : "has one pending"
+  PARTICIPANT ||--o{ PASSWORD_RESET_TOKEN : "holds links"
 
   EVENT {
     uuid id PK
@@ -122,6 +124,9 @@ One person who has an account. Created at sign-up.
 | `verified_at`| `DateTimeField`, null                    | Null means not verified. Set by a right code or by an admin. Migration `0007` sets it to `created_at` for every account that existed before, so nobody is locked out |
 | `role`       | `CharField(16)`, default `participant`   | `admin`, `participant` or `guest`. The token's `role` claim comes from here. `make_admin` sets it, and the admin flag on the auth user follows. Migration `0008` copies the existing admin flag into it |
 | `token_version` | `PositiveIntegerField`, default 0     | Raised on every role change. A token carrying an older version is refused |
+| `reset_last_requested_at` | `DateTimeField`, null | Starts the 60-second wait between two reset requests (#59) |
+| `reset_window_started_at` | `DateTimeField`, null | Starts the 24-hour window that the reset count belongs to |
+| `reset_window_count` | `PositiveSmallIntegerField`, default 0 | Reset requests in the window. Five refuse the next one |
 
 Constraints:
 - `UniqueConstraint(Lower("pseudo"), name="unique_pseudo_ci")`: one pseudo per person, whatever its case.
@@ -242,6 +247,38 @@ A singer's request to sing a song with its owner.
 Constraints:
 - `UniqueConstraint` `unique_duet_per_song` on `(song, requester)`: one request per singer per song.
 
+## PasswordResetRequestModel
+
+A pending request from someone who forgot their password. It exists until an admin accepts or refuses it.
+
+| Field        | Type                                       | Notes                                                    |
+|--------------|--------------------------------------------|----------------------------------------------------------|
+| `id`         | `UUIDField` (pk)                           |                                                          |
+| `participant`| `OneToOneField(ParticipantModel, CASCADE)` | `related_name="reset_request"`. One pending request per account |
+| `pseudo`     | `CharField(60)`                            | The pseudo as typed, shown to the admin                  |
+| `email`      | `CharField(254)`                           | **PII**. The address as typed and normalised. Kept only while the request is pending |
+| `language`   | `CharField(2)`: `fr`, `ja`                 | The language of the link email                           |
+| `created_at` | `DateTimeField`                            | Shown to the admin, and the list is ordered by it        |
+
+Why the address is stored at all: the admin decides from it, so it must be on the row until then. Accept
+and refuse both delete the row, and so does deleting the participant.
+
+## PasswordResetTokenModel
+
+One reset link, kept as its hash only. A leaked table does not open an account.
+
+| Field        | Type                                       | Notes                                                    |
+|--------------|--------------------------------------------|----------------------------------------------------------|
+| `id`         | `UUIDField` (pk)                           |                                                          |
+| `participant`| `ForeignKey(ParticipantModel, CASCADE)`    | `related_name="reset_tokens"`                            |
+| `token_hash` | `CharField(64)`, unique                    | SHA-256 of the token (`hash_reset_token`). The token itself is never stored |
+| `created_at` | `DateTimeField`                            | Starts the 30-minute life of the link                    |
+| `used_at`    | `DateTimeField`, null                      | Never written today: a confirmed link is deleted, not marked. Confirm still checks it |
+
+Accepting a request replaces every link of that account, so at most one is live. Migrations `0009` and `0010`
+add the two tables and the three reset columns on `ParticipantModel`. The counter is on the participant, not
+on the request, so that deleting a request does not reset the limits.
+
 ## Retention
 
 | Table or column                 | Kept until                                  | Removed by                  | Status            |
@@ -255,6 +292,9 @@ Constraints:
 | `DuetRequestModel` rows         | until its song goes, or the event is deleted | withdrawal, event delete   | kept              |
 | Encrypted weekly backups (every table) | 30 days                              | GitHub artifact expiry      | automatic         |
 | `VerificationCodeModel` rows    | while the account is not verified. Once it is, 24 hours after `sent_at` | the next successful confirmation, by anyone | kept until then; no schedule |
+| `PasswordResetRequestModel` rows, with the typed email | while pending | the admin's accept (after the link is sent) or refuse, or the account's deletion | deleted on decision |
+| `PasswordResetTokenModel` rows | until the person confirms, or the next accept for the account. An expired, unused link stays until then | a successful confirm, or the next accept | no schedule |
+| Reset counter on `ParticipantModel` | kept with the account | account deletion | kept |
 | The email address a code went to | never stored                                | n/a                         | not kept          |
 
 ### Deleting a participant

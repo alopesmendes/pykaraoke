@@ -10,6 +10,10 @@ Entries are written for someone **using** the site, not for someone reading the 
 ## [Unreleased]
 
 ### Added
+- Forgot password: ask for a reset with your pseudo and email. An admin reviews the request, then a link is
+  emailed to you. It works once and lasts 30 minutes. Resetting your password ends every session you have open.
+- Admins see the pending reset requests under "Demandes de mot de passe" in the users list, with accept and
+  refuse buttons. A notice above the filters shows how many are waiting.
 - A server error (500 or 503) now leaves a trace in the hosting logs: the route, the type of error and
   where it was raised, with no personal data.
 - A database outage answers `503` JSON (`code: service_unavailable`, `Retry-After: 30`) instead of Django's HTML 500

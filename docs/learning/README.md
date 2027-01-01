@@ -46,6 +46,7 @@ feature. Every feature gets one file here.
 | 26 | [Production error logs: Django's default logging, a custom formatter, no personal data](26-production-error-logs.md) | 3 | todo |
 | 27 | [CI reads its settings from the repository, not from the file](27-ci-settings-from-repository.md) | 3 | todo |
 | 28 | [Role claim and token version: stateless tokens that can still be revoked](28-role-claim-token-version.md) | 3 | done |
+| 29 | [Password reset: hashed one-time links, a fragment, a row lock, send before save](29-password-reset.md) | 2 | todo |
 
 New entries are appended here by `/learning-checklist`.
 

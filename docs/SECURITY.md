@@ -14,6 +14,8 @@ in order:
 4. Someone floods sign-up and sign-in: junk accounts, or password guessing. No rate limit exists
    yet (see Abuse). The verification step slows junk accounts down but does not stop a stranger who
    has the link: a code proves someone owns an inbox, not that they are a friend.
+5. A stranger asks for a reset on a friend's account. The request only reaches the admin, who refuses
+   it, and the answer to the asker is the same whether or not the account exists.
 
 Explicitly **not** in the threat model: a targeted attacker, insider threat, DDoS.
 
@@ -126,6 +128,7 @@ on another port or host that skips Render.
 | `pseudo`   | shown in the playlist and rosters  | pseudonymous   | participants and admins           |
 | `fullname` | so the admin knows who is coming   | **PII**        | admins only, through the roster, history, users list and user detail routes, sent with `no-store` |
 | email address (verification) | to send one code      | **PII**        | **no one: used once in memory, never stored** |
+| email address (password reset) | to send one reset link | **PII**    | admins only, in the pending list, until the admin decides; then deleted |
 
 Rules:
 
@@ -137,6 +140,9 @@ Rules:
 - **The email address is not saved.** It is read for one call to the sender, then dropped. It is not in a
   column, a log line, an error message or an answer, and the command that carries it hides it from its
   `repr`. Only a hash of the code is stored, for 10 minutes of use (see [DATABASE.md](DATABASE.md)).
+- **A reset email is kept only while its request is pending.** The admin reads it in the pending list.
+  Accept and refuse delete it, and so does deleting the account. Encrypted backups made earlier keep it
+  for up to 30 days, as for any account.
 - Brevo keeps its own sending log, outside this site. Its retention is Brevo's, so check it before
   claiming a number here.
 - The users list search is bounded to 120 characters and goes through the ORM, so it is
@@ -186,15 +192,17 @@ The server never fetches the link a singer sends, so a link cannot make it call 
 Each call has a 5-second timeout. A failure means the singer types the length by hand. Calls
 send no personal data: no pseudo, no name, no participant id.
 
-The verification code goes out through one more call:
+The verification code and the password reset link go out through one more call:
 
-- Brevo's HTTPS API, `api.brevo.com`, with the email address, the code and the sender. It is the one call
-  that sends personal data (the address) outside the site, and only once per code.
+- Brevo's HTTPS API, `api.brevo.com`, with the email address, the code or link and the sender. It is the one call
+  that sends personal data (the address) outside the site, and only once per code or link.
 - The URL is fixed in code, never typed by a person. The timeout is 5 seconds. Any answer other than 2xx
   is a failure, a redirect included, so the API key is never sent to another host. The answer body
   is never read or kept, because it could echo the address.
 - A failure counts as a code sent (a timeout may have delivered it) and answers 503 `code_not_sent`
   without the address in the message.
+- A reset link that fails to send keeps the request and answers 503 `link_not_sent`, with neither the
+  address nor the link in the message.
 - Render's free plan blocks SMTP (ports 25, 465, 587), so Django's SMTP backend cannot send in production.
 - With `DEBUG` on and no key, the code goes to the console or mailpit. In production a missing key turns
   email off and it is not offered. It never falls back to the console, which would write the code and the
@@ -233,6 +241,14 @@ a minute per IP on sign-up and sign-in, answered with 429; it is open in `docs/E
 What exists today:
 
 - Global and per-event bans, checked on every request.
+- Password reset limits, counted from the participant's row under the same lock as verification:
+
+  | Limit | Value |
+  |---|---|
+  | Wait between two requests on one account | 60 seconds. A request inside it is dropped silently |
+  | Requests on one account | 5 in 24 hours, then a silent refusal |
+  | Pending requests on one account | 1. A new request replaces it |
+  | Lifetime of a link | 30 minutes, one use, stored as a SHA-256 hash |
 - Account verification limits, counted from database rows and not from a cache:
 
   | Limit | Value |
@@ -263,6 +279,9 @@ What exists today:
   - Every participant request makes one extra database query, to read `verified_at`.
   - There is no limit per IP address or per recipient. The site-wide limit is the only bound on someone
     typing another person's address.
+  - Reset requests are limited per account, not per site. Many accounts can each ask once a day, and the
+    admin's pending list fills with requests to clear by hand. The per-account count uses the same row
+    lock as verification, so it has the same SQLite and Postgres caveat.
 - Database constraints against duplicates: `unique_pseudo_ci` (a pseudo, whatever its case),
   `unique_participation_per_event` (one seat per person), `unique_song_per_event`,
   `unique_duet_per_song`.
