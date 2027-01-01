@@ -11,3 +11,7 @@ class AlreadyBanned(KaraokeError):
 
 class BanNotFound(KaraokeError):
     """There is no ban to lift for this participant and scope."""
+
+
+class GuestCannotBeBanned(KaraokeError):
+    """A guest is cancelled on the sheet ("Annulé"), so a ban does not apply to them."""

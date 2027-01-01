@@ -225,7 +225,7 @@ Rules behind the diagram:
 | Closed event                         | Over from its start time. Hidden from participants, still listed for admins with `is_closed` |
 | Default deadline                     | The day before the event starts, when the admin does not send `signup_deadline`          |
 | Global ban                           | Sign-in answers 401 with the wrong-password body. Refresh tokens are revoked. Every participant request is refused with 401, so an access token issued before the ban stops working. Seats in upcoming events are refused, and the next waiting person is promoted after the deadline |
-| Per-event ban                        | Sign-up to that event answers 403. The seat in that event is refused. Other events are unaffected |
+| Per-event ban                        | Sign-up to that event answers 403. The seat in that event is refused. Other events are unaffected. A guest cannot be banned: the ban answers 409, since a guest is cancelled on the sheet |
 | Unban                                | Lifts one ban (global or one event). Sign-in and sign-up work again. Refused placements are not restored |
 | Delete event                         | Admin only, before the event starts. Removes the event, its participations and its bans. After the start, 409 |
 
@@ -264,7 +264,7 @@ the platform's cron (not yet set up).
   `pseudo`, `fullname`, `status`, `invites` and `response_id`, all text. The sheet's script posts this
   form. Each row is checked the same way as a CSV row, and `line` in `errors` is its position from 1.
 - A `Confirmé` or `En attente` row is a participation the deadline then places, as for any sign-up.
-- The roster rows carry each participant's `pseudo`, `fullname`, `intent`, `placement`, `invites`
+- The roster rows carry each participant's `pseudo`, `fullname`, `role`, `intent`, `placement`, `invites`
   and `signed_up_at`. It is the only place a participant's full name leaves the server, and it is
   sent with `Cache-Control: no-store`.
 - `seats_taken` counts accepted, going participants and their invites, against `capacity`.

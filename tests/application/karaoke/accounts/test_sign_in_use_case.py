@@ -28,7 +28,9 @@ def test_global_ban_turns_a_correct_password_into_invalid_credentials(
     created = SignUpUseCase(participants, hasher, issuer).execute(
         SignUpCommand(fullname="Marie Curie", pseudo="marie", password=PASSWORD, now=SIGNED_UP_AT)
     )
-    BanParticipantUseCase(events, participations, bans, FakeTokenIssuer(), songs, duets).execute(
+    BanParticipantUseCase(
+        events, participations, bans, FakeTokenIssuer(), songs, duets, participants
+    ).execute(
         BanParticipantCommand(
             participant_id=created.participant.id, event_id=None, now=BEFORE_DEADLINE
         )

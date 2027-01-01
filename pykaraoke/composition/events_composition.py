@@ -134,6 +134,7 @@ def ban_participant(command: BanParticipantCommand) -> Ban:
         token_issuer(),
         song_repository(),
         duet_request_repository(),
+        participant_repository(),
     ).execute(command)
 
 

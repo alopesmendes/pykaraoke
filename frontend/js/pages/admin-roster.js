@@ -45,21 +45,33 @@ function intentChip(intent) {
     : statusChip('none', 'circle', t('intent.not_going'));
 }
 
-function row(entry) {
-  const tr = document.createElement('tr');
+function roleBadge(role) {
+  const badge = el('span', 'role-badge', t(`role.${role}`));
+  badge.dataset.role = role;
+  return badge;
+}
+
+// A guest is cancelled on the sheet ("Annulé"), so the roster offers no ban for them.
+function actions(entry) {
   const profile = document.createElement('a');
   profile.className = 'button button--tonal';
   profile.href = `participant.html?id=${encodeURIComponent(entry.participant_id)}`;
   profile.textContent = t('admin.participant');
+  const buttons = [profile];
+  if (entry.role !== 'guest') buttons.push(actionButton(t('admin.banSubmit'), 'button--outline', () => ban(entry)));
+  return el('div', 'list-row-actions', ...buttons);
+}
 
+function row(entry) {
+  const tr = document.createElement('tr');
   tr.append(
-    cell(entry.pseudo),
+    cell(el('span', 'roster-pseudo', entry.pseudo, roleBadge(entry.role))),
     cell(entry.fullname),
     cell(intentChip(entry.intent)),
     cell(String(entry.invites), 'counter col-end'),
     cell(placementSelect(entry)),
     cell(formatDate(entry.signed_up_at), 'roster-date'),
-    cell(el('div', 'list-row-actions', profile, actionButton(t('admin.banSubmit'), 'button--outline', () => ban(entry)))),
+    cell(actions(entry)),
   );
   return tr;
 }

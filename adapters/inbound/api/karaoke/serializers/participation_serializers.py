@@ -38,6 +38,7 @@ class RosterRowSerializer(serializers.Serializer):
     participant_id = serializers.UUIDField()
     pseudo = serializers.CharField()
     fullname = serializers.CharField()
+    role = serializers.ChoiceField(choices=["admin", "participant", "guest"])
     intent = serializers.ChoiceField(choices=["going", "not_going"])
     placement = serializers.ChoiceField(choices=["accepted", "waiting", "refused"])
     invites = serializers.IntegerField()

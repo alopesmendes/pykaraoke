@@ -30,6 +30,7 @@ class RosterRowResponse(ResponseBody):
     participant_id: uuid.UUID
     pseudo: str
     fullname: str
+    role: str
     intent: str
     placement: str
     invites: int

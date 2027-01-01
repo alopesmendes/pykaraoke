@@ -37,7 +37,7 @@ Run it: [frontend/README.md](../frontend/README.md). Design references: [fronten
 | `playlist.html?id=` | signed in | the playlist and budget routes, duet requests and the inbox |
 | `history.html` | signed in | `GET /api/me/participations/` |
 | `admin/events.html` | staff | `GET` / `POST /api/admin/events/`, `DELETE /api/admin/events/<id>/` |
-| `admin/roster.html?id=` | staff | the roster and placement routes |
+| `admin/roster.html?id=` | staff | the roster and placement routes. Each row shows the role; a guest row has no ban button |
 | `admin/participants.html` | staff | `GET /api/admin/participants/` (with `role`, the role filter and the Rôle column), `GET /api/admin/events/`, `GET /api/admin/dashboard/`, and for the pending filter `GET /api/admin/password-reset-requests/` with accept and refuse |
 | `admin/guests.html` | staff | `POST /api/admin/guests/import/` (multipart: the date and the CSV file). Shows the counts and the refused rows (#75) |
 | `admin/participant.html?id=` | staff | `GET` / `DELETE /api/admin/participants/<id>/`, the placement route, the ban routes and `POST /api/admin/participants/<id>/verification/` |

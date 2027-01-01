@@ -254,3 +254,24 @@ def test_import_refuses_a_response_id_longer_than_the_column():
 
     body = response.json()
     assert (body["created"], body["errors"][0]["code"]) == (0, "invalid_response_id")
+
+
+def test_a_guest_is_listed_with_the_guest_role_and_cannot_be_banned():
+    client = admin_client()
+    linked = evening(30)
+    import_sheet(client, linked, sheet("2027-01-01,sakura,Sakura Tanaka,Confirmé,0,1,,R1"))
+    event_id = next(
+        event["id"]
+        for event in client.get(reverse("karaoke-admin-events")).json()
+        if event["starts_at"][:10] == linked
+    )
+    row = client.get(reverse("karaoke-admin-roster", args=[event_id])).json()["rows"][0]
+
+    response = client.post(
+        reverse("karaoke-admin-bans", args=[row["participant_id"]]),
+        {"event_id": event_id},
+        format="json",
+    )
+
+    assert row["role"] == "guest"
+    assert response.status_code == 409

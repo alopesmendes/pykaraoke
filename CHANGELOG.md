@@ -10,6 +10,8 @@ Entries are written for someone **using** the site, not for someone reading the 
 ## [Unreleased]
 
 ### Added
+- Event roster: each row shows the participant's role, and a guest row has no ban button. A guest cannot be
+  banned by the API (409): a guest is cancelled on the sheet with "Annulé".
 - Users list: a Rôle column and a role filter (participant, admin, guest), as in the export.
 - Guests (#75): an admin imports the sign-up sheet of one evening as a CSV file. The import creates the
   evening if it does not exist yet, then a guest for each pseudo who answered, and their place for that
