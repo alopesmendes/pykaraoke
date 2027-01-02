@@ -37,6 +37,7 @@ bindPasswordToggle(confirm, document.getElementById('toggle-confirm'));
 function showInvalidLink() {
   form.hidden = true;
   invalid.hidden = false;
+  document.getElementById('invalid-title').focus(); // the form is gone: a screen reader goes on from the message
 }
 
 if (!token) showInvalidLink();

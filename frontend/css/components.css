@@ -849,8 +849,8 @@
 .song-row__tile {
   display: grid;
   place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: var(--touch-min);
+  height: var(--touch-min);
   flex-shrink: 0;
   border-radius: var(--shape-md);
   background: var(--color-surface-highest);
@@ -917,7 +917,7 @@ dialog p { margin: var(--space-sm) 0 0; color: var(--color-on-surface-variant); 
   color: var(--color-error);
 }
 
-.error { color: var(--color-error); }
+.error, .title-error { color: var(--color-error); }
 .hint { color: var(--color-on-surface-variant); }
 
 /* Live password checklist: each rule shows its state in text, not colour alone. */
@@ -1220,12 +1220,11 @@ th { font-size: var(--label-lg); font-weight: 600; }
 
 /* Roster (admin event page): seats panel beside the title, then a filter panel with chips and search. */
 .roster-seats { display: grid; gap: var(--space-sm); min-width: min(22rem, 100%); }
-.roster-seats__line .counter { white-space: nowrap; }
-.roster-seats__capacity { display: flex; align-items: flex-end; gap: var(--space-sm); }
+.roster-seats__capacity { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-sm); }
 .roster-seats__capacity .field { margin-block: 0; flex: 1 1 auto; }
 .roster-seats__capacity .field input { width: 6rem; }
 .roster-table .list-row-actions { flex-wrap: wrap; justify-content: flex-end; }
-.roster-seats__line { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-md); }
+.roster-seats__line { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--space-md); }
 .roster-toolbar { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-md); }
 .roster-toolbar__chips { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
 .roster-toolbar .field { margin-block: 0; }

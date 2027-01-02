@@ -250,7 +250,8 @@ send no personal data: no pseudo, no name, no participant id.
 
 The browser also contacts YouTube's embedded player (`youtube.com`, `iframe_api`) when someone
 presses play on a song (#81). That is the listener's browser, not the server, so the listener's
-IP address and YouTube cookies go to Google. Nothing is sent until play is pressed.
+IP address and YouTube cookies go to Google. Nothing is sent until play is pressed:
+YouTube's script loads on that first press (#97).
 
 The verification code and the password reset link go out through one more call:
 

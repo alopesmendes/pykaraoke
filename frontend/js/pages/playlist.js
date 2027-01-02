@@ -25,7 +25,7 @@ let deleting = null;
 const rows = new Map(); // song id → { song, tile, slot, message }
 const player = createSongPlayer(createYouTubeDriver({
   onState: (state) => player.onDriverState(state),
-  onError: () => player.onDriverError(),
+  onError: (message) => player.onDriverError(message),
 }));
 player.subscribe(paintRows);
 
