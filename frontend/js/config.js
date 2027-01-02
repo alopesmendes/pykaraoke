@@ -11,19 +11,19 @@ export function apiBaseFor(hostname) {
 
 export const API_BASE = apiBaseFor(globalThis.location?.hostname ?? '');
 
-// Request timing, in milliseconds. Sized for a Render free instance, which takes up to about a minute to wake.
-// They are proposals, not measurements: time a cold start on dev before changing them.
-export const REQUEST_TIMEOUT_MS = 60_000; // a request with no answer by then counts as a network failure
+// Request timing, in milliseconds. Sized for a Render free instance, which takes up to 120 s to wake.
+// Time a cold start on dev before changing them.
+export const REQUEST_TIMEOUT_MS = 120_000; // a request with no answer by then counts as a network failure
 export const WAKING_NOTICE_MS = 4_000; // a request still open after this shows the "waking up" notice
 export const RETRY_DELAYS_MS = [1_000, 3_000]; // GET only: silent retries, then the error is shown
-export const HEALTH_POLL_MS = [3_000, 6_000]; // the unavailable page: first checks...
-export const HEALTH_POLL_EVERY_MS = 10_000; // ...then one check every 10 s...
-export const HEALTH_GIVE_UP_MS = 180_000; // ...and no more checks after 3 minutes (the button stays)
+export const POLL_MS = [3_000, 6_000]; // while the server does not answer: the first new tries...
+export const POLL_EVERY_MS = 10_000; // ...then one every 10 s
+export const PAGE_GIVE_UP_MS = 180_000; // the unavailable page stops trying after 3 minutes (the button stays)
 
-// A free instance sleeps after 15 minutes idle. Past this time without an answer, the server is checked first.
+// A free instance sleeps after 15 minutes idle. Past this time without an answer, one request goes first.
 export const AWAKE_FOR_MS = 600_000;
 export const SAVED_NOTICE_MS = 1_000; // saved data on screen for longer than this shows its date
-export const WAKE_GIVE_UP_MS = 90_000; // the longest wait for it to wake, then the outage screens
+export const WAKE_GIVE_UP_MS = 120_000; // the longest wait for it to wake, then the outage screens
 export const QUEUE_WAIT_MS = 4_000; // a change with no answer by then shows as waiting to be sent
 export const QUEUE_RETRY_MS = 60_000; // how often waiting changes are tried again
 

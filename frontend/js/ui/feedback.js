@@ -1,7 +1,7 @@
 // What tells the user something happened: inline messages, errors, toasts and dialogs.
 
 import { t } from '../i18n.js';
-import { ApiError, setSlowRequestListener } from '../api.js';
+import { api, ApiError, setSlowRequestListener } from '../api.js';
 import { pageUrl, el, actionButton } from './dom.js';
 
 export function showMessage(el, text) {
@@ -63,6 +63,15 @@ const PANEL_CLASS = 'outage-panel';
 // The API could not answer, as opposed to refusing.
 export function isOutage(err) {
   return err instanceof ApiError && OUTAGE_KINDS.includes(err.kind);
+}
+
+// Asks the API once, for the profile without a token: its refusal is an answer, so the server is back.
+export async function serverAnswers() {
+  try {
+    return (await api('/api/me/', { auth: false, retry: false })) !== null; // null: not from the API
+  } catch (err) {
+    return !isOutage(err); // a refusal is an answer
+  }
 }
 
 // Puts the outage screen in place of a page body that could not load. The header and footer stay, and so does

@@ -1,7 +1,7 @@
 // What every page starts with: boot, the site header, its tools and the footer.
 
 import { t, currentLang, initLang, setLang } from '../i18n.js';
-import { api, isRefreshing, refreshSettled, wakeServer } from '../api.js';
+import { api, isRefreshing, refreshSettled } from '../api.js';
 import { eraseExpired, readSaved } from '../data-cache.js';
 import { eraseOldChanges, ownerIsHere, startOutbox } from '../outbox.js';
 import { isSignedIn } from '../session.js';
@@ -111,13 +111,11 @@ export async function bootVerify() {
 }
 
 // Public pages (sign-in, sign-up): the header is static markup; only the tools are added.
-// The server starts waking now, while the person types. The unavailable page runs its own checks instead.
-export async function bootPublic({ wake = true } = {}) {
+export async function bootPublic() {
   initTheme();
   eraseExpired();
   eraseOldChanges();
   watchSlowRequests();
-  if (wake) wakeServer().catch(() => {}); // the form reports the outage when it is sent
   await initLang();
   document.querySelector('.page-tools')?.append(...headerTools());
   applyIcons();

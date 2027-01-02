@@ -24,10 +24,10 @@ Run it: [frontend/README.md](../frontend/README.md). Design references: [fronten
 
 | Page | Who | Calls |
 |---|---|---|
-| `index.html` | everyone | `GET /health/` when the server may be asleep. Redirects to `events.html` or `sign-in.html` |
+| `index.html` | everyone | none. Redirects to `events.html` or `sign-in.html` |
 | `sign-in.html` | visitor | `POST /sign-in/`, or `POST /sign-in/guest/` in guest mode ("Je suis invité·e": the pseudo only, no password, #75) |
 | `404.html` | anyone | none. The static host serves it for an unknown address |
-| `unavailable.html?reason=&next=` | anyone | `GET /health/` only, to know when the server is back. Reached when the API cannot answer (#61) |
+| `unavailable.html?reason=&next=` | anyone | `GET /api/me/` only, without a token: its 401 says the server is back. Reached when the API cannot answer (#61) |
 | `sign-up.html` | visitor | `POST /sign-up/`, then goes to `verify.html` |
 | `forgot-password.html` | visitor | `POST /password-reset/` |
 | `reset-password.html` | visitor, with `#token=` in the link | `POST /password-reset/confirm/` |
@@ -151,13 +151,20 @@ flowchart TD
   `ApiError` with a `kind` (`validation`, `unauthorized`, `forbidden`, `notFound`, `conflict`,
   `unavailable`, `server`, `network`) and the response body. A 401 on a request made with `auth: false` (sign-in,
   sign-up) is a wrong password, not an expired session, so it does not renew.
-- **Waiting for the server (#92).** Render puts the API to sleep after 15 minutes idle, and refuses parallel
-  calls with a 429 while it wakes. So when the API has not answered for 10 minutes, `api.js` sends one
-  `GET /health/` and every other request waits for it, the token renewal included. It gives up after 90 s, or at
-  once with no connection, and the outage screens below take over. Public pages start this check as they open.
+- **Waiting for the server (#92, #100).** Render puts the API to sleep after 15 minutes idle, and refuses parallel
+  calls with a 429 while it wakes. So when the API has not answered for 10 minutes, one request goes first and the
+  others wait for its answer. Any answer of the API lets them go, a 401 included. With none, the first request is sent
+  again (after 3 s, 6 s, then every 10 s). It gives up after 120 s, or at once with no connection, and the outage
+  screens below take over.
+  - **Who goes first:** a GET, or a sign-in (`repeatable: true`), because sending them twice changes nothing. Before
+    any other write and before a token renewal, `api.js` sends `GET /api/me/` without a token.
+  - **Opening a page sends nothing just to wake the server**, so the first sign-in after a quiet time can take up to
+    2 minutes.
+  - **The frontend never calls `/health/`.** Some content blockers refuse it (`ERR_BLOCKED_BY_CONTENT_BLOCKER`).
+    Before #100 every request waited for that check, so nobody with such a blocker could sign in.
 - **Saved data first (#92).** See [Saved data](#saved-data).
 - **Outages (#61).** `unavailable` is a 502, 503 or 504, or a 429 with no `code` (Render's own). `network` is a request that got no answer; its
-  `offline` flag is set when the browser reports no connection. `server` is a 500. Every request has a 60 s
+  `offline` flag is set when the browser reports no connection. `server` is a 500. Every request has a 120 s
   timeout. A GET that fails with `network` or `unavailable` is retried twice (after 1 s and 3 s); a write
   (POST, PATCH, DELETE) is never retried, because a lost answer could mean the write happened. A request
   open after 4 s shows a "the server is waking up" line. The numbers are in `js/config.js`.
@@ -167,8 +174,8 @@ flowchart TD
   then does the session end. A network error or a 5xx keeps the tokens and reports the outage.
 - **The unavailable page.** `boot()`, `bootVerify()` and `bootPublic()` send the person to
   `unavailable.html?reason=waking|down|offline|error&next=<page>` when `/api/me/` cannot be reached. The
-  page shows one of four screens, polls `GET /health/` (at 3 s, 6 s, then every 10 s, for 3 minutes) and
-  returns to `next` when the server answers `ok`. `next` must be a known page name (`safeNext` in
+  page shows one of four screens, polls `GET /api/me/` without a token (at 3 s, 6 s, then every 10 s, for 3 minutes) and
+  returns to `next` when the API answers, even with a refusal. `next` must be a known page name (`safeNext` in
   `ui/feedback.js`), never a URL, so the page cannot be used as an open redirect.
 - **In place (#61).** A page whose data load fails with an outage does not leave the page. `showOutagePanel(err, load)`
   in `ui/feedback.js` hides the page body, keeps the header, and shows the same words as the screen above with a
@@ -298,7 +305,7 @@ flowchart LR
 | Saved data | `npm test` (`data-cache.test.mjs`, `saved-view.test.mjs`) | What is kept and never kept, expiry, every case that erases it, saved then live |
 | Outbox | `npm test` (`outbox.test.mjs`) | What can be queued, when it is sent, order, two tabs, lost answers, replacement, accounts |
 | Keys | `npm run i18n` (in `frontend/`) | Keys used in code and pages exist in both locales |
-| Browser | `npm run e2e` (in `frontend/`) | `verify.html` and the admin validation UI, and `unavailable.html` (the four screens, focus, 320px layout, the return to `next`, the redirects from a real page), and the saved data and waiting changes while the server sleeps (`offline.e2e.mjs`, #92 and #93), in headless Chrome, against a mock API. See below |
+| Browser | `npm run e2e` (in `frontend/`) | `verify.html` and the admin validation UI, and `unavailable.html` (the four screens, focus, 320px layout, the return to `next`, the redirects from a real page), and the saved data, the sign-in and the waiting changes while the server sleeps (`offline.e2e.mjs`, #92, #93 and #100), in headless Chrome, against a mock API. See below |
 | Tokens | `npm test` (`scripts/tokens.test.mjs`) | The v2 colour table, contrast of every pair, spacing, radius, elevation, motion, no hex in components |
 | Gate | `make check` | Repository lint and tests (the frontend is not part of the Python tests) |
 

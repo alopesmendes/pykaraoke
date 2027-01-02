@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ApiError } from '../js/api.js';
-import { safeNext, unavailableReason } from '../js/ui/feedback.js';
+import { safeNext, serverAnswers, unavailableReason } from '../js/ui/feedback.js';
 
 test('next accepts a known page, with its query', () => {
   assert.equal(safeNext('events.html'), 'events.html');
@@ -35,6 +35,27 @@ test('a network failure while offline is the offline screen', () => {
 test('502, 503 and 504 are the temporarily unavailable screen, and a 500 is the error screen', () => {
   assert.equal(unavailableReason(new ApiError(503, 'unavailable', null)), 'down');
   assert.equal(unavailableReason(new ApiError(500, 'server', null)), 'error');
+});
+
+test('returns to next when GET /api/me/ answers 401, without /health/', async () => {
+  const before = [globalThis.fetch, globalThis.localStorage];
+  const asked = [];
+  let answer;
+  globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+  globalThis.fetch = async (url) => {
+    asked.push(new URL(url).pathname);
+    if (!answer) throw new TypeError('Failed to fetch');
+    return { status: answer[0], ok: answer[0] < 300, json: async () => answer[1] };
+  };
+  try {
+    for (const [reply, back] of [[[401, {}], true], [[503, {}], false], [[429, null], false], [[200, null], false], [null, false]]) {
+      answer = reply;
+      assert.equal(await serverAnswers(), back, JSON.stringify(reply));
+    }
+    assert.deepEqual(asked, Array(5).fill('/api/me/'));
+  } finally {
+    [globalThis.fetch, globalThis.localStorage] = before;
+  }
 });
 
 test('404.html is the page for unknown addresses: one heading, a home link, no outside links', async () => {

@@ -7,7 +7,7 @@
 // any local host), so no backend is needed. Chrome is driven over a pipe with the DevTools protocol.
 //
 // What it proves that the node tests cannot: the four screens render from the query string, the heading takes
-// focus, the layout holds at 320px, the page returns to `next` when /health/ answers, an unsafe `next` falls back,
+// focus, the layout holds at 320px, the page returns to `next` when the API answers, an unsafe `next` falls back,
 // and a real page sends an outage to this screen.
 
 import { spawn } from 'node:child_process';
@@ -58,14 +58,14 @@ const server = createServer(async (req, res) => {
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const ORIGIN = `http://localhost:${server.address().port}`;
 
-// ---------- the mock: the health answer, and an outage for every other API call ----------
-// health: 'ok' or 'down'. outage: null, 'network' (no answer) or 'unavailable' (503).
-const state = { health: 'down', outage: null, failPaths: [], log: [] };
+// ---------- the mock: the answer to the page's check, and an outage for every other API call ----------
+// check: 'ok' or 'down', for the profile asked without a token. outage: null, 'network' (no answer) or 'unavailable' (503).
+const state = { check: 'down', outage: null, failPaths: [], log: [] };
 
-function route(method, url) {
+function route(method, url, signedIn) {
   const path = new URL(url).pathname;
   state.log.push(`${method} ${path}`);
-  if (path === '/health/') return state.health === 'ok' ? [200, { status: 'ok' }] : [503, { detail: 'down' }];
+  if (path === '/api/me/' && !signedIn) return state.check === 'ok' ? [401, { detail: 'no token' }] : [503, { detail: 'down' }];
   if (path === '/api/me/') return [200, { pseudo: 'marie', fullname: 'Marie Curie', is_staff: false, is_verified: true }];
   if (path === '/api/events/' || path === '/api/me/participations/') return [200, []];
   return [404, { detail: `no mock for ${path}` }];
@@ -146,7 +146,7 @@ try {
       ? [503, { detail: 'down' }]
       : state.forbidden === path
         ? [404, { detail: 'Not found' }]
-        : route(request.method, request.url);
+        : route(request.method, request.url, Boolean(request.headers.Authorization));
     cdp('Fetch.fulfillRequest', {
       requestId,
       responseCode: code,
@@ -195,7 +195,7 @@ try {
 
   await go('unavailable.html?reason=waking&next=events.html');
   check('waking: the heading says the server is waking up', (await visibleHeading()) === 'Le serveur se réveille', await visibleHeading());
-  check('waking: the body says it can take a minute', (await text('[data-reason]:not([hidden]) p')).includes("jusqu'à une minute"));
+  check('waking: the body says it can take two minutes', (await text('[data-reason]:not([hidden]) p')).includes("jusqu'à deux minutes"));
   check('waking: no retry button (it waits on its own)', await isHidden('#retry'));
   check('waking: the other three screens are hidden', (await isHidden('[data-reason="down"]')) && (await isHidden('[data-reason="offline"]')) && (await isHidden('[data-reason="error"]')));
 
@@ -238,18 +238,18 @@ try {
   await useLanguage('fr');
 
   // 5. Returning to the page the person was on.
-  state.health = 'down';
+  state.check = 'down';
   await go('unavailable.html?reason=down&next=sign-in.html');
-  state.health = 'ok';
+  state.check = 'ok';
   await click('#retry');
-  check('the server answers ok: the page goes back to next', await until(async () => (await path()) === '/sign-in.html'), await path());
+  check('returns to next when GET /api/me/ answers 401, without /health/', await until(async () => (await path()) === '/sign-in.html') && !state.log.some((entry) => entry.includes('/health/')), await path());
 
-  state.health = 'down';
+  state.check = 'down';
   await go('unavailable.html?reason=down&next=https://evil.example/');
-  state.health = 'ok';
+  state.check = 'ok';
   await click('#retry');
   check('an unsafe next falls back to events.html, never another site', await until(async () => (await path()) === '/events.html') && (await evaluate('location.origin')) === ORIGIN, await path());
-  state.health = 'down';
+  state.check = 'down';
 
   await go('unavailable.html?reason=down&next=events.html');
   await click('#retry');
@@ -257,7 +257,7 @@ try {
   check('still down: the page stays and says it is checking again', (await text('#status')).length > 0 && (await path()) === '/unavailable.html', await text('#status'));
 
   // 6. A real page sends an outage here, through the boot path.
-  state.health = 'down';
+  state.check = 'down';
   state.outage = 'network';
   await go('events.html');
   check('a page with no answer from the API goes to the waking screen', await until(async () => (await path()) === '/unavailable.html'), await path());
@@ -268,13 +268,13 @@ try {
   check('a 503 from the API goes to the temporarily unavailable screen', await until(async () => (await search()).includes('reason=down')), await search());
   state.outage = null;
 
-  // 7. Nothing else: the unavailable page only ever calls /health/.
+  // 7. Nothing else: the unavailable page only ever asks for the profile.
   state.log.length = 0;
   await go('unavailable.html?reason=down&next=events.html');
-  // The first automatic check comes 3 s after the page loads (HEALTH_POLL_MS[0]).
+  // The first automatic check comes 3 s after the page loads (POLL_MS[0]).
   await until(async () => state.log.length > 0, 6000);
   await sleep(300);
-  check('the unavailable page only calls /health/', state.log.length > 0 && state.log.every((entry) => entry.endsWith('/health/')), state.log.join(', '));
+  check('the unavailable page only calls /api/me/', state.log.length > 0 && state.log.every((entry) => entry === 'GET /api/me/'), state.log.join(', '));
 
   // 8. In place: one load fails on a page that loaded fine. The page keeps its header and shows the panel.
   state.failPaths = ['/api/events/'];

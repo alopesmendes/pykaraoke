@@ -143,6 +143,8 @@ Entries are written for someone **using** the site, not for someone reading the 
 - Claude Code workflow: 7 skills, 5 agents, committed permissions, auto-format hook.
 
 ### Fixed
+- Signing in works again in a browser with a content blocker (#100). Some blockers refuse one technical address, and the site waited for it before sending anything. It no longer uses it.
+- Signing in while the server wakes up (#100): the site keeps trying for up to 2 minutes, with your form still filled in. If the server does not answer, the message says so, and mentions your network only when you are offline.
 - Playlist (#97): opening a playlist no longer contacts YouTube. Before, it gave Google your IP address even if you never pressed play. If YouTube cannot be reached, the song now says so, and you can press again.
 - Accessibility (#97): the play button is 48px, the seats line of the admin participants page fits a small screen with large text, and an invalid password reset link is read out by a screen reader.
 - Signing out while the session is being renewed no longer signs you back in, and two open tabs no longer sign each other out (#92).

@@ -30,7 +30,7 @@ async function openTab(timing = {}) {
 }
 
 const stored = () => JSON.parse(localStorage.getItem('pykaraoke.outbox') ?? '[]');
-const sent = () => calls.filter((line) => line !== 'GET /health/' && !line.startsWith('GET'));
+const sent = () => calls.filter((line) => !line.startsWith('GET'));
 const asleep = () => { throw new TypeError('no answer'); };
 
 beforeEach(() => {
@@ -66,8 +66,9 @@ beforeEach(() => {
     const path = String(url).replace(/^https?:\/\/[^/]+/, '');
     calls.push(`${method} ${path}`);
     const answer = server(method, path, body && JSON.parse(body));
-    // A server that answers anything is awake. One that hangs on a change is awake too.
-    return path === '/health/' ? reply(200, { status: 'ok' }) : answer;
+    // A server that answers anything is awake. One that hangs on a change is awake too. The read that goes first has
+    // no token, so it is refused.
+    return path === '/api/me/' ? reply(401) : answer;
   };
   setTimings({ retryDelaysMs: [], wakePollMs: [], wakePollEveryMs: 5, wakeGiveUpMs: 1, timeoutMs: 1000, slowMs: 60_000 });
   setSignInRedirect(() => {});
@@ -196,6 +197,12 @@ test('the queue is sent in order when the connection returns', async () => {
   assert.deepEqual(sent(), BOTH);
 });
 
+test('waiting changes are sent after a read answers', async () => {
+  const tab = await leaveTwoWaiting();
+  await tab.flush();
+  assert.deepEqual(calls, ['GET /api/me/', ...BOTH]);
+});
+
 test('the queue is sent when the tab becomes visible, not when it is hidden', async () => {
   await leaveTwoWaiting();
   document.visibilityState = 'hidden';
@@ -234,7 +241,7 @@ test('the queue is tried again at each interval while something waits, and only 
 
 test('an outage keeps the change and stops there, so the order holds', async () => {
   const tab = await leaveTwoWaiting();
-  server = (method) => (method === 'DELETE' ? reply(503) : reply(200, { status: 'ok' }));
+  server = (method) => (method === 'DELETE' ? reply(503) : reply(200));
   await tab.flush();
   assert.deepEqual(sent(), [BOTH[0]]);
   assert.equal(stored().length, 2);
@@ -295,7 +302,7 @@ test('cancelling a sign-up that was never sent sends nothing', async () => {
 
 test('cancelling a sign-up that may have arrived is sent after it', async () => {
   const tab = await openTab();
-  server = (method) => (method === 'POST' ? asleep() : reply(200, { status: 'ok' }));
+  server = (method) => (method === 'POST' ? asleep() : reply(200));
   await change(tab, false, { intent: 'going', invites: 0 });
   server = asleep;
   await change(tab, false, { intent: 'not_going' });
@@ -308,7 +315,7 @@ test('cancelling a sign-up that may have arrived is sent after it', async () => 
 // The server applies the change, but the answer never arrives. Then the resend gets `status`.
 async function loseTheAnswer(kind, details, status, body, reads) {
   const tab = await openTab();
-  server = (method) => (method === 'GET' ? reply(200, { status: 'ok' }) : asleep());
+  server = (method) => (method === 'GET' ? reply(200) : asleep());
   await tab.submit(kind, { eventId: 'e1', name: 'x', ...details });
   server = (method, path) => (method === 'GET' ? reads(path) : reply(status, body));
   await tab.flush();
@@ -355,7 +362,7 @@ test('a resent duet ask answered 409 worked', async () => {
 });
 
 test('the state cannot be read: the change stays, to be decided later', async () => {
-  await loseTheAnswer('signup', { body: { invites: 1 } }, 409, {}, (path) => (path === '/health/' ? reply(200, { status: 'ok' }) : reply(503)));
+  await loseTheAnswer('signup', { body: { invites: 1 } }, 409, {}, () => reply(503));
   assert.equal(stored().length, 1);
   assert.equal(stored()[0].refused, null);
 });
