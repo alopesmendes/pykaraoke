@@ -1,8 +1,8 @@
 # 40: The first real request wakes the server
 
-*What to learn from a health check that blocked sign-in. Milestone 3.*
+*What to learn from a health check that blocked every page. Milestone 3.*
 
-**Shipped:** sign-in no longer depends on `/health/`, and keeps trying for 120 s while the server wakes
+**Shipped:** no page depends on `/health/` any more, and sign-in keeps trying for 120 s while the server wakes
 **Files:** `frontend/js/api.js`, `frontend/js/pages/sign-in.js`, `frontend/js/ui/feedback.js`, `frontend/scripts/offline.e2e.mjs`
 
 ---
@@ -43,7 +43,7 @@
 
 ## Gotchas hit
 
-- **Every test was green and nobody could sign in** → the mock always answered `/health/` → the mock now refuses it, as
+- **Every test was green and no page worked with a blocker** → the mock always answered `/health/` → the mock now refuses it, as
   a blocker does, and a check counts the calls to it.
 - **The first suspects were CORS and Render** → the server answered 200 to `curl` and to a clean Chrome → the error name
   in the Console gave the cause in one line. Ask for it first.

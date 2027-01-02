@@ -161,7 +161,7 @@ flowchart TD
   - **Opening a page sends nothing just to wake the server**, so the first sign-in after a quiet time can take up to
     2 minutes.
   - **The frontend never calls `/health/`.** Some content blockers refuse it (`ERR_BLOCKED_BY_CONTENT_BLOCKER`).
-    Before #100 every request waited for that check, so nobody with such a blocker could sign in.
+    Before #100 every request waited for that check, so no page worked with such a blocker.
 - **Saved data first (#92).** See [Saved data](#saved-data).
 - **Outages (#61).** `unavailable` is a 502, 503 or 504, or a 429 with no `code` (Render's own). `network` is a request that got no answer; its
   `offline` flag is set when the browser reports no connection. `server` is a 500. Every request has a 120 s

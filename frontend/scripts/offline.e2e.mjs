@@ -284,6 +284,29 @@ try {
   await go('404.html');
   await evaluate('localStorage.clear()');
 
+  // Every signed-in page, with /health/ refused and no recent answer: the page calls the API and stays (#100).
+  const SIGNED_IN_PAGES = [
+    'events.html', 'history.html', `event.html?id=${EVENT}`, `playlist.html?id=${EVENT}`, 'verify.html',
+    'admin/events.html', `admin/roster.html?id=${EVENT}`, 'admin/participants.html', 'admin/participant.html?id=p1',
+    'admin/guests.html',
+  ];
+  for (const page of SIGNED_IN_PAGES) {
+    state.data = freshData();
+    state.data.me = { ...state.data.me, is_staff: true, role: 'admin', is_verified: page !== 'verify.html' };
+    await go('404.html');
+    await evaluate('localStorage.clear()');
+    await signIn();
+    state.log = [];
+    await go(page);
+    const called = await until(async () => state.log.includes('GET /api/me/'), 3000);
+    await sleep(300);
+    const stays = (await evaluate('location.pathname')) === `/${page.split('?')[0]}`;
+    check(`${page.split('?')[0]}: opens when /health/ is refused`, called && stays, state.log.join(', '));
+  }
+  state.data = freshData();
+  await go('404.html');
+  await evaluate('localStorage.clear()');
+
   // 2. A first visit with nothing saved waits for the server, then shows the page.
   await signIn();
   await fallAsleep();
