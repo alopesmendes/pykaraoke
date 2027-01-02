@@ -1,11 +1,12 @@
-// Browser run of the saved data and the wake-up check (#92), and of the changes made meanwhile (#93), in headless
-// Chrome, against a mock API that sleeps.
+// Browser run of the saved data and the request that wakes the server (#92, #100), and of the changes made meanwhile
+// (#93), in headless Chrome, against a mock API that sleeps.
 //
 //   npm run e2e                    (from frontend/)
 //   CHROME_PATH=/path/to/chrome npm run e2e
 //
-// Not part of `npm test`: it needs Chrome. While the mock sleeps, /health/ hangs, as Render holds the request that
-// wakes a service. Any other call in that time is an error: it would get a 429 from Render.
+// Not part of `npm test`: it needs Chrome. While the mock sleeps, the first request hangs, as Render holds the one
+// that wakes a service. Any other call in that time is an error: it would get a 429 from Render. /health/ is always
+// refused, as some content blockers do (#100).
 //
 // What it proves that the node tests cannot: the real pages show saved data while the server sleeps, then the live
 // data, and the update disturbs neither an unsaved choice nor a playing song.
@@ -62,10 +63,10 @@ const ORIGIN = `http://localhost:${server.address().port}`;
 const accessToken = (n) => `h.${Buffer.from(JSON.stringify({ sub: 'marie-id', n })).toString('base64url')}.s`;
 const FIRST_TOKEN = accessToken(1);
 
-// ---------- the mock: a server that is awake, asleep or down ----------
+// ---------- the mock: a server that is awake, asleep, starting (no answer yet) or down ----------
 const EVENT = 'e1';
 const iso = (days) => new Date(Date.now() + days * 86_400_000).toISOString();
-const state = { server: 'awake', held: [], log: [], early: [], refuse: null, renew: null, data: null, answers: {} };
+const state = { server: 'awake', held: [], log: [], early: [], health: 0, refuse: null, renew: null, data: null, answers: {} };
 const freshData = () => ({
   me: { pseudo: 'marie', fullname: 'Marie Curie', is_staff: false, is_verified: true, role: 'participant' },
   event: { id: EVENT, title: 'Soirée Jazz', place: 'Chez Marie', starts_at: iso(9), signup_deadline: iso(5), duration_minutes: 180, capacity: 12, seats_taken: 4 },
@@ -78,7 +79,6 @@ state.data = freshData();
 function route(path) {
   const { me, event, participation, budget, songs } = state.data;
   const answers = {
-    '/health/': { status: 'ok' },
     '/api/me/': me,
     '/api/events/': [event],
     '/api/me/participations/': participation ? [{ ...event, ...participation }] : [],
@@ -166,34 +166,51 @@ try {
     body: Buffer.from(JSON.stringify(body)).toString('base64'),
   }).catch(() => {}); // the page that asked may be gone
 
+  // The answer of a server that is awake.
+  const answer = (requestId, request) => {
+    const path = new URL(request.url).pathname;
+    if (['GET', 'OPTIONS'].includes(request.method)) {
+      const [code, body] = route(path);
+      fulfil(requestId, request.method === 'OPTIONS' ? 200 : code, body);
+    } else if (request.method === 'POST' && path === '/sign-in/') {
+      fulfil(requestId, 200, { access_token: FIRST_TOKEN, refresh_token: 'r' });
+    } else {
+      const [code, body] = write(request.method, path, request.postData ? JSON.parse(request.postData) : null);
+      fulfil(requestId, code, body);
+    }
+  };
+
   listeners.push((msg) => {
     if (msg.sessionId !== sessionId) return;
     if (msg.method === 'Runtime.exceptionThrown') pageErrors.push(msg.params.exceptionDetails.exception?.description ?? msg.params.exceptionDetails.text);
     if (msg.method !== 'Fetch.requestPaused') return;
     const { requestId, request } = msg.params;
     const path = new URL(request.url).pathname;
+    if (path === '/health/') {
+      state.health += 1;
+      cdp('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' }).catch(() => {});
+      return;
+    }
     if (request.method !== 'OPTIONS') state.log.push(`${request.method} ${path}`);
     if (state.renew && path === '/api/token/refresh/' && request.method === 'POST') {
       state.renew.push(requestId); // the renewal stays on its way until the test answers it
     } else if (state.renew && path.startsWith('/api/') && request.headers.Authorization === `Bearer ${FIRST_TOKEN}`) {
       fulfil(requestId, 401, {});
-    } else if (state.server === 'down') {
+    } else if (state.server === 'down' || (state.server === 'starting' && request.method !== 'OPTIONS')) {
       cdp('Fetch.failRequest', { requestId, errorReason: 'ConnectionRefused' }).catch(() => {});
-    } else if (state.server === 'asleep' && path === '/health/') {
-      state.held.push(requestId);
-    } else if (state.server === 'asleep') {
+    } else if (state.server === 'asleep' && state.held.length === 0 && request.method !== 'OPTIONS') {
+      state.held.push({ requestId, request });
+    } else if (state.server === 'asleep' && request.method !== 'OPTIONS') {
       state.early.push(path);
       fulfil(requestId, 429, null);
-    } else if (!['GET', 'OPTIONS'].includes(request.method)) {
-      const [code, body] = write(request.method, path, request.postData ? JSON.parse(request.postData) : null);
-      fulfil(requestId, code, body);
     } else {
-      fulfil(requestId, request.method === 'OPTIONS' ? 200 : route(path)[0], route(path)[1]);
+      answer(requestId, request);
     }
   });
 
   await cdp('Page.enable');
   await cdp('Runtime.enable');
+  await cdp('Network.enable'); // setBlockedURLs needs it
   await cdp('Fetch.enable', { patterns: [{ urlPattern: `${API_ORIGIN}/*` }] });
   await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
 
@@ -207,6 +224,7 @@ try {
   };
   const go = async (path) => {
     await evaluate('window.previousPage = true');
+    state.held = []; // the page that asked is gone
     await cdp('Page.navigate', { url: `${ORIGIN}/${path}` });
     // The same address may open again: wait for the new document, not the one that is leaving.
     await until(() => evaluate(`!window.previousPage && document.readyState === 'complete'`));
@@ -215,7 +233,7 @@ try {
   const has = (selector) => evaluate(`!!document.querySelector('${selector}')`);
   const shows = (selector, words, timeout) => until(async () => (await text(selector))?.includes(words), timeout);
   const click = (selector) => evaluate(`document.querySelector('${selector}').click()`);
-  // The server's last answer is an hour old, so the page has to check that it is awake.
+  // The server's last answer is an hour old, so one request has to go first.
   const fallAsleep = async () => {
     await evaluate(`localStorage.setItem('pykaraoke.lastAnswer', String(Date.now() - 3600000))`);
     state.server = 'asleep';
@@ -225,27 +243,69 @@ try {
   };
   const wakeUp = () => {
     state.server = 'awake';
-    for (const id of state.held.splice(0)) fulfil(id, 200, { status: 'ok' });
+    for (const { requestId, request } of state.held.splice(0)) answer(requestId, request);
   };
   const signIn = () => evaluate(`localStorage.setItem('pykaraoke.tokens', JSON.stringify({ access: '${FIRST_TOKEN}', refresh: 'r' }))`);
 
-  // 1. A visitor: the entry page and the sign-in page wake the server at once.
+  // 1. A visitor: opening a page sends nothing. The sign-in itself wakes the server.
   await go('404.html');
   await evaluate('localStorage.clear()');
   await fallAsleep();
-  await go('sign-in.html');
-  check('sign-in page: wakes the server as soon as it opens', await until(async () => state.log.includes('GET /health/')), state.log.join(', '));
-  check('sign-in page: says the server is waking up', await shows('.waking-notice', 'Le serveur se réveille'));
-  wakeUp();
-  check('sign-in page: the line goes when the server answers', await until(() => evaluate(`document.querySelector('.waking-notice').hidden`)));
-  await fallAsleep();
-  // index.html moves on at once, so its own call is told apart by blocking the next page's scripts.
-  await cdp('Network.enable');
-  await cdp('Network.setBlockedURLs', { urls: ['*/js/pages/sign-in.js'] });
   await go('index.html');
-  check('index.html: wakes the server as soon as it opens', await until(async () => state.log.includes('GET /health/')), state.log.join(', '));
-  await cdp('Network.setBlockedURLs', { urls: [] });
+  await until(async () => (await evaluate('location.pathname')) === '/sign-in.html');
+  await until(() => has('.page-tools button'));
+  await sleep(500);
+  check('sign-in.html and index.html send nothing to wake the server', state.log.length === 0 && state.health === 0, state.log.join(', '));
+  const fillAndSubmit = () => evaluate(`document.getElementById('pseudo').value = 'marie';
+    document.getElementById('password').value = 'secret-123'; document.getElementById('signin-form').requestSubmit()`);
+  const SIGN_IN_KEPT = `document.getElementById('pseudo').value === 'marie' && document.getElementById('password').value === 'secret-123' && document.getElementById('error').hidden`;
+  await fillAndSubmit();
+  const noticed = await shows('.waking-notice', 'Le serveur se réveille');
+  const kept = await evaluate(SIGN_IN_KEPT);
+  const sentOnce = state.log.join() === 'POST /sign-in/' && state.early.length === 0;
   wakeUp();
+  const signedIn = await until(async () => (await evaluate('location.pathname')) === '/events.html');
+  check('a sign-in to a sleeping server shows the waking notice, keeps the form filled and succeeds', noticed && kept && sentOnce && signedIn, `notice ${noticed}, kept ${kept}, once ${sentOnce}, signed in ${signedIn}`);
+
+  // The server starts, and its first answers never reach the page: the sign-in goes again by itself.
+  await go('404.html');
+  await evaluate('localStorage.clear()');
+  await fallAsleep();
+  state.server = 'starting';
+  await go('sign-in.html');
+  await until(() => has('.page-tools button'));
+  await fillAndSubmit();
+  await until(async () => state.log.length === 1);
+  await sleep(300);
+  const stillKept = await evaluate(SIGN_IN_KEPT);
+  state.server = 'awake';
+  const signedInLater = await until(async () => (await evaluate('location.pathname')) === '/events.html');
+  check('a sign-in that fails while the server starts is sent again, with the form still filled', stillKept && signedInLater, `kept ${stillKept}, signed in ${signedInLater}`);
+  await go('404.html');
+  await evaluate('localStorage.clear()');
+
+  // Every signed-in page, with /health/ refused and no recent answer: the page calls the API and stays (#100).
+  const SIGNED_IN_PAGES = [
+    'events.html', 'history.html', `event.html?id=${EVENT}`, `playlist.html?id=${EVENT}`, 'verify.html',
+    'admin/events.html', `admin/roster.html?id=${EVENT}`, 'admin/participants.html', 'admin/participant.html?id=p1',
+    'admin/guests.html',
+  ];
+  for (const page of SIGNED_IN_PAGES) {
+    state.data = freshData();
+    state.data.me = { ...state.data.me, is_staff: true, role: 'admin', is_verified: page !== 'verify.html' };
+    await go('404.html');
+    await evaluate('localStorage.clear()');
+    await signIn();
+    state.log = [];
+    await go(page);
+    const called = await until(async () => state.log.includes('GET /api/me/'), 3000);
+    await sleep(300);
+    const stays = (await evaluate('location.pathname')) === `/${page.split('?')[0]}`;
+    check(`${page.split('?')[0]}: opens when /health/ is refused`, called && stays, state.log.join(', '));
+  }
+  state.data = freshData();
+  await go('404.html');
+  await evaluate('localStorage.clear()');
 
   // 2. A first visit with nothing saved waits for the server, then shows the page.
   await signIn();
@@ -275,7 +335,7 @@ try {
     check(`${name}: the header shows from the saved profile`, await shows('.site-header', '@marie', 3000));
     check(`${name}: the saved data is dated`, await shows('.saved-notice', 'Données du', 3000), await text('.saved-notice'));
     check(`${name}: no sideways scroll at 390px`, await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'));
-    check(`${name}: only /health/ is called, once`, state.early.length === 0 && state.log.length === 1, state.log.join(', '));
+    check(`${name}: only one request is sent`, state.early.length === 0 && state.log.length === 1, state.log.join(', '));
     state.data.event.title = 'Soirée Rock';
     state.data.songs[0].title = 'So What';
     wakeUp();
@@ -405,6 +465,7 @@ try {
   check('reload: the change is still there', await shows('#placement', WAITING, 3000) && (await text('#guest-count')) === '1');
   check('asleep: no change was sent to a sleeping server', state.early.length === 0 && changes().length === 0, changes().join(' | '));
   wakeUp();
+  check('waiting changes are sent when the server is back', await until(async () => changes().length === 1), changes().join(' | '));
   check('server back: the strip goes', await until(async () => !(await visible('.outbox-strip'))));
   check('server back: the placement is the one of the server', await until(async () => (await text('#placement')) === 'En attente'), await text('#placement'));
   await sleep(500);
@@ -530,6 +591,7 @@ try {
   check('Japanese: the date line is translated', await shows('.saved-notice', '時点のデータです', 3000), await text('.saved-notice'));
   wakeUp();
 
+  check('no page ever calls /health/', state.health === 0, String(state.health));
   check('no console error or exception in the whole run', pageErrors.length === 0, pageErrors.join(' | '));
 } catch (err) {
   console.error('HARNESS ERROR', err);

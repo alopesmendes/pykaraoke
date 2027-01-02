@@ -56,6 +56,7 @@ feature. Every feature gets one file here.
 | 37 | [Saved data first: a cache, a gate and a race](37-saved-data-first.md) | 3 | todo |
 | 38 | [The outbox: send it once, later](38-outbox.md) | 3 | todo |
 | 39 | [Third-party scripts: load them when asked](39-youtube-on-play.md) | 3 | todo |
+| 40 | [The first real request wakes the server: content blockers, idempotent requests, a shared promise](40-first-request-wakes-the-server.md) | 3 | todo |
 
 New entries are appended here by `/learning-checklist`.
 

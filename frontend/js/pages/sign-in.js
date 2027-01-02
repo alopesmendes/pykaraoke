@@ -63,11 +63,12 @@ document.getElementById('signin-form').addEventListener('submit', async (event) 
   spinner.hidden = false;
   try {
     const pair = guestMode
-      ? await api('/sign-in/guest/', { method: 'POST', body: { pseudo: data.get('pseudo') }, auth: false })
+      ? await api('/sign-in/guest/', { method: 'POST', body: { pseudo: data.get('pseudo') }, auth: false, repeatable: true })
       : await api('/sign-in/', {
         method: 'POST',
         body: { pseudo: data.get('pseudo'), password: data.get('password') },
         auth: false,
+        repeatable: true,
       });
     startSession({ access: pair.access_token, refresh: pair.refresh_token });
     location.replace(pageUrl('events.html'));
