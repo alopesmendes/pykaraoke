@@ -55,6 +55,7 @@ feature. Every feature gets one file here.
 | 36 | [Keep prod awake: a scheduler and a shared budget](36-keep-prod-awake.md) | 3 | todo |
 | 37 | [Saved data first: a cache, a gate and a race](37-saved-data-first.md) | 3 | todo |
 | 38 | [The outbox: send it once, later](38-outbox.md) | 3 | todo |
+| 39 | [Third-party scripts: load them when asked](39-youtube-on-play.md) | 3 | todo |
 
 New entries are appended here by `/learning-checklist`.
 

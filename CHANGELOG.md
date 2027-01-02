@@ -143,6 +143,8 @@ Entries are written for someone **using** the site, not for someone reading the 
 - Claude Code workflow: 7 skills, 5 agents, committed permissions, auto-format hook.
 
 ### Fixed
+- Playlist (#97): opening a playlist no longer contacts YouTube. Before, it gave Google your IP address even if you never pressed play. If YouTube cannot be reached, the song now says so, and you can press again.
+- Accessibility (#97): the play button is 48px, the seats line of the admin participants page fits a small screen with large text, and an invalid password reset link is read out by a screen reader.
 - Signing out while the session is being renewed no longer signs you back in, and two open tabs no longer sign each other out (#92).
 - Admin (#85): placement and ban now take the event's lock before they read its capacity or write a seat. An admin who lowers the capacity while the deadline run is placing people can no longer end up with more people accepted than seats, and an admin's refusal can no longer be overwritten by a capacity raise that was running at the same time.
 - A guest can open the event they are linked to from the list (it answered "Introuvable"). The event page is read-only for a guest, the playlist and duets are open to them as to any singer, and the profile carries the role.

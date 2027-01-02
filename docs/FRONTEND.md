@@ -60,9 +60,9 @@ The song player (#81), on `playlist.html`:
 
 - The play control on a song row plays that song's YouTube video in the official embedded player, under the row. The server does not fetch the video.
 - `js/ui/song-player.js` decides what plays, with no DOM: one song at a time, pause and resume on the same song, a link that is not YouTube never reaches the player, and a video that cannot play shows a message on its row.
-- `js/ui/youtube-driver.js` wraps the YouTube IFrame Player API. The API script loads from youtube.com when the module is created. The driver runs only in the browser.
+- `js/ui/youtube-driver.js` wraps the YouTube IFrame Player API. The API script loads from youtube.com at the first press on play, never when the page opens, because it gives Google the person's IP address (#97). If YouTube has not answered after 10 seconds, the row says so and the next press tries again. A press to pause while it loads is remembered. When a phone blocks the start, the row shows play again. The driver runs only in the browser.
 - Reloading the song list stops playback, because the rows are replaced.
-- Tests: `scripts/player.test.mjs` (the controller). The driver is checked in the browser only.
+- Tests: `scripts/player.test.mjs` (the controller). The driver is checked in the browser only, by `scripts/design-system.e2e.mjs`, with a stand-in for YouTube's script.
 
 The verification page (#56):
 
@@ -326,7 +326,8 @@ page at 320, 390, 768 and 1280px, light and dark, French and Japanese, and check
 outside `.table-scroll`, no clipped text at 200%, 48px targets, visible focus in both themes, every status
 chip with an icon and a label, reduced motion, the three fonts from `fonts/` with no outside request, the
 h1 size per breakpoint, every dialog `aria-modal="true"`, every error `role="alert"`, and the drawer and
-progress values at run time. It is not in `npm test`: it needs Chrome.
+progress values at run time. It also checks that opening any page contacts no outside site, and that the playlist
+contacts YouTube only on play (#97). It is not in `npm test`: it needs Chrome.
 
 ## Decisions and known gaps
 

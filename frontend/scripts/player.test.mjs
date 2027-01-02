@@ -90,7 +90,7 @@ test('a player error shows a message on the song\'s row', () => {
   const player = createSongPlayer(driver);
 
   player.press(song('s1', 'https://youtu.be/gone'), {});
-  player.onDriverError();
+  player.onDriverError('playlist.playFailed');
   assert.equal(player.stateOf('s1'), 'error');
   assert.equal(i18n.t(player.messageOf('s1')), 'Cette vidéo ne peut pas être lue ici (supprimée, privée ou lecture désactivée).');
 

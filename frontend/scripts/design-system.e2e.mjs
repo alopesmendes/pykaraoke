@@ -72,8 +72,8 @@ const USERS = [
   { id: PAUL, pseudo: 'paul', fullname: 'Paul Dirac', created_at: '2027-01-02T10:00:00Z', karaoke_count: 1, is_globally_banned: false, is_verified: true, is_staff: false, event_status: 'going' },
 ];
 const SONGS = [
-  { id: 11, title: 'Plastic Love', duration_seconds: 245, owner_pseudo: 'marie', is_mine: true, co_singers: [], position: 1 },
-  { id: 12, title: 'Mr. Blue Sky', duration_seconds: 310, owner_pseudo: 'paul', is_mine: false, co_singers: [], position: 2 },
+  { id: 11, url: 'https://www.youtube.com/watch?v=aaaaaaaaaaa', title: 'Plastic Love', duration_seconds: 245, owner_pseudo: 'marie', is_mine: true, co_singers: [], position: 1 },
+  { id: 12, url: 'https://youtu.be/bbbbbbbbbbb', title: 'Mr. Blue Sky', duration_seconds: 310, owner_pseudo: 'paul', is_mine: false, co_singers: [], position: 2 },
 ];
 const state = { verified: true, staff: false, code: '123456' };
 
@@ -249,6 +249,24 @@ try {
     return r.result.value;
   };
 
+  // Stands in for YouTube's player script: it draws a marker where the video goes, and says it is playing.
+  const FAKE_YOUTUBE = `window.YT = { Player: function (node, options) {
+      const video = document.createElement('div');
+      video.className = 'fake-video';
+      video.textContent = options.videoId;
+      node.replaceWith(video);
+      this.destroy = () => video.remove();
+      // As the real one: the controls exist once it is ready.
+      setTimeout(() => {
+        this.playVideo = () => { video.dataset.playing = 'true'; options.events.onStateChange({ data: 1 }); };
+        this.pauseVideo = () => { video.dataset.playing = 'false'; options.events.onStateChange({ data: 2 }); };
+        this.playVideo();
+        options.events.onReady();
+        if (window.blockAutoplay) { video.dataset.playing = 'false'; options.events.onAutoplayBlocked(); }
+      }, 50);
+    } };
+    window.onYouTubeIframeAPIReady();`;
+
   const pageErrors = [];
   const outsideRequests = [];
   listeners.push((msg) => {
@@ -261,6 +279,19 @@ try {
     }
     if (msg.method !== 'Fetch.requestPaused') return;
     const { requestId, request } = msg.params;
+    if (request.url.startsWith('https://www.youtube.com/')) {
+      if (state.youtube === 'down') cdp('Fetch.failRequest', { requestId, errorReason: 'ConnectionRefused' });
+      else if (state.youtube === 'slow') state.held = requestId; // the test answers it
+      else {
+        cdp('Fetch.fulfillRequest', {
+          requestId,
+          responseCode: 200,
+          responseHeaders: [{ name: 'Content-Type', value: 'text/javascript' }],
+          body: Buffer.from(state.youtube === 'half' ? 'window.YT = { loading: 1 };' : FAKE_YOUTUBE).toString('base64'),
+        });
+      }
+      return;
+    }
     const cors = [
       { name: 'Access-Control-Allow-Origin', value: ORIGIN },
       { name: 'Access-Control-Allow-Headers', value: 'authorization, content-type, accept' },
@@ -282,7 +313,7 @@ try {
   await cdp('Page.enable');
   await cdp('Runtime.enable');
   await cdp('Network.enable');
-  await cdp('Fetch.enable', { patterns: [{ urlPattern: `${API_ORIGIN}/*` }] });
+  await cdp('Fetch.enable', { patterns: [{ urlPattern: `${API_ORIGIN}/*` }, { urlPattern: 'https://www.youtube.com/*' }] });
 
   // The session, the language and the theme are set before each page loads.
   let sessionScript = null;
@@ -300,6 +331,7 @@ try {
     await sleep(120);
   };
   const pathOf = () => evaluate('location.pathname');
+  const has = (selector) => evaluate(`!!document.querySelector('${selector}')`);
   const text = (selector) => evaluate(`document.querySelector('${selector}')?.textContent.replace(/\\s+/g, ' ').trim() ?? null`);
 
   // ---------- 1. Every page, both themes, both languages, four widths ----------
@@ -340,6 +372,57 @@ try {
       }
     }
   }
+
+  // The pages the table above leaves out: opened once, for their requests only.
+  await useSession({ signedIn: true, lang: 'fr', theme: 'light' });
+  state.staff = true;
+  for (const path of ['404.html', 'forgot-password.html', 'reset-password.html', 'unavailable.html', 'admin/guests.html', 'index.html']) await go(path);
+  check('pages: opening them contacts no outside site', outsideRequests.length === 0, [...new Set(outsideRequests)].join(' '));
+
+  // ---------- 1b. The playlist contacts YouTube when someone presses play, not before ----------
+  await useSession({ signedIn: true, lang: 'fr', theme: 'light' });
+  state.verified = true;
+  await viewport(390);
+  await go('playlist.html?id=1');
+  outsideRequests.length = 0;
+  const pressPlay = async () => {
+    await evaluate(`document.querySelector('.song-row__tile').click()`);
+    await sleep(300);
+  };
+  state.youtube = 'down';
+  await pressPlay();
+  check('play: the first press loads the YouTube player', outsideRequests.join() === 'https://www.youtube.com/iframe_api', outsideRequests.join(' '));
+  check('play: YouTube cannot be reached, and the row says so', (await text('.song-row__error'))?.startsWith("YouTube n'a pas répondu"), await text('.song-row__error'));
+  state.youtube = 'half';
+  await pressPlay();
+  await sleep(10_200); // the player's own limit
+  check('play: YouTube stops halfway, and the row says so too', (await text('.song-row__error'))?.startsWith("YouTube n'a pas répondu"), await text('.song-row__error'));
+  state.youtube = 'up';
+  await pressPlay();
+  check('play: the next press tries again and opens the video', (await has('.fake-video')) && (await evaluate(`document.querySelector('.song-row__error').hidden`)));
+  await evaluate(`document.querySelectorAll('.song-row__tile')[1].click()`);
+  await sleep(300);
+  check('play: another song does not load the script again', outsideRequests.length === 3, outsideRequests.join(' '));
+  const label = () => evaluate(`document.querySelector('.song-row__tile').getAttribute('aria-label')`);
+  await go('playlist.html?id=1');
+  state.youtube = 'slow';
+  await pressPlay();
+  await pressPlay();
+  cdp('Fetch.fulfillRequest', { requestId: state.held, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'text/javascript' }], body: Buffer.from(FAKE_YOUTUBE).toString('base64') });
+  await sleep(300);
+  check('play: a second press while it loads pauses the video', (await evaluate(`document.querySelector('.fake-video').dataset.playing`)) === 'false' && (await label()).startsWith('Écouter'), await label());
+  await pressPlay();
+  check('play: the next press plays it', (await evaluate(`document.querySelector('.fake-video').dataset.playing`)) === 'true' && (await label()).startsWith('Mettre en pause'), await label());
+  state.youtube = 'up';
+  await go('playlist.html?id=1');
+  await evaluate('window.blockAutoplay = true');
+  await pressPlay();
+  check('play: a phone that blocks the start shows play again, for a second press', (await label()).startsWith('Écouter'), await label());
+
+  // ---------- 1c. An invalid reset link: a screen reader is taken to the message ----------
+  await useSession({ signedIn: false, lang: 'fr', theme: 'light' });
+  await go('reset-password.html');
+  check('reset link: an invalid one moves the focus to its message', await evaluate(`document.activeElement?.id === 'invalid-title' && document.activeElement.getClientRects().length > 0`));
 
   // ---------- 2. Japanese and French both load the pages without the untranslated keys ----------
   await useSession({ signedIn: true, lang: 'ja', theme: 'light' });

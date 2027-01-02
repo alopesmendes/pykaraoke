@@ -72,9 +72,10 @@ export function createSongPlayer(driver) {
       notify();
     },
 
-    onDriverError() {
+    // Called by the driver when there is no video to show. `message` is the key of the text for the row.
+    onDriverError(message) {
       if (!active) return;
-      active = { ...active, state: 'error', message: 'playlist.playFailed' };
+      active = { ...active, state: 'error', message };
       notify();
     },
 
